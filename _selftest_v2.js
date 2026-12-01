@@ -1298,6 +1298,87 @@
     typeId('');
     setSel('liveMode', 'tv');
 
+    /* ---------- 16.9b ход из приложения: Board API принимает UCI ---------- */
+    A.live.resetBuf();
+    A.live.setToken('tok123');
+    const mvRoutes = stubRoutes({
+      '/api/account': { username: 'AlphaHeads', id: 'alphaheads' },
+      '/api/challenge/ai': { id: 'AiGaMe12', player: 'white' },
+      '/api/board/game/stream/': 'stream',
+      '/api/board/game/': { ok: true },
+    }, { chunks: [JSON.stringify({
+      type: 'gameFull', initialFen: 'startpos', variant: { key: 'standard' },
+      white: { id: 'alphaheads', name: 'AlphaHeads' },
+      black: { id: 'stockfish', name: 'Stockfish level 3', aiLevel: 3 },
+      state: { moves: '', status: 'started', wtime: 600000, btime: 600000 },
+    }) + '\n'] });
+    const movesSent = () => mvRoutes.calls.filter((c) => c.url.indexOf('/move/') > 0)
+      .map((c) => c.method + ' ' + c.url.replace('https://lichess.org/api/board/game/', ''));
+    try {
+      setSel('liveMode', 'ai');
+      setSel('liveAiLevel', '3');
+      setSel('liveColor', 'white');
+      A.live.start('ai');
+      await tick(90);
+      st = A.live.state();
+      check('Live AI: соперник распознан как компьютер', st.vsMachine === true, String(st.vsMachine));
+      check('Live AI: свой ход можно перетаскивать', A.live.canMove() === true,
+        st.status + ' / ' + st.color + ' / ' + A.view().turn);
+
+      /* Настоящее перетаскивание: pointerdown → pointermove → pointerup на клетках. */
+      A.setFen(START);
+      pev(idx('e2'), 'pointerdown');
+      pev(idx('e4'), 'pointermove');
+      pev(idx('e4'), 'pointerup');
+      await tick(5);
+      check('Live AI: перетаскивание фигуры отправляет ход e2e4',
+        movesSent().indexOf('POST AiGaMe12/move/e2e4') >= 0, JSON.stringify(movesSent()));
+      check('Live AI: токен уходит в запрос хода',
+        mvRoutes.calls.some((c) => c.url.indexOf('/move/') > 0 && c.auth === 'Bearer tok123'),
+        JSON.stringify(mvRoutes.calls.filter((c) => c.url.indexOf('/move/') > 0).map((c) => c.auth)));
+      check('Live AI: доска ждёт поток, фигура локально не сдвинута', A.fen() === START, A.fen());
+
+      /* Поток вернул ход: позиция обновилась, теперь ход соперника. */
+      A.live.feed(JSON.stringify({
+        type: 'gameState', moves: 'e2e4', status: 'started', wtime: 600000, btime: 600000, turn: 'black',
+      }) + '\n');
+      check('Live AI: позиция пришла потоком, а не из drag',
+        A.fen() === 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', A.fen());
+      check('Live AI: ход соперника перетаскиванием не отправляется',
+        A.live.canMove() === false && (await A.live.move('e7', 'e5')) === 'notmine',
+        String(A.live.canMove()));
+
+      /* Превращение: сначала выбор фигуры, потом ход с суффиксом. */
+      A.setFen('8/P6k/8/8/8/8/8/K7 w - - 0 1');
+      const before = movesSent().length;
+      const promoRes = await A.live.move('a7', 'a8');
+      check('Live AI: превращение сначала спрашивает фигуру',
+        promoRes === 'promo' && movesSent().length === before &&
+        !!A.live.state().promo && A.live.state().promo.to === 'a8' && $('livePromo').hidden === false,
+        promoRes + ' / ' + JSON.stringify(A.live.state().promo) + ' / hidden=' + $('livePromo').hidden);
+      const promoBtn = $('livePromo').querySelector('[data-promo="n"]');
+      if (promoBtn) promoBtn.click();
+      await tick(5);
+      check('Live AI: выбранная фигура уходит суффиксом a7a8n',
+        movesSent().indexOf('POST AiGaMe12/move/a7a8n') >= 0 && $('livePromo').hidden === true,
+        JSON.stringify(movesSent()) + ' / hidden=' + $('livePromo').hidden);
+
+      /* Партия с человеком: доска остаётся только для чтения. */
+      A.live.feed(JSON.stringify({
+        type: 'gameFull', initialFen: 'startpos', variant: { key: 'standard' },
+        white: { id: 'alphaheads', name: 'AlphaHeads' }, black: { id: 'human1', name: 'human1' },
+        state: { moves: '', status: 'started' },
+      }) + '\n');
+      check('Live: партия с человеком — ходить из приложения нельзя',
+        A.live.state().vsMachine === false && A.live.canMove() === false &&
+        (await A.live.move('e2', 'e4')) === 'human',
+        String(A.live.state().vsMachine) + ' / ' + String(A.live.canMove()));
+    } finally { mvRoutes.restore(); }
+    A.live.stop('тест');
+    A.live.setToken('');
+    A.live.resetBuf();
+    setSel('liveMode', 'tv');
+
     /* ---------- 16.10 обрыв сети: понятная причина и резервный опрос TV ---------- */
     A.live.stop('тест');
     A.live.setToken('');

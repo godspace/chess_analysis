@@ -435,6 +435,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <p class="live-status idle" id="liveStatus">нет подключения</p>
         <p class="note" id="liveWho">&nbsp;</p>
         <p class="note" id="liveGameLink" hidden></p>
+        <p class="note" id="livePromo" hidden>превращение — выберите фигуру:
+          <button class="btn" type="button" data-promo="q">♕ ферзь</button>
+          <button class="btn" type="button" data-promo="r">♖ ладья</button>
+          <button class="btn" type="button" data-promo="b">♗ слон</button>
+          <button class="btn" type="button" data-promo="n">♘ конь</button>
+          <button class="btn" type="button" id="livePromoCancel">отмена</button>
+        </p>
         <label class="chk"><input type="checkbox" id="liveFollow"> Поворачивать доску за своей стороной</label>
         <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
         <div class="field">
@@ -451,16 +458,20 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <p class="note">TV-канал читается без токена. Для партии с компьютером нужен личный токен
           (<a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">создать</a>)
           со скоупами <code>board:play</code> и <code>challenge:write</code>: токен живёт в
-          <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. Пока идёт
-          синхронизация, доска работает только на чтение — чтобы править позицию руками, нажмите
-          «Отключиться». Партия с живым соперником не подключается: автоматика включается лишь для
-          TV, партий с компьютером и разбора.</p>
+          <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. В партии с
+          компьютером фигуры перетаскиваются: подтяните свою фигуру и отпустите на клетке — ход уйдёт
+          в Lichess, а позицию и часы принесёт поток (поэтому фигура встаёт на место с задержкой
+          связи, а не сразу). В TV и в партиях с людьми доска только для чтения; чтобы править
+          позицию руками, нажмите «Отключиться». Партия с живым соперником не подключается: ходить
+          отсюда можно только против компьютера.</p>
         <p class="note">Токен создаётся за две галочки: «Играть партии с API электронных досок»
           (<code>board:play</code>) и «Отправка, принятие и отклонение вызовов»
           (<code>challenge:write</code>). <code>challenge:read</code> и <code>bot:play</code> не нужны:
           второй выдаётся только аккаунтам-ботам. Готовый токен показывается один раз — скопируйте его
           сразу, иначе придётся создавать новый. Партия живёт на lichess.org: ссылка на неё появляется
-          под статусом, ходы делаете там, а карта читает их из потока.</p>
+          под статусом — ходы можно делать здесь или там, карта в обоих случаях читает поток.
+          «Подключиться» в режиме «Партия с компьютером» каждый раз начинает новую партию;
+          чтобы продолжить начатую, выберите «Партия по id» и вставьте её id.</p>
         <p class="note">Последний ход показан янтарным: «куда» — плотная клетка со стрелкой,
           «откуда» — бледная клетка в пунктирной рамке и полупрозрачная фигура, которая оттуда
           ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — выберите «Показ
@@ -481,7 +492,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
     <span>Режим «Перевес» — разница давления белые − чёрные на одной доске.</span>
     <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
-    <span>Live — по желанию: TV-канал Lichess и своя партия с компьютером; пока идёт поток, доска только для чтения.</span>
+    <span>Live — по желанию: TV-канал Lichess и своя партия с компьютером; в ней можно ходить прямо на доске, TV и партии с людьми — только чтение.</span>
   </footer>
 
   <details class="more">
@@ -1816,9 +1827,21 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     cv.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if (live.active) {                 // идёт поток Lichess: доска только на чтение
-        const s = sqFromPoint(b, e.clientX, e.clientY);
-        if (s >= 0) { ui.focus = s; updatePanel(); renderAll(); }
+      if (live.active) {                 // идёт поток Lichess: править позицию нельзя
+        const sq = sqFromPoint(b, e.clientX, e.clientY);
+        if (sq < 0) return;
+        ui.focus = sq;
+        updatePanel();
+        hideTips();
+        /* Свою фигуру в партии с компьютером можно подтянуть и отпустить на
+           клетке: ход уйдёт в Lichess, а позицию принесёт поток. */
+        const my = liveMyColor();
+        if (board[sq] && my && (board[sq] > 0 ? 'w' : 'b') === my && live.kind === 'board') {
+          const pt = localPoint(b, e.clientX, e.clientY);
+          drag = { board: b, from: sq, piece: board[sq], x: pt.x, y: pt.y, moved: false, live: true };
+          try { cv.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ }
+        }
+        renderAll();
         return;
       }
       const sq = sqFromPoint(b, e.clientX, e.clientY);
@@ -1855,6 +1878,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if (!d) return;
       const to = sqFromPoint(b, e.clientX, e.clientY);
       if (to >= 0 && to !== d.from && d.moved) {
+        if (d.live) { liveTryMove(d.from, to); renderAll(); return; }
         board[to] = d.piece;
         board[d.from] = 0;
         ui.focus = to;
@@ -2034,6 +2058,19 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('liveRemember').addEventListener('change', (e) => { if (!e.target.checked) liveSaveToken(''); });
     $('liveToken').addEventListener('input', (e) => { live.token = e.target.value.trim(); syncLiveUi(); });
     $('liveGameId').addEventListener('input', () => { syncLiveUi(); });
+    /* Выбор фигуры превращения: ход уйдёт уже с нужным суффиксом (q/r/b/n). */
+    const promoRow = $('livePromo');
+    if (promoRow) {
+      promoRow.addEventListener('click', (e) => {
+        const t = e.target && e.target.closest ? e.target.closest('[data-promo], #livePromoCancel') : null;
+        if (!t) return;
+        const pick = t.getAttribute('data-promo');
+        const pending = live.promo;
+        livePromoShow(false);
+        renderAll();
+        if (pick && pending) liveTryMove(pending.from, pending.to, pick);
+      });
+    }
     $('liveConnect').addEventListener('click', () => { liveGo(); });
     $('liveStop').addEventListener('click', () => { liveStop('по кнопке'); });
     $('livePing').addEventListener('click', () => { liveCheckNet(); });
@@ -2127,6 +2164,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
     polling: false, pollTimer: 0, lastNet: '',
     pace: 0,                      // минимальное время показа позиции, мс (0 — как приходит)
+    vsMachine: false,             // соперник — компьютер: такой партией можно управлять отсюда
+    moveBusy: false,              // ход отправлен, ждём подтверждения потоком
+    promo: null,                  // {from, to} — ждём выбора фигуры превращения
   };
   let liveBuf = '';
   const TV_POLL_MS = 3000;
@@ -2201,7 +2241,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     a.textContent = 'lichess.org/' + id;
     box.appendChild(document.createTextNode('партия: '));
     box.appendChild(a);
-    box.appendChild(document.createTextNode(' — ходы делайте там, карта обновляется сама'));
+    box.appendChild(document.createTextNode(' — ходите прямо здесь, перетаскивая фигуру, или на lichess.org'));
     return id;
   }
 
@@ -2215,6 +2255,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     set('liveAiLevel', 'disabled', live.mode !== 'ai');
     set('liveColor', 'disabled', live.mode !== 'ai');
     set('liveGameId', 'disabled', live.mode === 'tv');
+    if (!on) livePromoShow(false);      // без потока превращение выбирать не за что
     const who = $('liveWho');
     if (who) {
       who.textContent = live.me
@@ -2283,6 +2324,83 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     liveLogLine('доску повернули вручную — автоследование выключено');
   }
 
+  /* ---------------- ходы из приложения (Board API) ---------------- */
+  function liveMyColor() {
+    return live.color === 'white' ? 'w' : (live.color === 'black' ? 'b' : '');
+  }
+
+  /* Ходить отсюда можно только в своей партии с компьютером: TV и партии
+     с людьми остаются только для чтения — это граница честной игры. */
+  function liveCanMove() {
+    if (!live.active || live.kind !== 'board') return false;
+    if (!live.token || !live.gameId || !live.vsMachine || live.moveBusy) return false;
+    const my = liveMyColor();
+    return !!my && my === (ui.turn === 'b' ? 'b' : 'w');
+  }
+
+  function livePromoShow(on) {
+    if (!on) live.promo = null;
+    const el = $('livePromo');
+    if (el) el.hidden = !on;
+    return !!on;
+  }
+
+  /* Ход уходит в Lichess, а локальную доску не трогаем: позицию принесёт
+     поток, поэтому фигура не сдвигается дважды и не расходится с партией.
+     Возвращает 'sent' | 'promo' | 'notmine' | 'nocolor' | 'human' | 'turn' |
+     'empty' | 'off' | 'fail'. */
+  async function liveTryMove(from, to, promo) {
+    if (from == null || to == null || from === to) return 'empty';
+    if (!live.active || live.kind !== 'board' || !live.gameId) {
+      liveLogLine('✕ партия не подключена — ход не отправлен');
+      return 'off';
+    }
+    const piece = board[from];
+    if (!piece) return 'empty';
+    const my = liveMyColor();
+    if (!my) { liveLogLine('✕ цвет не определён — подключитесь ещё раз'); return 'nocolor'; }
+    if ((piece > 0 ? 'w' : 'b') !== my) { liveLogLine('✕ это фигура соперника'); return 'notmine'; }
+    if (!live.vsMachine) { liveLogLine('✕ ходы из приложения — только в партии с компьютером'); return 'human'; }
+    if (my !== (ui.turn === 'b' ? 'b' : 'w')) { liveLogLine('✕ сейчас ход соперника'); return 'turn'; }
+    const rank = to >> 3;
+    const pawn = Math.abs(piece) === P;
+    const last = my === 'w' ? rank === 0 : rank === 7;
+    if (pawn && last && !promo) {
+      live.promo = { from, to };
+      livePromoShow(true);
+      liveLogLine('превращение: выберите фигуру');
+      return 'promo';
+    }
+    const uci = sqName(from) + sqName(to) + (pawn && last ? String(promo).toLowerCase() : '');
+    return liveSendMove(uci, from, to);
+  }
+
+  /* POST /api/board/game/{id}/move/{uci}: тело ответа не нужно, важен код. */
+  async function liveSendMove(uci, from, to) {
+    live.moveBusy = true;
+    livePromoShow(false);
+    const arrow = sqName(from) + '→' + sqName(to);
+    let res = null;
+    try {
+      res = await fetch(LICHESS + '/api/board/game/' + encodeURIComponent(live.gameId) + '/move/' + uci,
+        { method: 'POST', headers: { Authorization: 'Bearer ' + live.token }, cache: 'no-store' });
+    } catch (err) {
+      res = null;
+      live.lastNet = liveErrText(err);
+    }
+    live.moveBusy = false;
+    if (!res || !res.ok) {
+      const code = res ? res.status : 0;
+      const why = code === 0 ? (live.lastNet || 'сеть недоступна')
+        : (code === 400 ? 'Lichess не принял такой ход' : liveDescribe(code));
+      liveSetStatus('error', 'ход ' + arrow + ' не отправлен: ' + why);
+      renderAll();
+      return 'fail';
+    }
+    liveLogLine('ход отправлен: ' + arrow);
+    return 'sent';
+  }
+
   /* Позиция из потока: без записи в историю и без правки адреса страницы.
      Темп показа: позиция держится не меньше live.pace мс, а ходы, пришедшие
      раньше, ждут в очереди — догоняем поток самым свежим из них. */
@@ -2335,6 +2453,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!p) return '?';
     const name = p.user && p.user.name ? p.user.name : (p.aiLevel ? 'ИИ ' + p.aiLevel : (p.name || '?'));
     return name + (p.rating ? ' ' + p.rating : '');
+  }
+
+  /* Соперник — компьютер: только такую партию можно вести из приложения. */
+  function liveVsMachine(p) {
+    return !!p && (p.aiLevel != null || p.title === 'BOT' || p.isBot === true);
   }
 
   const LIVE_ENDINGS = {
@@ -2403,6 +2526,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       live.variant = (ev.variant && ev.variant.key) || 'standard';
       if (ev.white && live.me && ev.white.id === live.me) live.color = 'white';
       else if (ev.black && live.me && ev.black.id === live.me) live.color = 'black';
+      live.vsMachine = liveVsMachine(ev.white) || liveVsMachine(ev.black);
       liveSetStatus('open', liveGameText(st));
       liveApplyMoves(live.initialFen, st.moves || '');
       if (st.status && st.status !== 'started') liveEnded('партия: ' + liveStatusText(st.status));
@@ -2644,6 +2768,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     liveBuf = '';
     live.retries = 0;
     live.lastNet = '';
+    live.moveBusy = false;
+    livePromoShow(false);
     liveHoldClear();
     livePollStop();
     if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
@@ -2717,6 +2843,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!g || !g.id) return null;
     live.gameId = g.id;
     live.color = g.player || null;
+    live.vsMachine = true;                     // партия с ИИ: ходы можно делать отсюда
     const el = $('liveGameId');
     if (el) el.value = g.id;
     liveLogLine('создана партия ' + g.id + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : ''));
@@ -2739,6 +2866,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     live.gameId = g.gameId;
     live.color = g.color || null;
+    live.vsMachine = true;                     // нашли идущую партию с компьютером
     const el = $('liveGameId');
     if (el) el.value = g.gameId;
     syncLiveUi();
@@ -2777,6 +2905,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.retryBase = 1000;
     live.color = null;
     live.tvTitle = '';
+    live.vsMachine = mode === 'ai';
+    live.moveBusy = false;
+    livePromoShow(false);
 
     if (mode === 'tv') {
       live.kind = 'tv';
@@ -2908,6 +3039,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           color: live.color, me: live.me, log: live.log.slice(),
           polling: live.polling, lastNet: live.lastNet,
           follow: live.followTurn, pace: live.pace, hold: liveHold.length,
+          vsMachine: live.vsMachine, moveBusy: live.moveBusy,
+          promo: live.promo ? { from: sqName(live.promo.from), to: sqName(live.promo.to) } : null,
         }),
         feed(text) { liveFeedText(text); return live.status; },
         flush() { liveFlush(); return live.status; },
@@ -2934,6 +3067,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         setPace: (ms) => liveSetPace(ms),
         hold: () => liveHold.length,
         holdClear: () => liveHoldClear(),
+        /* Ход из приложения: только в партии с компьютером и только своей фигурой. */
+        canMove: () => liveCanMove(),
+        vsMachine: () => live.vsMachine,
+        move: (from, to, promo) => liveTryMove(sq(from), sq(to), promo),
+        promo: (pick) => {
+          const pending = live.promo;
+          livePromoShow(false);
+          return pending ? liveTryMove(pending.from, pending.to, pick) : Promise.resolve('empty');
+        },
       },
       setSide(v) { ui.side = v < 0 ? -1 : 1; applySide(); resizeAll(); writeHash(); return ui.side; },
       /* Отражение по вертикали с обменом цветов: позиция противника. */
