@@ -826,6 +826,28 @@
     return { calls, restore() { window.fetch = orig; } };
   }
 
+  /* Настоящий формат TV-потока: событие помечено полем "t", данные — в "d". */
+  const REAL_TV_FEED = [
+    { t: 'featured', d: {
+      id: 'mxB2MMGe', orientation: 'white',
+      players: [
+        { color: 'white', user: { name: 'Ucitelot', title: 'GM', id: 'ucitelot' }, rating: 2588, seconds: 182 },
+        { color: 'black', user: { name: 'purpleblitz', id: 'purpleblitz' }, rating: 2378, seconds: 182 },
+      ],
+      fen: '6k1/6p1/6pp/1p6/1R6/7P/3n1KP1/8 w - - 0 45',
+    } },
+    { t: 'fen', d: { fen: '6k1/6p1/6pp/1R6/8/7P/3n1KP1/8 b - - 0 45', lm: 'b4b5', wc: 69, bc: 13 } },
+    { t: 'fen', d: { fen: '6k1/6p1/6pp/1R6/4n3/7P/5KP1/8 w - - 1 46', lm: 'd2e4', wc: 69, bc: 13 } },
+  ].map((e) => JSON.stringify(e)).join('\n') + '\n';
+
+  /* Заглушка «сеть легла»: fetch падает так же, как браузер при обрыве. */
+  function stubReject(err) {
+    const orig = window.fetch;
+    const fake = err || new TypeError('Failed to fetch');
+    window.fetch = function () { return Promise.reject(fake); };
+    return { restore() { window.fetch = orig; } };
+  }
+
   const TV_FEED = [
     { type: 'featured', d: {
       id: 'AbCdEfGh', orientation: 'white', variant: { key: 'standard' }, speed: 'blitz', perf: 'blitz',
@@ -933,6 +955,29 @@
       A.fen() !== beforeMove && /2N2N2/.test(A.fen()), A.fen());
     A.setFen(START);
 
+    /* ---------- 16.4b настоящий формат TV-потока: поле "t" вместо "type" ---------- */
+    A.live.resetBuf();
+    stub = stubFetch([REAL_TV_FEED], { hang: true });
+    try {
+      setSel('liveMode', 'tv');
+      setSel('liveChannel', 'blitz');
+      A.live.start('tv');
+      await tick(60);
+    } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live TV: события с полем "t" разбираются',
+      st.active === true && st.status === 'open' && st.log.length > 0, st.status + ' / ' + st.note);
+    check('Live TV: настоящий featured дал позицию и id партии',
+      A.fen() === '6k1/6p1/6pp/1R6/4n3/7P/5KP1/8 w - - 0 1' && st.gameId === 'mxB2MMGe',
+      A.fen() + ' / ' + st.gameId);
+    check('Live TV: в статусе игроки из "t"-события',
+      /TV · blitz · Ucitelot 2588 — purpleblitz 2378/.test(st.note), st.note);
+    check('Live TV: часы из настоящего события', /1:09 \/ 0:13/.test(st.note), st.note);
+    check('Live TV: последний ход из настоящего события',
+      !!A.view().lastMove && A.view().lastMove.from === 'd2' && A.view().lastMove.to === 'e4',
+      JSON.stringify(A.view().lastMove));
+    A.live.stop('тест');
+
     /* ---------- 16.5 поток закрылся / 429 / 401 ---------- */
     A.live.resetBuf();
     stub = stubFetch([TV_FEED], {});
@@ -1032,6 +1077,156 @@
     A.live.stop('тест');
     A.live.setToken('');
     setSel('liveMode', 'tv');
+
+    /* ---------- 16.10 обрыв сети: понятная причина и резервный опрос TV ---------- */
+    A.live.stop('тест');
+    A.live.setToken('');
+    A.live.setRetryBase(1000000);
+    const netText = A.live.errorText(new TypeError('Failed to fetch'));
+    check('Live: «Failed to fetch» переводится на русский',
+      /lichess\.org не ответил/.test(netText) && netText.indexOf('Failed to fetch') < 0, netText);
+    check('Live: AbortError не выдаётся за обрыв сети',
+      A.live.errorText({ name: 'AbortError', message: 'The user aborted a request.' }) === 'запрос прерван',
+      A.live.errorText({ name: 'AbortError', message: 'The user aborted a request.' }));
+    check('Live: неизвестный сбой сохраняет исходный текст',
+      /сеть: boom/.test(A.live.errorText(new Error('boom'))), A.live.errorText(new Error('boom')));
+
+    /* сеть легла: поток не открывается, но приложение не сдаётся и не сыплет английским */
+    stub = stubReject(new TypeError('Failed to fetch'));
+    try {
+      setSel('liveMode', 'tv');
+      setSel('liveChannel', 'blitz');
+      await A.live.start('tv');
+      await tick(30);
+    } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live: обрыв сети → причина по-русски, без «Failed to fetch»',
+      /lichess\.org не ответил/.test(st.note) && st.note.indexOf('Failed to fetch') < 0,
+      st.status + ' / ' + st.note);
+    check('Live TV: при обрыве включается резервный опрос',
+      st.active === true && st.polling === true, st.active + '/' + st.polling);
+    check('Live TV: статус объясняет про опрос', /опрос/i.test(st.note), st.note);
+
+    /* опрос: короткий снимок потока — первый пакет featured и сразу закрытие */
+    const POLL_FEN = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const POLL_FEED = [{
+      type: 'featured', d: {
+        id: 'ZzYyXx99', variant: { key: 'standard' },
+        players: [{ user: { name: 'GammaPlayer' }, rating: 2600 },
+          { user: { name: 'DeltaPlayer' }, rating: 2550 }],
+        fen: POLL_FEN,
+      },
+    }].map((e) => JSON.stringify(e)).join('\n') + '\n';
+    let tvRoutes = stubRoutes({ '/api/tv/': 'stream' }, { chunks: [POLL_FEED] });
+    let polled;
+    try { polled = await A.live.poll(); } finally { tvRoutes.restore(); }
+    st = A.live.state();
+    check('Live TV: опрос берёт позицию из первого пакета потока',
+      polled === true && A.fen().indexOf('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b') === 0,
+      polled + ' / ' + A.fen());
+    check('Live TV: опрос запомнил id партии канала', st.gameId === 'ZzYyXx99', st.gameId);
+    check('Live TV: в статусе игроки, канал и шаг опроса',
+      /TV · blitz · GammaPlayer 2600 — DeltaPlayer 2550/.test(st.note) && /опрос 3 с/.test(st.note), st.note);
+
+    const posLines = (log) => log.filter((l) => l.indexOf('позиция ·') === 0).length;
+    const posBefore = posLines(st.log);
+    tvRoutes = stubRoutes({ '/api/tv/': 'stream' }, { chunks: [POLL_FEED] });
+    try { await A.live.poll(); } finally { tvRoutes.restore(); }
+    st = A.live.state();
+    check('Live TV: та же позиция не пишется в журнал второй раз',
+      posLines(st.log) === posBefore && A.fen().indexOf('RNBQKB1R b') > 0,
+      posBefore + ' → ' + posLines(st.log));
+
+    const fenBeforeEmpty = A.fen();
+    let emptyRes;
+    tvRoutes = stubRoutes({ '/api/tv/': {} });
+    try { emptyRes = await A.live.poll(); } finally { tvRoutes.restore(); }
+    st = A.live.state();
+    check('Live TV: в ответе нет позиции — ждём партию и не трогаем доску',
+      emptyRes === false && A.fen() === fenBeforeEmpty && /нет позиции/.test(st.note),
+      emptyRes + ' / ' + st.note);
+
+    /* поток восстановился — опрос выключается сам */
+    const origFetch = window.fetch;
+    let reqs = 0;
+    window.fetch = function () {
+      reqs++;
+      if (reqs === 1) return Promise.reject(new TypeError('Failed to fetch'));
+      if (reqs === 2) {                       // снимок опроса: позиции не даём
+        return Promise.resolve({
+          ok: true, status: 200, body: null,
+          text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+        });
+      }
+      let i = 0;                              // переподключённый поток
+      return Promise.resolve({
+        ok: true, status: 200,
+        body: { getReader() { return { read() {
+          if (i < 1) { i++; return Promise.resolve({ value: enc(TV_FEED), done: false }); }
+          return new Promise(() => {});
+        } }; } },
+        text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+      });
+    };
+    try {
+      await A.live.start('tv');        // первая попытка падает → включается опрос
+      A.live.setRetryBase(5);          // liveGo сбрасывает базу на 1000 мс
+      A.live.retry();                  // переподключение почти сразу
+      await new Promise((res) => setTimeout(res, 60));
+      await tick(40);
+    } finally {
+      window.fetch = origFetch;
+      A.live.setRetryBase(1000000);
+    }
+    st = A.live.state();
+    check('Live TV: поток восстановился — опрос выключен',
+      st.active === true && st.polling === false && st.status === 'open' && reqs >= 3,
+      st.active + '/' + st.polling + '/' + st.status + ' · запросов ' + reqs);
+    check('Live TV: поток снова ведёт позицию', A.fen() === AFTER_NF3, A.fen());
+
+    A.live.stop('тест');
+    check('Live: остановка гасит и опрос',
+      A.live.polling() === false && A.live.state().active === false,
+      'polling=' + A.live.polling());
+
+    /* после трёх неудач TV не выключается, а остаётся на опросе */
+    stub = stubReject(new TypeError('Failed to fetch'));
+    try {
+      await A.live.start('tv');
+      await tick(20);
+      A.live.retry(); A.live.retry(); A.live.retry();
+      await tick(20);
+    } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live TV: попытки кончились — синхронизация жива на опросе',
+      st.active === true && st.polling === true && st.retries > 3,
+      st.active + '/' + st.polling + '/' + st.retries);
+    A.live.stop('тест');
+    check('Live: опрос не включается при выключенной синхронизации',
+      A.live.pollStart() === false && A.live.polling() === false);
+
+    /* диагностика связи кнопкой */
+    check('Live: кнопка «Проверить связь» на месте и включена',
+      !!$('livePing') && $('livePing').disabled === false, String(!!$('livePing')));
+    tvRoutes = stubRoutes({ '/api/tv/channels': { blitz: { user: { name: 'GammaPlayer' }, gameId: 'ZzYyXx99' } } });
+    let netOk;
+    try { netOk = await A.live.checkNet(); } finally { routes.restore(); }
+    st = A.live.state();
+    check('Live: «Проверить связь» — lichess.org отвечает',
+      netOk === true && /связь есть/.test(st.note) && /связь есть/.test(st.log[0]),
+      netOk + ' / ' + st.note);
+    stub = stubReject(new TypeError('Failed to fetch'));
+    let netBad;
+    try {
+      $('livePing').click();
+      await tick(40);
+      netBad = await A.live.checkNet();
+    } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live: «Проверить связь» — нет сети, причина по-русски',
+      netBad === false && st.status === 'error' && /связи нет/.test(st.note) &&
+      /lichess\.org не ответил/.test(st.note), netBad + ' / ' + st.note);
+    check('Live: причина сбоя запоминается', /lichess\.org не ответил/.test(A.live.net()), A.live.net());
 
     /* ---------- вернуть страницу в исходное состояние ---------- */
     A.live.stop('конец теста');

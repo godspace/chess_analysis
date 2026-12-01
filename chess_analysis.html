@@ -61,6 +61,7 @@
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
     "Синхронизация с Lichess по желанию: TV-канал и своя партия с компьютером (Board API, токен)",
+    "Живая позиция не теряется при обрыве: поток переподключается, а TV-канал продолжает идти опросом с кнопкой «Проверить связь»",
     "Три модели луча, метрика «вес фигур» или «число атакующих»",
     "Независимая реализация весов K 1 · P 1 · N 3 · B 3 · R 5 · Q 9"
   ],
@@ -423,6 +424,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <button class="btn primary" id="liveConnect">Подключиться</button>
           <button class="btn" id="liveStop" disabled>Отключиться</button>
           <button class="btn" id="liveForget">Забыть токен</button>
+          <button class="btn" id="livePing">Проверить связь</button>
         </div>
         <p class="live-status idle" id="liveStatus">нет подключения</p>
         <p class="note" id="liveWho">&nbsp;</p>
@@ -438,6 +440,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           синхронизация, доска работает только на чтение — чтобы править позицию руками, нажмите
           «Отключиться». Партия с живым соперником не подключается: автоматика включается лишь для
           TV, партий с компьютером и разбора.</p>
+        <p class="note">Если долгий поток не открывается (обрыв, прокси, блокировщик рекламы),
+          TV-канал обновляется опросом: каждые 3 с — короткий запрос того же потока, первый пакет
+          и сразу закрытие. Позиция, имена игроков и последний ход приходят те же, что и при
+          потоке. Кнопка «Проверить связь» за один запрос показывает, отвечает ли lichess.org,
+          и пишет причину в «События».</p>
       </div>
 
     </aside>
@@ -1769,6 +1776,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('liveToken').addEventListener('input', (e) => { live.token = e.target.value.trim(); syncLiveUi(); });
     $('liveConnect').addEventListener('click', () => { liveGo(); });
     $('liveStop').addEventListener('click', () => { liveStop('по кнопке'); });
+    $('livePing').addEventListener('click', () => { liveCheckNet(); });
     $('liveForget').addEventListener('click', () => {
       liveSaveToken('');
       $('liveToken').value = '';
@@ -1857,8 +1865,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     token: '', me: '', url: '', status: 'idle', note: '', color: null,
     variant: 'standard', initialFen: '', followTurn: true, showLast: true,
     tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
+    polling: false, pollTimer: 0, lastNet: '',
   };
   let liveBuf = '';
+  const TV_POLL_MS = 3000;
 
   function liveClock(sec) {
     const s = Math.max(0, Math.round(Number(sec) || 0));
@@ -1905,6 +1915,19 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
   }
 
+  /* Сбои fetch приходят по-английски («Failed to fetch»): переводим их в
+     понятную причину, чтобы статус объяснял, что именно проверять. */
+  function liveErrText(err) {
+    const raw = err && err.message ? String(err.message) : String(err == null ? '' : err);
+    const name = err && err.name ? String(err.name) : '';
+    if (name === 'AbortError' || /^abl|abort/i.test(raw)) return 'запрос прерван';
+    if (name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed|fetch failed|err_connection|err_network|err_internet/i.test(raw)) {
+      return 'lichess.org не ответил — проверьте интернет, VPN/прокси и блокировщик рекламы';
+    }
+    if (/timeout|timed out/i.test(raw)) return 'lichess.org не ответил вовремя — медленная сеть или прокси';
+    return 'сеть: ' + raw;
+  }
+
   function liveSaveToken(t) {
     live.token = String(t || '').trim();
     try {
@@ -1932,10 +1955,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   /* Позиция из потока: без записи в историю и без правки адреса страницы. */
   function liveApply(fen, lm) {
+    const was = toFen();
     if (!loadFen(fen)) {
       liveSetStatus('error', 'не разобрал FEN от Lichess: ' + String(fen).slice(0, 42));
       return false;
     }
+    const changed = !liveSamePosition(was, toFen());
     ui.lastMove = (lm && /^[a-h][1-8][a-h][1-8]/.test(lm))
       ? { from: sqIndex(lm.slice(0, 2)), to: sqIndex(lm.slice(2, 4)) }
       : null;
@@ -1943,7 +1968,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     ui.focus = -1;
     boardA.bgDirty = true;
     refresh(false);
-    liveLogLine('позиция · ход ' + (ui.turn === 'w' ? 'белых' : 'чёрных') + (lm ? ' · ' + lm : ''));
+    if (changed) {
+      liveLogLine('позиция · ход ' + (ui.turn === 'w' ? 'белых' : 'чёрных') + (lm ? ' · ' + lm : ''));
+    }
     return true;
   }
 
@@ -1986,6 +2013,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.job = null;
     live.active = false;
     liveBuf = '';
+    livePollStop();
     liveSetStatus(kind || 'idle', msg || 'нет подключения');
   }
 
@@ -1994,7 +2022,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     let ev;
     try { ev = JSON.parse(line); } catch (e) { return false; }
     if (!ev || typeof ev !== 'object') return false;
-    const t = ev.type || '';
+    /* TV-поток Lichess помечает событие полем "t", Board API — полем "type". */
+    const t = ev.t || ev.type || '';
     if (ev.variant && ev.variant.key && !LIVE_VARIANTS[ev.variant.key]) {
       const m = 'вариант «' + ev.variant.key + '» не поддерживается: карта считается для стандартных шахмат';
       liveLogLine('✕ ' + m);
@@ -2111,6 +2140,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       .then(() => fetch(url, { headers, signal: ctrl.signal, cache: 'no-store' }))
       .then((res) => {
         if (!res || !res.ok) { onFail(res ? res.status : 0); return null; }
+        live.retries = 0;                 // поток открылся — счётчик попыток сброшен
+        live.lastNet = '';
+        livePollStop();                   // резервный опрос больше не нужен
         if (!res.body || typeof res.body.getReader !== 'function') {
           return res.text().then((txt) => { liveFeedText(txt); liveFlush(); job.closed = true; });
         }
@@ -2131,7 +2163,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       .catch((err) => {
         job.closed = true;
         if (ctrl.signal.aborted || !live.active) return null;
-        liveSetStatus('error', 'сеть: ' + (err && err.message ? err.message : String(err)));
+        live.lastNet = liveErrText(err);
+        liveSetStatus('error', live.lastNet);
+        /* Поток не открылся, но обычные JSON-запросы могут проходить:
+           TV-канал в этом случае читаем опросом, а поток пробуем ещё раз. */
+        if (live.kind === 'tv') { livePollStart(); liveRetry(); return null; }
         liveRetry();
         return null;
       });
@@ -2139,18 +2175,107 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return job;
   }
 
+  /* Резервный путь для TV: вместо долгого потока — короткие снимки того же
+     адреса. Работает там, где прокси или блокировщик рвёт долгие соединения. */
+  function livePollStop() {
+    const was = live.polling;
+    if (live.pollTimer) { clearInterval(live.pollTimer); live.pollTimer = 0; }
+    live.polling = false;
+    return was;
+  }
+
+  /* Позиция та же: расстановка и чей ход. Права рокировки и счётчики для карты
+     не важны, а Lichess пишет их иначе, чем toFen(). */
+  function liveSamePosition(a, b) {
+    const pa = String(a == null ? '' : a).trim().split(/\s+/);
+    const pb = String(b == null ? '' : b).trim().split(/\s+/);
+    return !!pa[0] && pa[0] === pb[0] && (pa[1] || 'w') === (pb[1] || 'w');
+  }
+
+  /* Один «снимок» TV: короткий запрос потока, первый готовый пакет (featured
+     с fen) и сразу закрытие. Так позиция приходит и там, где прокси рвёт
+     долгие соединения, хотя долгий поток не держится. */
+  async function livePollSnapshot() {
+    const ctrl = new AbortController();
+    let buf = '';
+    try {
+      const res = await fetch(liveUrlFor('tv', live), {
+        headers: { Accept: 'application/x-ndjson' }, signal: ctrl.signal, cache: 'no-store',
+      });
+      if (!res || !res.ok) { live.lastNet = ''; return { ok: false, code: res ? res.status : 0 }; }
+      if (!res.body || typeof res.body.getReader !== 'function') {
+        live.lastNet = '';
+        return { ok: true, text: await res.text() };
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder('utf-8');
+      for (let i = 0; i < 4; i++) {
+        const r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        if (buf.indexOf('\n') >= 0) break;
+      }
+      live.lastNet = '';
+      return { ok: true, text: buf };
+    } catch (err) {
+      live.lastNet = liveErrText(err);
+      return { ok: false, code: 0 };
+    } finally {
+      try { ctrl.abort(); } catch (e) { /* уже закрыт */ }
+    }
+  }
+
+  async function livePollTick() {
+    if (!live.active || !live.polling) return false;
+    const snap = await livePollSnapshot();
+    if (!live.active || !live.polling) return false;
+    if (!snap.ok) {
+      liveSetStatus('wait', 'опрос TV: ' + (snap.code ? liveDescribe(snap.code)
+        : (live.lastNet || 'lichess.org не ответил')));
+      return false;
+    }
+    const lines = String(snap.text || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    let applied = false;
+    for (let i = 0; i < lines.length; i++) { if (liveHandle(lines[i])) applied = true; }
+    if (!applied) {
+      liveSetStatus('wait', 'опрос TV · ' + live.channel + ': в ответе нет позиции, жду партию…');
+      return false;
+    }
+    liveSetStatus('open', liveTvText('') + ' · опрос ' + Math.round(TV_POLL_MS / 1000) + ' с');
+    return true;
+  }
+
+  function livePollStart(reason) {
+    if (!live.active || live.kind !== 'tv') return false;
+    if (live.polling) return true;
+    live.polling = true;
+    live.retries = 0;
+    const why = reason || live.lastNet || 'поток не открывается';
+    liveSetStatus('wait', why + ' · позиция обновляется опросом каждые ' + Math.round(TV_POLL_MS / 1000) + ' с');
+    liveLogLine('резервный режим: короткие снимки потока каждые ' + Math.round(TV_POLL_MS / 1000) + ' с');
+    live.pollTimer = setInterval(() => { livePollTick(); }, TV_POLL_MS);
+    livePollTick();
+    return true;
+  }
+
   function liveRetry() {
     if (!live.active) return;
     live.retries++;
     if (live.retries > 3) {
+      if (live.kind === 'tv' && livePollStart('попытки открыть поток кончились')) return;
       liveSetStatus('error', (live.note ? live.note + ' · ' : '') + 'попытки кончились — нажмите «Подключиться»');
       live.active = false;
       syncLiveUi();
       return;
     }
     const wait = Math.max(0, live.retryBase * Math.pow(2, live.retries - 1));
-    const base = live.status === 'error' && live.note ? live.note + ' · ' : '';
-    liveSetStatus('wait', base + 'переподключение через ' + Math.round(wait / 1000) + ' с (попытка ' + live.retries + ' из 3)');
+    if (live.polling) {
+      /* Позиция уже идёт опросом — переподключение не должно затирать статус. */
+      liveLogLine('поток: попытка ' + live.retries + ' из 3 через ' + Math.round(wait / 1000) + ' с');
+    } else {
+      const base = live.status === 'error' && live.note ? live.note + ' · ' : '';
+      liveSetStatus('wait', base + 'переподключение через ' + Math.round(wait / 1000) + ' с (попытка ' + live.retries + ' из 3)');
+    }
     setTimeout(() => {
       if (!live.active || !live.url) return;
       live.job = openNdjson(live.url, { token: live.kind === 'board' ? live.token : '' });
@@ -2169,6 +2294,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.active = false;
     liveBuf = '';
     live.retries = 0;
+    live.lastNet = '';
+    livePollStop();
     if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
     live.job = null;
     if (reason !== 'silent') liveSetStatus('idle', reason ? 'синхронизация выключена: ' + reason : 'нет подключения');
@@ -2177,15 +2304,38 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   /* ---------------- запросы к Lichess ---------------- */
-  async function liveFetchJson(url, init) {
+  async function liveFetchJson(url, init, opts) {
+    const cfg = opts || {};
     try {
       const res = await fetch(url, init);
-      if (!res || !res.ok) { liveSetStatus('error', liveDescribe(res ? res.status : 0)); return null; }
+      if (!res || !res.ok) {
+        live.lastNet = '';
+        if (!cfg.silent) liveSetStatus('error', liveDescribe(res ? res.status : 0));
+        return null;
+      }
+      live.lastNet = '';
       return await res.json();
     } catch (err) {
-      liveSetStatus('error', 'сеть: ' + (err && err.message ? err.message : String(err)));
+      live.lastNet = liveErrText(err);
+      if (!cfg.silent) liveSetStatus('error', live.lastNet);
       return null;
     }
+  }
+
+  /* Кнопка «Проверить связь»: один короткий запрос вместо догадок о причине. */
+  async function liveCheckNet() {
+    const t0 = Date.now();
+    const data = await liveFetchJson(LICHESS + '/api/tv/channels', { cache: 'no-store' }, { silent: true });
+    const ms = Math.max(0, Date.now() - t0);
+    if (data) {
+      liveLogLine('связь есть: lichess.org ответил за ' + ms + ' мс');
+      if (!live.active) liveSetStatus('open', 'связь есть: lichess.org отвечает за ' + ms + ' мс');
+      return true;
+    }
+    const why = live.lastNet || 'запрос не прошёл';
+    liveLogLine('связи нет: ' + why);
+    if (!live.active) liveSetStatus('error', 'связи нет: ' + why);
+    return false;
   }
 
   async function liveVerifyToken() {
@@ -2402,6 +2552,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           active: live.active, mode: live.mode, kind: live.kind, status: live.status, note: live.note,
           url: live.url, gameId: live.gameId, channel: live.channel, retries: live.retries,
           color: live.color, me: live.me, log: live.log.slice(),
+          polling: live.polling, lastNet: live.lastNet,
         }),
         feed(text) { liveFeedText(text); return live.status; },
         flush() { liveFlush(); return live.status; },
@@ -2414,6 +2565,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         stop(reason) { return liveStop(reason); },
         setRetryBase(ms) { live.retryBase = Number(ms) || 0; return live.retryBase; },
         setToken(t) { liveSaveToken(t); const el = $('liveToken'); if (el) el.value = live.token; return live.token.length; },
+        /* Резервный опрос TV и диагностика связи. */
+        polling: () => live.polling,
+        poll: () => livePollTick(),
+        pollStart: () => livePollStart(''),
+        pollStop: () => livePollStop(),
+        checkNet: () => liveCheckNet(),
+        retry: () => { liveRetry(); return live.retries; },
+        errorText: (err) => liveErrText(err),
+        net: () => live.lastNet,
       },
       setSide(v) { ui.side = v < 0 ? -1 : 1; applySide(); resizeAll(); writeHash(); return ui.side; },
       /* Отражение по вертикали с обменом цветов: позиция противника. */
