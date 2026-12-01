@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Карта контроля шахматной доски — давление фигур по клеткам</title>
-<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления фигур на каждую клетку за белых и чёрных сразу. Висящие фигуры, слабые поля, контроль центра, FEN, CSV.">
+<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV.">
 <meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация">
 <meta name="author" content="Карта контроля шахматной доски">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -22,18 +22,18 @@
 <meta property="og:site_name" content="Карта контроля шахматной доски">
 <meta property="og:url" content="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
-<meta property="og:description" content="Тепловая карта давления фигур за белых и чёрных одновременно: висящие фигуры, слабые поля, контроль центра, загрузка FEN и экспорт CSV. Один HTML-файл, без зависимостей.">
+<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону. Один HTML-файл, без зависимостей.">
 <meta property="og:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:secure_url" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1400">
 <meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="Тепловая карта: синие половины клеток — давление белых, красные — чёрных">
+<meta property="og:image:alt" content="Тепловая карта давления фигур выбранной стороны по клеткам доски">
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Карта контроля шахматной доски — давление фигур по клеткам">
-<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур на все 64 клетки сразу за обе стороны, висящие фигуры, слабые поля, FEN, CSV.">
+<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, висящие фигуры, слабые поля, двойное покрытие, FEN, CSV.">
 <meta name="twitter:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур">
 
@@ -46,7 +46,7 @@
   "alternateName": "Chess Pressure Heatmap",
   "url": "https://godspace.github.io/chess_analysis/chess_analysis.html",
   "screenshot": "https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png",
-  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски: обе стороны одновременно, разбор висящих фигур, слабых полей и контроля центра, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей и сети.",
+  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону: переворот доски переключает сторону, разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей и сети.",
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Шахматы",
   "operatingSystem": "Windows, macOS, Linux, Android, iOS",
@@ -55,13 +55,14 @@
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
   "featureList": [
-    "Тепловая карта давления фигур на 64 клетки за белых и чёрных одновременно",
-    "Висящие фигуры, слабые поля, давление на короля, контроль центра",
+    "Тепловая карта давления фигур на 64 клетки за выбранную сторону; переворот доски переключает сторону",
+    "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
+    "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
     "Три модели луча, метрика «вес фигур» или «число атакующих»",
     "Независимая реализация весов K 1 · P 1 · N 3 · B 3 · R 5 · Q 9"
   ],
-  "keywords": "шахматы, анализ позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, FEN"
+  "keywords": "шахматы, анализ позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, двойное покрытие, FEN"
 }
 </script>
 <style>
@@ -93,7 +94,6 @@ h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margi
 .seg button.on{background:#26344e;color:#fff;border-color:#3b4c6b}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:16px;align-items:start}
 .boards{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-.boards.split{grid-template-columns:repeat(2,minmax(0,1fr))}
 .board-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:0 18px 40px -26px #000}
 .board-card[hidden]{display:none}
 .bd-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 4px 8px;font-size:12.5px}
@@ -176,7 +176,6 @@ code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;pad
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
 @media (max-width:1080px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .boards.split{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 </head>
@@ -184,30 +183,25 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 <noscript>
   <p style="max-width:900px;margin:16px auto;padding:0 16px;color:#8d9bb1;font-size:13.5px;line-height:1.5">
     Для интерактивной карты контроля нужен JavaScript: при каждом изменении позиции страница заново
-    считает давление фигур на все 64 клетки. Карта показывает сумму весов атакующих фигур
-    (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9) отдельно за белых и за чёрных, находит висящие фигуры,
-    слабые поля и давление на короля, поддерживает загрузку FEN и экспорт матриц в CSV.
+    считает давление фигур на все 64 клетки за одну выбранную сторону (переворот доски переключает
+    сторону). Карта показывает сумму весов атакующих фигур (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9),
+    находит висящие фигуры, слабые поля и давление на короля соперника, отдельным слоем считает
+    двойное покрытие (прострел на поле, которое прикрывает сам блокер), поддерживает загрузку FEN
+    и экспорт матриц в CSV.
   </p>
 </noscript>
 <div class="wrap">
   <header class="top">
-    <h1>Карта контроля шахматной доски: давление фигур за белых и за чёрных
-      <small>Давление фигур на каждую клетку — обе стороны одновременно. Клик по клетке — разбор, перетаскивание — ход.</small>
+    <h1>Карта контроля шахматной доски: давление фигур выбранной стороны
+      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Клик по клетке — разбор, перетаскивание — ход.</small>
     </h1>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
-      <div class="seg" id="viewSeg">
-        <span class="lab">Вид</span>
-        <button data-view="duel" class="on">Дуэль</button>
-        <button data-view="split">Две доски</button>
-        <button data-view="white">Белые</button>
-        <button data-view="black">Чёрные</button>
-        <button data-view="net">Перевес</button>
-      </div>
       <div class="seg" id="sideSeg">
         <span class="lab">Сторона</span>
         <button data-side="w" class="on">Белые</button>
         <button data-side="b">Чёрные</button>
       </div>
+      <button class="btn" id="flip2" title="Перевернуть доску и сменить анализируемую сторону (F)">⟲ Перевернуть</button>
     </div>
   </header>
 
@@ -216,21 +210,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       <div class="board-card" id="cardA">
         <div class="bd-head">
           <span class="who w" id="whoA">Белые снизу</span>
-          <span class="hint" id="hintA">низ клетки — белые, верх — чёрные</span>
+          <span class="hint" id="hintA">давление белых</span>
         </div>
         <div class="board-host" id="hostA">
-          <canvas id="cvA" role="img" aria-label="Тепловая карта давления фигур: половина клетки у нижнего края — белые, у верхнего — чёрные"></canvas>
+          <canvas id="cvA" role="img" aria-label="Тепловая карта давления фигур выбранной стороны по клеткам доски"></canvas>
           <div class="tip" id="tipA"></div>
-        </div>
-      </div>
-      <div class="board-card" id="cardB" hidden>
-        <div class="bd-head">
-          <span class="who b" id="whoB">Чёрные снизу</span>
-          <span class="hint" id="hintB">давление чёрных</span>
-        </div>
-        <div class="board-host" id="hostB">
-          <canvas id="cvB" role="img" aria-label="Тепловая карта давления фигур за чёрных: доска перевёрнута"></canvas>
-          <div class="tip" id="tipB"></div>
         </div>
       </div>
     </section>
@@ -242,57 +226,36 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <button class="tab" data-tab="view">Вид</button>
       </div>
       <div class="pane on" id="pane-analysis">
-        <h2 class="sec">Итоги</h2>
+        <h2 class="sec">Итоги — <span class="who w" id="sideName">белые</span></h2>
         <div class="grid2">
           <div class="card"><div class="k">давление</div>
-            <div class="v"><span class="v w" id="sumW">0</span> : <span class="v b" id="sumB">0</span></div></div>
+            <div class="v"><span class="v w" id="sumSide">0</span></div></div>
           <div class="card"><div class="k">контроль клеток</div>
-            <div class="v"><span class="v w" id="ctlW">0</span> : <span class="v b" id="ctlB">0</span></div></div>
+            <div class="v"><span id="ctlSide">0</span> <small>из 64</small></div></div>
           <div class="card"><div class="k">центр d4·e4·d5·e5</div>
-            <div class="v"><span class="v w" id="ctrW">0</span> : <span class="v b" id="ctrB">0</span></div></div>
+            <div class="v"><span id="ctrSide">0</span></div></div>
           <div class="card"><div class="k">давление на короля</div>
-            <div class="v"><span class="v w" id="kingW">0</span> : <span class="v b" id="kingB">0</span></div></div>
+            <div class="v"><span id="kingSide">0</span> <small id="kingWho"></small></div></div>
         </div>
+        <p class="note" id="xrayNote">—</p>
         <p class="note" id="verdict">—</p>
 
         <h2 class="sec">Клетка <span id="selName" style="color:var(--accent)">—</span></h2>
         <div class="card" id="selBox"><span class="empty">Кликните по клетке на доске (или на список ниже).</span></div>
 
         <h2 class="sec">Висят под боем</h2>
-        <div class="grid2">
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">белые</div>
-            <ul class="list" id="hungW"></ul>
-          </div>
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">чёрные</div>
-            <ul class="list" id="hungB"></ul>
-          </div>
-        </div>
+        <ul class="list" id="hung"></ul>
 
-        <h2 class="sec">Слабые поля (бьют, но не защищены)</h2>
-        <div class="grid2">
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">у белых</div>
-            <ul class="list" id="weakW"></ul>
-          </div>
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">у чёрных</div>
-            <ul class="list" id="weakB"></ul>
-          </div>
-        </div>
+        <h2 class="sec">Слабые поля (бьёт соперник, не защищены)</h2>
+        <ul class="list" id="weak"></ul>
 
         <h2 class="sec">Сильнейшие клетки</h2>
-        <div class="grid2">
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">за белых</div>
-            <ul class="list" id="bestW"></ul>
-          </div>
-          <div>
-            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">за чёрных</div>
-            <ul class="list" id="bestB"></ul>
-          </div>
-        </div>
+        <ul class="list" id="best"></ul>
+
+        <h2 class="sec">Двойное покрытие</h2>
+        <ul class="list" id="xray"></ul>
+        <p class="note">Прострел засчитывается только на то поле, которое прикрывает сам блокер:
+          ферзь d1 через свою пешку e2 «накрывает» f3 (пешка e2 бьёт f3), но не g4 и не h5.</p>
       </div>
       <div class="pane" id="pane-position">
         <h2 class="sec">FEN</h2>
@@ -326,7 +289,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <button class="btn" id="flip">Перевернуть</button>
         </div>
         <p class="note">
-          <kbd>F</kbd> перевернуть, <kbd>S</kbd> сторона, <kbd>Z</kbd> отмена,
+          <kbd>F</kbd> или <kbd>S</kbd> — перевернуть доску и сменить сторону, <kbd>Z</kbd> отмена,
           <kbd>Esc</kbd> снять выделение. Правый клик по фигуре — убрать её с доски.
         </p>
       </div>
@@ -346,6 +309,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         </div>
         <label class="chk"><input type="checkbox" id="autoMax" checked> Нормировать по максимуму</label>
         <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
+        <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
         <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
         <div class="legend"><small>0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
@@ -355,9 +319,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <select id="blockMode">
             <option value="all">Упирается в любую фигуру</option>
             <option value="own">Только в свои (как в Scratch)</option>
-            <option value="none">Проходит насквозь</option>
+            <option value="none">Проходит насквозь (прострел, x-ray)</option>
           </select>
         </div>
+        <p class="note">«Проходит насквозь» — грубая модель: ферзь за своей пешкой накрывает всю
+          диагональ. Точная версия — слой «двойное покрытие»: прострел идёт только на одно поле,
+          которое прикрывает сам блокер («Вид» → слой «двойное покрытие»).</p>
         <label class="chk"><input type="checkbox" id="skipOrigin" checked> Не считать давление на клетку самой фигуры</label>
         <p class="note">Веса как в оригинале: <code>K 1</code> <code>P 1</code> <code>N 3</code> <code>B 3</code> <code>R 5</code> <code>Q 9</code></p>
 
@@ -380,22 +347,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   <footer class="foot">
     <span>Карта контроля v2 — независимая реализация идеи «давление на клетки» на Canvas 2D.</span>
-    <span>Один файл, без сети и зависимостей.</span>
+    <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
     <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
   </footer>
 
   <details class="more">
     <summary>Модель, перспективы и отличия от Scratch-версии</summary>
     <ul>
-      <li><b>Что считается.</b> Для каждой клетки — сумма весов фигур, которые её бьют,
-        отдельно за белых и за чёрных. Пешка бьёт по диагонали в свою сторону, луч упирается
-        в фигуру по выбранному правилу, конь и король — по таблицам прыжков.
-        Клетка под самой фигурой («защищённость») учитывается отдельным флагом.</li>
-      <li><b>Две перспективы сразу.</b> В режиме «Дуэль» клетка делится по диагонали:
-        половина у нижнего края — сторона, которая внизу, половина у верхнего — противоположная.
-        Цвета жёстко привязаны к сторонам (синий — белые, красный — чёрные), поэтому
-        переворот доски не путает чтение. В режиме «Две доски» одна и та же позиция
-        показана дважды: слева за белых, справа — перевёрнутая — за чёрных.</li>
+      <li><b>Что считается.</b> Для каждой клетки — сумма весов фигур выбранной стороны, которые
+        её бьют. Пешка бьёт по диагонали в свою сторону, луч упирается в фигуру по выбранному
+        правилу, конь и король — по таблицам прыжков. Клетка под самой фигурой («защищённость»)
+        учитывается отдельным флагом.</li>
+      <li><b>Одна сторона за раз.</b> Карта показывает давление только выбранной стороны:
+        синий градиент — белые, красный — чёрные. Переворот доски (кнопка или <kbd>F</kbd>)
+        одновременно меняет сторону анализа, поэтому клетки всегда читаются снизу вверх
+        «от своих». Итоги, списки висящих фигур, слабых полей и сильнейших клеток — тоже
+        только по активной стороне; цифра «у соперника» остаётся лишь в подсказке клетки.</li>
+      <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
+        если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
+        блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
+        Ладья за пешкой по вертикали не даёт ничего — пешка вперёд по линии не бьёт. Так модель
+        не выдумывает давление там, где пешка стоит навсегда, и остаётся целочисленной и
+        симметричной.</li>
       <li><b>Симметрия.</b> Обе стороны считаются одной и той же функцией с параметром цвета:
         нет отдельного кода «за белых» и «за чёрных», поэтому нет и асимметричных ошибок
         вроде пешки, которая всегда бьёт вниз.</li>
@@ -457,15 +430,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const KG = leaps(DIRS);
   const PAWN = [leaps([[-1, -1], [-1, 1]]), leaps([[1, -1], [1, 1]])];   // [0] белые, [1] чёрные
 
+  /* Бьёт ли фигура `p` соседнюю клетку по смещению (dr, df)?
+     Нужно для слоя «двойное покрытие»: прострел засчитывается только на то
+     поле, которое прикрывает сам блокер, вставший на луч. Пешка вперёд по
+     линии не бьёт, поэтому ладья за пешкой не даёт ничего. */
+  function covers(p, dr, df) {
+    const t = p > 0 ? p : -p;
+    if (t === P) return p > 0 ? (dr === -1 && df !== 0) : (dr === 1 && df !== 0);
+    if (t === N) return false;              // конь соседнюю клетку по линии не бьёт
+    if (t === B) return dr !== 0 && df !== 0;
+    if (t === R) return (dr === 0) !== (df === 0);
+    return true;                            // ферзь и король бьют по любому из 8 направлений
+  }
+
   const board   = new Int8Array(64);                                     // +1..+6 белые, −1..−6 чёрные
   const pressW  = new Int16Array(64), pressB = new Int16Array(64);       // сумма весов
   const cntW    = new Int16Array(64), cntB   = new Int16Array(64);       // число атакующих
+  const xrW     = new Int16Array(64), xrB    = new Int16Array(64);       // двойное покрытие (прострел на 1 поле)
   const pieceLo = new Uint32Array(64), pieceHi = new Uint32Array(64);    // маска атак по источнику
   let aWlo = 0, aWhi = 0, aBlo = 0, aBhi = 0;                            // маски атак по сторонам
 
   const ui = {
-    view: 'duel', side: 1, metric: 'weight', gamma: 1,
-    autoMax: true, numbers: true, rings: true,
+    side: 1, metric: 'weight', gamma: 1,
+    autoMax: true, numbers: true, rings: true, showXray: false,
     blockMode: 'all', skipOrigin: true,
     focus: -1, hover: -1, turn: 'w',
   };
@@ -475,6 +462,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   function analyze(measure) {
     const t0 = measure ? performance.now() : 0;
     pressW.fill(0); pressB.fill(0); cntW.fill(0); cntB.fill(0);
+    xrW.fill(0); xrB.fill(0);
     pieceLo.fill(0); pieceHi.fill(0);
 
     const all = ui.blockMode === 'all';
@@ -502,13 +490,26 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       } else {
         const dirs = type === B ? DIAGS : type === R ? ORTHS : ALLDIRS;
         for (let k = 0; k < dirs.length; k++) {
+          const dr = DIRS[dirs[k]][0], df = DIRS[dirs[k]][1];
           const line = RAY[dirs[k]][sq];
           for (let i = 0; i < line.length; i++) {
             const t = line[i];
             pw[t] += w; pc[t]++; ops++;
             if (t < 32) mLo |= 1 << t; else mHi |= 1 << (t - 32);
             const occ = board[t];
-            if (occ !== 0 && !none && (all || (occ > 0) === white)) break;
+            if (occ !== 0 && !none && (all || (occ > 0) === white)) {
+              /* Двойное покрытие: луч закрыт, но блокер сам прикрывает
+                 следующую клетку — значит фигура дублирует его контроль. */
+              if (covers(occ, dr, df)) {
+                const nr = (t >> 3) + dr, nf = (t & 7) + df;
+                if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+                  const nx = (nr << 3) | nf;
+                  if (white) xrW[nx] += w; else xrB[nx] += w;
+                  ops++;
+                }
+              }
+              break;
+            }
           }
         }
       }
@@ -648,29 +649,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const CENTER = [27, 28, 35, 36];   // d5 e5 d4 e4
 
   function heatOf(sq, kind) {
-    const w = ui.metric === 'count' ? cntW[sq] : pressW[sq];
-    const b = ui.metric === 'count' ? cntB[sq] : pressB[sq];
-    if (kind === 'white') return w;
-    if (kind === 'black') return b;
-    if (kind === 'net') return w - b;
-    return w + b;
+    if (kind === 'black') return ui.metric === 'count' ? cntB[sq] : pressB[sq];
+    return ui.metric === 'count' ? cntW[sq] : pressW[sq];
   }
 
-  const maxCache = { white: 0, black: 0, net: 0, sum: 0 };
+  /* Анализируемая сторона: +1 белые, −1 чёрные. */
+  const isWhite = () => ui.side > 0;
+  const sideKind = () => (ui.side > 0 ? 'white' : 'black');
+  const sideName = () => (ui.side > 0 ? 'белые' : 'чёрные');
+  const sidePress = () => (ui.side > 0 ? pressW : pressB);
+  const sideXray = () => (ui.side > 0 ? xrW : xrB);
+
+  const maxCache = { white: 0, black: 0 };
   function computeMax() {
-    maxCache.white = maxCache.black = maxCache.net = maxCache.sum = 0;
+    maxCache.white = 0; maxCache.black = 0;
     for (let sq = 0; sq < 64; sq++) {
       const w = heatOf(sq, 'white'), b = heatOf(sq, 'black');
       if (w > maxCache.white) maxCache.white = w;
       if (b > maxCache.black) maxCache.black = b;
-      if (w + b > maxCache.sum) maxCache.sum = w + b;
-      const n = Math.abs(w - b);
-      if (n > maxCache.net) maxCache.net = n;
     }
   }
 
   function normAbs(v, kind) {
-    const max = ui.autoMax ? Math.max(1, maxCache[kind]) : Math.max(1, kind === 'net' ? 12 : 16);
+    const max = ui.autoMax ? Math.max(1, maxCache[kind] || 0) : 16;
     return Math.pow(Math.min(1, Math.abs(v) / max), ui.gamma);
   }
 
@@ -783,24 +784,66 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       .join('&nbsp; ');
   }
 
-  function tipHtml(sq) {
-    const a = attackersOf(sq);
-    const w = pressW[sq], b = pressB[sq];
-    const rows = [];
-    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">давление ' + (w + b) + '</span>');
-    rows.push('<div class="sep"></div>');
-    rows.push('<div class="row"><span class="w">белые</span><span class="w" data-w="' + w + '">' + w + '</span></div>');
-    rows.push('<div class="muted">' + attackersHtml(a.white) + '</div>');
-    rows.push('<div class="row" style="margin-top:5px"><span class="b">чёрные</span><span class="b" data-b="' + b + '">' + b + '</span></div>');
-    rows.push('<div class="muted">' + attackersHtml(a.black) + '</div>');
-    if (w !== b) {
-      rows.push('<div class="sep"></div>');
-      rows.push('<div class="row"><span>перевес</span><span><b>' + (w - b > 0 ? '+' : '') + (w - b) + '</b></span></div>');
+  /* Кто «простреливает» клетку: слайдер за блокером, который сам бьёт эту клетку. */
+  function xraySources(sq, white) {
+    if (ui.blockMode === 'none') return [];
+    const out = [];
+    for (let k = 0; k < 8; k++) {
+      const dr = DIRS[k][0], df = DIRS[k][1];
+      const br = (sq >> 3) - dr, bf = (sq & 7) - df;
+      if (br < 0 || br > 7 || bf < 0 || bf > 7) continue;
+      const bs = (br << 3) | bf, blocker = board[bs];
+      if (!blocker || !covers(blocker, dr, df)) continue;
+      if (ui.blockMode === 'own' && (blocker > 0) !== white) continue;
+      let r = br - dr, f = bf - df;
+      while (r >= 0 && r < 8 && f >= 0 && f < 8 && board[(r << 3) | f] === 0) { r -= dr; f -= df; }
+      if (r < 0 || r > 7 || f < 0 || f > 7) continue;
+      const from = (r << 3) | f, p = board[from];
+      if (!p || (p > 0) !== white) continue;
+      const t = p > 0 ? p : -p;
+      const dirOk = t === Q || (t === B && dr !== 0 && df !== 0) || (t === R && ((dr === 0) !== (df === 0)));
+      if (!dirOk || out.indexOf(from) >= 0) continue;
+      out.push(from);
     }
+    return out;
+  }
+
+  function xrayHtml(sq, white) {
+    const list = xraySources(sq, white);
+    if (!list.length) return '<span class="muted">—</span>';
+    return list
+      .sort((a, b) => WT[Math.abs(board[b])] - WT[Math.abs(board[a])])
+      .map((from) => {
+        const p = board[from];
+        return '<span class="muted">' + glyphOf(p) + '&nbsp;' + sqName(from) + '&middot;' + WT[Math.abs(p)] + '</span>';
+      })
+      .join(' &nbsp;');
+  }
+
+  function tipHtml(sq) {
+    const white = isWhite();
+    const a = attackersOf(sq);
+    const mine = white ? pressW[sq] : pressB[sq];
+    const theirs = white ? pressB[sq] : pressW[sq];
+    const cls = white ? 'w' : 'b';
+    const xr = (white ? xrW : xrB)[sq];
+    const rows = [];
+    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">' + (white ? 'белые' : 'чёрные') + '</span>');
+    rows.push('<div class="sep"></div>');
+    rows.push('<div class="row"><span class="' + cls + '">давление</span><span class="' + cls +
+      '" data-s="' + mine + '">' + mine + '</span></div>');
+    rows.push('<div class="muted">' + attackersHtml(white ? a.white : a.black) + '</div>');
+    if (xr) {
+      rows.push('<div class="row" style="margin-top:5px"><span class="muted">двойное покрытие</span>' +
+        '<span class="muted" data-x="' + xr + '">+' + xr + '</span></div>');
+      rows.push('<div>' + xrayHtml(sq, white) + '</div>');
+    }
+    rows.push('<div class="sep"></div>');
+    rows.push('<div class="row"><span class="muted">у соперника</span><span class="muted">' + theirs + '</span></div>');
     const p = board[sq];
     if (p) {
-      const white = p > 0;
-      const def = isAttacked(sq, white), atk = isAttacked(sq, !white);
+      const own = p > 0;
+      const def = isAttacked(sq, own), atk = isAttacked(sq, !own);
       rows.push('<div class="row"><span class="muted">' + PIECE_NAME[Math.abs(p)] + '</span>' +
         '<span class="muted">' + (atk ? (def ? 'под боем, защищена' : 'висит') : (def ? 'защищена' : 'без защиты')) + '</span></div>');
     }
@@ -820,8 +863,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   const RAMP_W = [[0, [36, 72, 158]], [0.45, [42, 150, 214]], [0.78, [96, 206, 238]], [1, [186, 240, 255]]];
   const RAMP_B = [[0, [130, 32, 48]], [0.45, [196, 58, 58]], [0.78, [240, 110, 72]], [1, [255, 196, 150]]];
-  const RAMP_NET = [[0, [46, 104, 210]], [0.34, [143, 180, 232]], [0.5, [120, 124, 128]],
-                    [0.66, [240, 160, 160]], [1, [202, 56, 56]]];
 
   /* Стопы — [позиция, [r,g,b]]; возвращаем интерполированный [r,g,b]. */
   function ramp(stops, t) {
@@ -848,11 +889,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       id, card, host, cv, tip, bg, bgCtx: bg.getContext('2d'),
       ctx: cv.getContext('2d', { alpha: false }),
       cssSize: 600, cell: 70, margin: 18, dpr: 1,
-      hflip: false, heat: 'duel', bgDirty: true,
+      hflip: false, heat: 'white', bgDirty: true,
     };
   }
   const boardA = makeBoard('A');
-  const boardB = makeBoard('B');
 
   function cellXY(b, sq) {
     let r = sq >> 3, f = sq & 7;
@@ -860,76 +900,46 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return [b.margin + f * b.cell, b.margin + r * b.cell];
   }
 
-  function paintTri(g, x1, y1, x2, y2, x3, y3, v, kind) {
-    if (!v) return;
-    const t = normAbs(v, kind);
-    if (t <= 0.001) return;
-    const stops = kind === 'white' ? RAMP_W : kind === 'black' ? RAMP_B : RAMP_NET;
-    g.globalAlpha = 0.12 + 0.74 * t;
-    g.fillStyle = rgbStr(ramp(stops, t));
-    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3);
-    g.closePath(); g.fill();
-    g.globalAlpha = 1;
-  }
-
-  /* Клетка делится диагональю: нижний треугольник — сторона у нижнего края. */
-  function duelHeat(b, g) {
-    const cell = b.cell, near = b.hflip ? -1 : 1;
-    const nearKind = near > 0 ? 'white' : 'black';
-    const farKind = near > 0 ? 'black' : 'white';
-    for (let sq = 0; sq < 64; sq++) {
-      const [x, y] = cellXY(b, sq);
-      paintTri(g, x, y + cell, x + cell, y + cell, x, y, heatOf(sq, nearKind), nearKind);
-      paintTri(g, x, y, x + cell, y, x + cell, y + cell, heatOf(sq, farKind), farKind);
-    }
-    if (!ui.numbers) return;
-
-    g.font = '600 ' + Math.max(9, Math.round(cell * 0.19)) + 'px "Segoe UI", Roboto, sans-serif';
-    for (let sq = 0; sq < 64; sq++) {
-      const [x, y] = cellXY(b, sq);
-      const nv = heatOf(sq, nearKind), fv = heatOf(sq, farKind);
-      if (nv) {
-        const t = normAbs(nv, nearKind);
-        g.textAlign = 'left'; g.textBaseline = 'bottom';
-        g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
-        g.fillText(String(nv), x + cell * 0.08, y + cell * 0.97);
-      }
-      if (fv) {
-        const t = normAbs(fv, farKind);
-        g.textAlign = 'right'; g.textBaseline = 'top';
-        g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
-        g.fillText(String(fv), x + cell * 0.92, y + cell * 0.04);
-      }
-    }
-  }
-
-  /* Одна метрика на всю доску: белые / чёрные / перевес. */
+  /* Одна метрика на всю доску: только анализируемая сторона. */
   function singleHeat(b, g) {
     const cell = b.cell, kind = b.heat;
+    const stops = kind === 'white' ? RAMP_W : RAMP_B;
+    const xr = kind === 'white' ? xrW : xrB;
     for (let sq = 0; sq < 64; sq++) {
       const v = heatOf(sq, kind);
       if (!v) continue;
       const t = normAbs(v, kind);
       if (t <= 0.001) continue;
       const [x, y] = cellXY(b, sq);
-      const pos = kind === 'net' ? (v > 0 ? 0.5 - 0.5 * t : 0.5 + 0.5 * t) : t;
-      const stops = kind === 'net' ? RAMP_NET : kind === 'white' ? RAMP_W : RAMP_B;
       g.globalAlpha = 0.12 + 0.78 * t;
-      g.fillStyle = rgbStr(ramp(stops, pos));
+      g.fillStyle = rgbStr(ramp(stops, t));
       g.fillRect(x, y, cell, cell);
       g.globalAlpha = 1;
     }
-    if (!ui.numbers) return;
+    if (ui.numbers) {
+      const big = Math.max(9, Math.round(cell * 0.2));
+      for (let sq = 0; sq < 64; sq++) {
+        const v = heatOf(sq, kind);
+        if (!v) continue;
+        const [x, y] = cellXY(b, sq);
+        const t = normAbs(v, kind);
+        g.font = '600 ' + big + 'px "Segoe UI", Roboto, sans-serif';
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
+        g.fillText(String(v), x + cell * 0.09, y + cell * 0.07);
+      }
+    }
 
-    g.font = '600 ' + Math.max(9, Math.round(cell * 0.2)) + 'px "Segoe UI", Roboto, sans-serif';
+    /* Слой «двойное покрытие» живёт отдельно от чисел давления. */
+    if (!ui.showXray) return;
+    const small = Math.max(8, Math.round(cell * 0.155));
+    g.font = '600 ' + small + 'px "Segoe UI", Roboto, sans-serif';
+    g.textAlign = 'right'; g.textBaseline = 'bottom';
+    g.fillStyle = kind === 'white' ? 'rgba(18,50,112,.9)' : 'rgba(110,16,30,.9)';
     for (let sq = 0; sq < 64; sq++) {
-      const v = heatOf(sq, kind);
-      if (!v) continue;
-      const t = normAbs(v, kind);
+      if (!xr[sq]) continue;
       const [x, y] = cellXY(b, sq);
-      g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
-      g.fillText(String(v), x + cell * 0.09, y + cell * 0.07);
+      g.fillText('+' + xr[sq], x + cell * 0.93, y + cell * 0.97);
     }
   }
   function drawBg(b) {
@@ -945,7 +955,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       g.fillRect(x, y, cell, cell);
     }
 
-    if (b.heat === 'duel') duelHeat(b, g); else singleHeat(b, g);
+    singleHeat(b, g);
 
     g.fillStyle = 'rgba(150,166,190,.9)';
     g.font = Math.max(9, Math.round(cell * 0.2)) + 'px "Segoe UI", Roboto, sans-serif';
@@ -1059,51 +1069,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   let snap = null;
   let drag = null;
 
-  function applyView() {
-    const split = ui.view === 'split';
-    boardsEl.classList.toggle('split', split);
-    boardB.card.hidden = !split;
-
-    if (split) {
-      boardA.hflip = false; boardA.heat = 'white';
-      boardB.hflip = true; boardB.heat = 'black';
-      $('whoA').className = 'who w'; $('whoA').textContent = 'Белые — снизу';
-      $('whoB').className = 'who b'; $('whoB').textContent = 'Чёрные — снизу';
-      $('hintA').textContent = 'давление белых';
-      $('hintB').textContent = 'давление чёрных';
-    } else {
-      boardA.hflip = ui.side < 0;
-      boardA.heat = ui.view;
-      $('whoA').className = 'who ' + (ui.side > 0 ? 'w' : 'b');
-      $('whoA').textContent = (ui.side > 0 ? 'Белые' : 'Чёрные') + ' — снизу';
-      $('hintA').textContent =
-        ui.view === 'duel' ? (ui.side > 0 ? 'низ клетки — белые, верх — чёрные' : 'низ клетки — чёрные, верх — белые')
-          : ui.view === 'white' ? 'давление белых'
-            : ui.view === 'black' ? 'давление чёрных'
-              : 'перевес: синий — белые, красный — чёрные';
-    }
-
-    document.querySelectorAll('#viewSeg button').forEach((btn) => {
-      btn.classList.toggle('on', btn.dataset.view === ui.view);
-    });
+  /* Сторона анализа: белые — снизу и синяя карта, чёрные — доска перевёрнута и красная. */
+  function applySide() {
+    const white = ui.side > 0;
+    boardA.hflip = !white;
+    boardA.heat = white ? 'white' : 'black';
+    $('whoA').className = 'who ' + (white ? 'w' : 'b');
+    $('whoA').textContent = (white ? 'Белые' : 'Чёрные') + ' — снизу';
+    $('hintA').textContent = (white ? 'давление белых' : 'давление чёрных') +
+      (ui.showXray ? ' · +N — двойное покрытие' : '');
     document.querySelectorAll('#sideSeg button').forEach((btn) => {
-      btn.classList.toggle('on', (btn.dataset.side === 'w') === (ui.side > 0));
+      btn.classList.toggle('on', (btn.dataset.side === 'w') === white);
     });
-
-    boardA.bgDirty = true; boardB.bgDirty = true;
+    boardA.bgDirty = true;
     renderAll();
+    updatePanel();
+    updatePerf();
     updateLegend();
   }
 
-  function legendKind() {
-    if (ui.view === 'duel' || ui.view === 'split') return 'sum';
-    return ui.view;
-  }
-
   function updateLegend() {
-    const kind = legendKind();
-    $('rampBox').className = 'ramp ' + (kind === 'white' ? 'w' : kind === 'black' ? 'b' : 'n');
-    const max = ui.autoMax ? maxCache[kind] : (kind === 'net' ? 12 : 16);
+    const kind = sideKind();
+    $('rampBox').className = 'ramp ' + (kind === 'white' ? 'w' : 'b');
+    const max = ui.autoMax ? maxCache[kind] : 16;
     $('legendMax').textContent = String(Math.max(1, max));
   }
 
@@ -1111,17 +1099,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('perfTime').textContent = perf.us < 1000 ? perf.us.toFixed(1) + ' µs' : (perf.us / 1000).toFixed(2) + ' мс';
     $('perfOps').textContent = String(perf.ops);
     $('perfMops').textContent = perf.us > 0 ? (perf.ops / perf.us).toFixed(2) + ' M/с' : '—';
-    $('perfMax').textContent = String(Math.max(maxCache.white, maxCache.black));
+    $('perfMax').textContent = String(Math.max(1, maxCache[sideKind()]));
   }
 
   function renderAll() {
     render(boardA);
-    if (!boardB.card.hidden) render(boardB);
   }
 
   function resizeAll() {
     resizeBoard(boardA);
-    if (!boardB.card.hidden) resizeBoard(boardB);
     renderAll();
   }
 
@@ -1130,11 +1116,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     analyze(measure);
     computeMax();
     snap = snapshot();
-    boardA.bgDirty = true; boardB.bgDirty = true;
-    renderAll();
-    updatePanel();
-    updatePerf();
-    updateLegend();
+    applySide();
     $('fen').value = toFen();
     $('turnBtn').textContent = 'Ход: ' + (ui.turn === 'w' ? 'белые' : 'чёрные');
     $('undo').disabled = histIdx <= 0;
@@ -1144,11 +1126,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   function redraw() {
     computeMax();
     snap = snapshot();
-    boardA.bgDirty = true; boardB.bgDirty = true;
-    renderAll();
-    updatePanel();
-    updatePerf();
-    updateLegend();
+    applySide();
   }
 
   function placeTip(b, clientX, clientY) {
@@ -1170,7 +1148,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   function hideTips() {
     boardA.tip.classList.remove('show');
-    boardB.tip.classList.remove('show');
   }
   /* ---------------- списки и итоги ---------------- */
   function listItem(sq, glyph, right) {
@@ -1196,44 +1173,68 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     el.innerHTML = list.map((x) => listItem(x.sq, '', '+' + x.v)).join('');
   }
 
+  /* Слой «двойное покрытие»: клетки, которые дополнительно накрывает сторона. */
+  function fillXray(el, arr) {
+    const list = [];
+    for (let sq = 0; sq < 64; sq++) if (arr[sq]) list.push(sq);
+    if (!list.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
+    list.sort((a, b) => arr[b] - arr[a] || a - b);
+    el.innerHTML = list.slice(0, 12).map((sq) => listItem(sq, '', '+' + arr[sq])).join('');
+  }
+
   function verdictText(s) {
+    const white = isWhite();
+    const mine = white ? s.sumW : s.sumB, theirs = white ? s.sumB : s.sumW;
+    const d = mine - theirs;
     const parts = [];
-    const d = s.sumW - s.sumB;
-    if (d === 0) parts.push('давление сторон равное (' + s.sumW + ' : ' + s.sumB + ')');
-    else {
-      parts.push((d > 0 ? 'белые' : 'чёрные') + ' давят сильнее (' +
-        Math.max(s.sumW, s.sumB) + ' : ' + Math.min(s.sumW, s.sumB) + ', перевес ' + Math.abs(d) + ')');
-    }
-    parts.push('контроль клеток ' + s.ctlW + ' : ' + s.ctlB);
-    const cd = s.ctrW - s.ctrB;
-    parts.push('центр ' + s.ctrW + ' : ' + s.ctrB + (cd === 0 ? ' (равно)' : (cd > 0 ? ' за белыми' : ' за чёрными')));
-    if (s.king.white.atk) parts.push('на короля белых бьют ' + s.king.white.atk);
-    if (s.king.black.atk) parts.push('на короля чёрных бьют ' + s.king.black.atk);
-    if (s.hungW.length) parts.push('у белых под боем ' + s.hungW.length);
-    if (s.hungB.length) parts.push('у чёрных под боем ' + s.hungB.length);
+    parts.push('давление ' + sideName() + ' ' + mine + ' против ' + theirs +
+      (d === 0 ? ' (равно)' : ' (' + (d > 0 ? '+' : '') + d + ')'));
+    parts.push('контроль клеток ' + (white ? s.ctlW : s.ctlB));
+    const cm = white ? s.ctrW : s.ctrB, ct = white ? s.ctrB : s.ctrW;
+    parts.push('центр ' + cm + ' : ' + ct + (cm === ct ? ' (равно)' : (cm > ct ? ' в пользу ' + sideName() : ' за соперником')));
+    const king = white ? s.king.black : s.king.white;
+    if (king.atk) parts.push('на короля соперника бьют ' + king.atk);
+    const hung = white ? s.hungW : s.hungB;
+    if (hung.length) parts.push('под боем ' + hung.length);
     return parts.join(' · ') + '.';
+  }
+
+  /* «1 клетка / 2 клетки / 5 клеток» */
+  function cellWord(n) {
+    const a = n % 100;
+    if (a >= 11 && a <= 14) return 'клеток';
+    const b = a % 10;
+    if (b === 1) return 'клетка';
+    if (b >= 2 && b <= 4) return 'клетки';
+    return 'клеток';
   }
 
   function updatePanel() {
     const s = snap;
     if (!s) return;
-    $('sumW').textContent = String(s.sumW);
-    $('sumB').textContent = String(s.sumB);
-    $('ctlW').textContent = String(s.ctlW);
-    $('ctlB').textContent = String(s.ctlB);
-    $('ctrW').textContent = String(s.ctrW);
-    $('ctrB').textContent = String(s.ctrB);
-    $('kingW').textContent = String(s.king.white.press);
-    $('kingB').textContent = String(s.king.black.press);
+    const white = isWhite();
+    const king = white ? s.king.black : s.king.white;
+    $('sideName').textContent = sideName();
+    $('sideName').className = 'who ' + (white ? 'w' : 'b');
+    $('sumSide').textContent = String(white ? s.sumW : s.sumB);
+    $('sumSide').className = 'v ' + (white ? 'w' : 'b');
+    $('ctlSide').textContent = String(white ? s.ctlW : s.ctlB);
+    $('ctrSide').textContent = String(white ? s.ctrW : s.ctrB);
+    $('kingSide').textContent = String(king.press);
+    $('kingWho').textContent = king.sq >= 0 ? 'на ' + sqName(king.sq) : '';
+    const xr = sideXray();
+    let xrCells = 0, xrTotal = 0;
+    for (let sq = 0; sq < 64; sq++) if (xr[sq]) { xrCells++; xrTotal += xr[sq]; }
+    $('xrayNote').textContent = 'двойное покрытие: ' + xrCells + ' ' + cellWord(xrCells) +
+      ', +' + xrTotal +
+      (ui.showXray ? ' (слой включён)' : ' (включите слой в «Вид», чтобы увидеть +N на доске)');
     $('verdict').textContent = verdictText(s);
     $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
     $('selBox').innerHTML = selHtml(ui.focus);
-    fillHung($('hungW'), s.hungW);
-    fillHung($('hungB'), s.hungB);
-    fillWeak($('weakW'), s.weakW, pressB);
-    fillWeak($('weakB'), s.weakB, pressW);
-    fillBest($('bestW'), s.bestW);
-    fillBest($('bestB'), s.bestB);
+    fillHung($('hung'), white ? s.hungW : s.hungB);
+    fillWeak($('weak'), white ? s.weakW : s.weakB, white ? pressB : pressW);
+    fillBest($('best'), white ? s.bestW : s.bestB);
+    fillXray($('xray'), xr);
   }
   /* ============================================================
      5. ИСТОРИЯ, ПРЕСЕТЫ, ВВОД
@@ -1360,6 +1361,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     writeHash();
   }
 
+  /* Переворот доски = смена анализируемой стороны. */
+  function toggleSide() {
+    ui.side = -ui.side;
+    applySide();
+    resizeAll();
+    writeHash();
+  }
+
   function loadFromTextarea() {
     if (loadFen($('fen').value)) {
       ui.focus = -1;
@@ -1397,9 +1406,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'f' || k === 's') {
-      ui.side = -ui.side;
-      if (k === 's' && (ui.view === 'white' || ui.view === 'black')) ui.view = ui.side > 0 ? 'white' : 'black';
-      applyView(); resizeAll(); writeHash();
+      toggleSide();
     } else if (k === 'z') {
       undo();
     } else if (k === 'y') {
@@ -1412,7 +1419,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   function bindUi() {
     bindBoard(boardA);
-    bindBoard(boardB);
 
     $('tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.tab');
@@ -1421,22 +1427,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
     });
 
-    $('viewSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-view]');
-      if (!btn) return;
-      ui.view = btn.dataset.view;
-      applyView(); resizeAll(); writeHash();
-    });
-
     $('sideSeg').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-side]');
       if (!btn) return;
       ui.side = btn.dataset.side === 'b' ? -1 : 1;
-      if (ui.view === 'white' || ui.view === 'black') ui.view = ui.side > 0 ? 'white' : 'black';
-      applyView(); resizeAll(); writeHash();
+      applySide(); resizeAll(); writeHash();
     });
 
-    ['hungW', 'hungB', 'weakW', 'weakB', 'bestW', 'bestB'].forEach((id) => {
+    ['hung', 'weak', 'best', 'xray'].forEach((id) => {
       $(id).addEventListener('click', (e) => {
         const li = e.target.closest('li[data-sq]');
         if (!li) return;
@@ -1449,14 +1447,20 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('autoMax').addEventListener('change', (e) => { ui.autoMax = e.target.checked; redraw(); });
     $('numbers').addEventListener('change', (e) => {
       ui.numbers = e.target.checked;
-      boardA.bgDirty = true; boardB.bgDirty = true;
+      boardA.bgDirty = true;
       renderAll();
+    });
+    $('showXray').addEventListener('change', (e) => {
+      ui.showXray = e.target.checked;
+      boardA.bgDirty = true;
+      applySide();
     });
     $('rings').addEventListener('change', (e) => { ui.rings = e.target.checked; renderAll(); });
     $('blockMode').addEventListener('change', (e) => { ui.blockMode = e.target.value; refresh(true); });
     $('skipOrigin').addEventListener('change', (e) => { ui.skipOrigin = e.target.checked; refresh(true); });
 
-    $('flip').addEventListener('click', () => { ui.side = -ui.side; applyView(); resizeAll(); writeHash(); });
+    $('flip').addEventListener('click', toggleSide);
+    $('flip2').addEventListener('click', toggleSide);
     $('undo').addEventListener('click', undo);
     $('redo').addEventListener('click', redo);
     $('turnBtn').addEventListener('click', () => { ui.turn = ui.turn === 'w' ? 'b' : 'w'; commit(); });
@@ -1485,13 +1489,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
      7. ЭКСПОРТ, ЗАМЕРЫ, СТАРТ
      ============================================================ */
   function exportCsv() {
-    const rows = ['square,piece,attackers_white,attackers_black,pressure_white,pressure_black,net'];
+    const rows = ['square,piece,attackers_white,attackers_black,pressure_white,pressure_black,' +
+      'xray_white,xray_black,net'];
     for (let r = 0; r < 8; r++) {
       for (let f = 0; f < 8; f++) {
         const sq = (r << 3) | f;
         const p = board[sq];
         const piece = p === 0 ? '' : (p > 0 ? TYPE_CHAR[p].toUpperCase() : TYPE_CHAR[-p]);
-        rows.push([sqName(sq), piece, cntW[sq], cntB[sq], pressW[sq], pressB[sq], pressW[sq] - pressB[sq]].join(','));
+        rows.push([sqName(sq), piece, cntW[sq], cntB[sq], pressW[sq], pressB[sq],
+          xrW[sq], xrB[sq], pressW[sq] - pressB[sq]].join(','));
       }
     }
     const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -1501,7 +1507,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    $('fenMsg').textContent = 'CSV: 64 строки, давление и число атакующих по каждой клетке.';
+    $('fenMsg').textContent = 'CSV: 64 строки, давление, число атакующих и двойное покрытие по каждой клетке.';
   }
 
   function benchV2() {
@@ -1561,7 +1567,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         return toFen();
       },
       geom(id) {
-        const b = id === 'B' ? boardB : boardA;
+        const b = boardA;
         return { size: b.cssSize, margin: b.margin, cell: b.cell, hflip: b.hflip, heat: b.heat, dpr: b.dpr };
       },
       /* Кодирование/чтение ссылки на позицию: «#8_8_...~w». */
@@ -1576,13 +1582,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         refresh(false);
         return toFen();
       },
-      view() { return { view: ui.view, side: ui.side, focus: ui.focus }; },
+      view() { return { side: ui.side, focus: ui.focus, showXray: ui.showXray, heat: boardA.heat, hflip: boardA.hflip }; },
       fen: () => toFen(),
       press: () => ({ w: Array.from(pressW), b: Array.from(pressB) }),
       counts: () => ({ w: Array.from(cntW), b: Array.from(cntB) }),
+      xray: () => ({ w: Array.from(xrW), b: Array.from(xrB) }),
       at(name) {
         const k = sq(name);
-        return { square: sqName(k), sq: k, w: pressW[k], b: pressB[k], cw: cntW[k], cb: cntB[k] };
+        return { square: sqName(k), sq: k, w: pressW[k], b: pressB[k], cw: cntW[k], cb: cntB[k], xw: xrW[k], xb: xrB[k] };
       },
       attackers(name) {
         const a = attackersOf(sq(name));
@@ -1593,8 +1600,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         return { w: Array.from(r.hw), b: Array.from(r.hb), cw: Array.from(r.cw), cb: Array.from(r.cb) };
       },
       options: () => ({
-        view: ui.view, side: ui.side, metric: ui.metric, gamma: ui.gamma,
-        autoMax: ui.autoMax, blockMode: ui.blockMode, skipOrigin: ui.skipOrigin, turn: ui.turn,
+        side: ui.side, metric: ui.metric, gamma: ui.gamma, autoMax: ui.autoMax,
+        numbers: ui.numbers, rings: ui.rings, showXray: ui.showXray,
+        blockMode: ui.blockMode, skipOrigin: ui.skipOrigin, turn: ui.turn,
       }),
       setOptions(o) { Object.assign(ui, o); refresh(false); return this.options(); },
       summary() {
@@ -1612,7 +1620,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       move(from, to) { board[sq(to)] = board[sq(from)]; board[sq(from)] = 0; commit(); },
       remove(name) { board[sq(name)] = 0; commit(); },
       undo, redo,
-      setView(v) { ui.view = v; applyView(); resizeAll(); },
+      setSide(v) { ui.side = v < 0 ? -1 : 1; applySide(); resizeAll(); writeHash(); return ui.side; },
       /* Отражение по вертикали с обменом цветов: позиция противника. */
       mirror() {
         const tmp = new Int8Array(64);
@@ -1636,11 +1644,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('rings').checked = ui.rings;
     $('blockMode').value = ui.blockMode;
     $('skipOrigin').checked = ui.skipOrigin;
+    $('showXray').checked = ui.showXray;
 
     bindUi();
-    if (!readHash()) loadFen(PRESETS.middle);
+    if (!readHash()) loadFen(PRESETS.start);
     pushHistory();
-    applyView();
+    applySide();
     resizeAll();
     refresh(true);
 
@@ -1654,7 +1663,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       const ro = new ResizeObserver(onResize);
       ro.observe(boardsEl);
       ro.observe(boardA.card);
-      ro.observe(boardB.card);
     }
   }
 

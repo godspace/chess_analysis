@@ -76,8 +76,8 @@ $suite = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim()
 $hashFen  = '8/8/8/8/3Q4/8/8/4K2k b - - 0 1'
 $hashCode = '8_8_8_8_3Q4_8_8_4K2k~b'
 $probeJs = "<script>(function(){var q=document.getElementById('fen');var p=document.createElement('pre');" +
-  "p.id='PROBE';p.textContent='fen='+q.value+'~sumW='+document.getElementById('sumW').textContent+" +
-  "'~sumB='+document.getElementById('sumB').textContent;document.body.appendChild(p);})();</script>`r`n</body>"
+  "p.id='PROBE';p.textContent='fen='+q.value+'~sum='+document.getElementById('sumSide').textContent;" +
+  "document.body.appendChild(p);})();</script>`r`n</body>"
 $probePath = Join-Path $tmp 'chess_analysis_hashprobe.html'
 [System.IO.File]::WriteAllText($probePath, $html.Replace('</body>', $probeJs), $utf8)
 $probeDom = Invoke-Browser (([System.Uri]$probePath).AbsoluteUri + '#' + $hashCode) `
@@ -96,12 +96,11 @@ if (-not $probe) {
 } else {
   $pp = $probe.Split('~')
   Cold-Check 'холодный старт по ссылке: позиция из адреса' ($pp[0] -eq "fen=$hashFen") $pp[0]
-  $sw = -1; $sb = -1
-  if ($pp.Length -ge 3) {
-    [void][int]::TryParse($pp[1].Replace('sumW=', ''), [ref]$sw)
-    [void][int]::TryParse($pp[2].Replace('sumB=', ''), [ref]$sb)
+  $sw = -1
+  if ($pp.Length -ge 2) {
+    [void][int]::TryParse($pp[1].Replace('sum=', ''), [ref]$sw)
   }
-  Cold-Check 'холодный старт по ссылке: пересчёт не пустой' (($sw -gt 0) -and ($sb -gt 0)) "давление $sw : $sb"
+  Cold-Check 'холодный старт по ссылке: пересчёт не пустой' ($sw -gt 0) "давление $sw"
 }
 
 # ---------------- отчёт ----------------
