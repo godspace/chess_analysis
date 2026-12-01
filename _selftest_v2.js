@@ -1268,8 +1268,34 @@
       JSON.stringify(routes.calls.map((c) => c.method + ' ' + c.url)));
     check('Live AI: токен уходит в Authorization',
       routes.calls.some((c) => c.auth === 'Bearer tok123'), JSON.stringify(routes.calls.map((c) => c.auth)));
+    /* Ссылка на партию: игра идёт на lichess.org, карта только читает поток. */
+    const linkBox = $('liveGameLink');
+    const linkA = linkBox ? linkBox.querySelector('a') : null;
+    check('Live AI: ссылка на партию ведёт на lichess.org',
+      !!linkA && linkA.getAttribute('href') === 'https://lichess.org/AiGaMe12' &&
+      linkA.getAttribute('rel') === 'noopener',
+      linkA ? linkA.getAttribute('href') : 'ссылки нет');
+    check('Live AI: ссылка видна под статусом',
+      !!linkBox && linkBox.hidden === false && /партия:/.test(linkBox.textContent || ''),
+      linkBox ? ('hidden=' + linkBox.hidden + ' «' + linkBox.textContent + '»') : 'нет блока');
     A.live.stop('тест');
     A.live.setToken('');
+    setSel('liveMode', 'tv');
+    check('Live: в режиме TV ссылки на партию нет',
+      !!linkBox && linkBox.hidden === true, linkBox ? 'hidden=' + linkBox.hidden : 'нет блока');
+    /* Ручной ввод id: ссылка появляется сразу, мусор её не создаёт. */
+    setSel('liveMode', 'game');
+    const idField = $('liveGameId');
+    const typeId = (v) => { idField.value = v; idField.dispatchEvent(new Event('input', { bubbles: true })); };
+    typeId('Zz9Qw8Er');
+    check('Live: id из поля даёт ссылку на партию',
+      !!linkBox && linkBox.hidden === false &&
+      /lichess\.org\/Zz9Qw8Er/.test((linkBox.querySelector('a') || {}).href || ''),
+      linkBox ? 'hidden=' + linkBox.hidden : 'нет блока');
+    typeId('zz');
+    check('Live: короткий id ссылку не создаёт', !!linkBox && linkBox.hidden === true,
+      linkBox ? 'hidden=' + linkBox.hidden : 'нет блока');
+    typeId('');
     setSel('liveMode', 'tv');
 
     /* ---------- 16.10 обрыв сети: понятная причина и резервный опрос TV ---------- */

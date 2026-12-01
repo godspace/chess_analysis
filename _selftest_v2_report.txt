@@ -1,4 +1,4 @@
-TESTS total=250 fails=0
+TESTS total=255 fails=0
 PASS api версии 2 :: 2
 PASS канвас A получил размер :: 760x760
 PASS панель: время пересчёта заполнено :: 200.0 µs
@@ -72,9 +72,9 @@ PASS слой +N рисуется при выключенных числах д�
 PASS при выключенных числах в клетках нет цифр давления :: []
 PASS подсказка доски без слоя +N :: давление белых
 PASS CSV: сообщение в панели :: CSV: 64 строки, давление, число атакующих и двойное покрытие по каждой клетке.
-PASS v1 против v2: есть ускорение :: v1 0.0033 мс → v2 0.0013 мс · ускорение ×2.51 · расхождений на 64 клетках: 0
-PASS v1 против v2: расхождений нет :: v1 0.0033 мс → v2 0.0013 мс · ускорение ×2.51 · расхождений на 64 клетках: 0
-PASS стресс-тест v2 отработал :: v2: 20000 пересчётов за 16 мс · 0.0008 мс/пересчёт (1242236 в секунду) · 90 обращений к клеткам за проход
+PASS v1 против v2: есть ускорение :: v1 0.0032 мс → v2 0.0010 мс · ускорение ×3.20 · расхождений на 64 клетках: 0
+PASS v1 против v2: расхождений нет :: v1 0.0032 мс → v2 0.0010 мс · ускорение ×3.20 · расхождений на 64 клетках: 0
+PASS стресс-тест v2 отработал :: v2: 20000 пересчётов за 16 мс · 0.0008 мс/пересчёт (1282051 в секунду) · 90 обращений к клеткам за проход
 PASS плохой FEN: сообщение :: Не разобрал FEN: нужно 8 рядов через «/» и по сумме 8 полей в каждом.
 PASS плохой FEN: позиция не изменилась :: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1
 PASS переключатель хода :: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - - 0 1
@@ -213,6 +213,11 @@ PASS Live AI: поток партии открыт по Board API :: true / http
 PASS Live AI: позиция из gameFull :: rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w - - 0 1
 PASS Live AI: POST на challenge/ai :: ["GET https://lichess.org/api/account","POST https://lichess.org/api/challenge/ai","GET https://lichess.org/api/board/game/stream/AiGaMe12"]
 PASS Live AI: токен уходит в Authorization :: ["Bearer tok123","Bearer tok123","Bearer tok123"]
+PASS Live AI: ссылка на партию ведёт на lichess.org :: https://lichess.org/AiGaMe12
+PASS Live AI: ссылка видна под статусом :: hidden=false «партия: lichess.org/AiGaMe12 — ходы делайте там, карта обновляется сама»
+PASS Live: в режиме TV ссылки на партию нет :: hidden=true
+PASS Live: id из поля даёт ссылку на партию :: hidden=false
+PASS Live: короткий id ссылку не создаёт :: hidden=true
 PASS Live: «Failed to fetch» переводится на русский :: lichess.org не ответил — проверьте интернет, VPN/прокси и блокировщик рекламы
 PASS Live: AbortError не выдаётся за обрыв сети :: запрос прерван
 PASS Live: неизвестный сбой сохраняет исходный текст :: сеть: boom

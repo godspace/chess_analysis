@@ -434,6 +434,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         </div>
         <p class="live-status idle" id="liveStatus">нет подключения</p>
         <p class="note" id="liveWho">&nbsp;</p>
+        <p class="note" id="liveGameLink" hidden></p>
         <label class="chk"><input type="checkbox" id="liveFollow"> Поворачивать доску за своей стороной</label>
         <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
         <div class="field">
@@ -454,6 +455,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           синхронизация, доска работает только на чтение — чтобы править позицию руками, нажмите
           «Отключиться». Партия с живым соперником не подключается: автоматика включается лишь для
           TV, партий с компьютером и разбора.</p>
+        <p class="note">Токен создаётся за две галочки: «Играть партии с API электронных досок»
+          (<code>board:play</code>) и «Отправка, принятие и отклонение вызовов»
+          (<code>challenge:write</code>). <code>challenge:read</code> и <code>bot:play</code> не нужны:
+          второй выдаётся только аккаунтам-ботам. Готовый токен показывается один раз — скопируйте его
+          сразу, иначе придётся создавать новый. Партия живёт на lichess.org: ссылка на неё появляется
+          под статусом, ходы делаете там, а карта читает их из потока.</p>
         <p class="note">Последний ход показан янтарным: «куда» — плотная клетка со стрелкой,
           «откуда» — бледная клетка в пунктирной рамке и полупрозрачная фигура, которая оттуда
           ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — выберите «Показ
@@ -2026,6 +2033,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('livePace').addEventListener('change', (e) => { liveSetPace(e.target.value); });
     $('liveRemember').addEventListener('change', (e) => { if (!e.target.checked) liveSaveToken(''); });
     $('liveToken').addEventListener('input', (e) => { live.token = e.target.value.trim(); syncLiveUi(); });
+    $('liveGameId').addEventListener('input', () => { syncLiveUi(); });
     $('liveConnect').addEventListener('click', () => { liveGo(); });
     $('liveStop').addEventListener('click', () => { liveStop('по кнопке'); });
     $('livePing').addEventListener('click', () => { liveCheckNet(); });
@@ -2172,6 +2180,31 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     syncLiveUi();
   }
 
+  /* id партии из поля или из потока — только он попадает в ссылку на lichess.org. */
+  function liveGameIdValid() {
+    const raw = String((($('liveGameId') || {}).value) || live.gameId || '').trim();
+    return /^[A-Za-z0-9]{8,12}$/.test(raw) ? raw : '';
+  }
+
+  /* Ссылка на партию: она живёт на lichess.org, здесь только чтение потока. */
+  function liveSyncGameLink() {
+    const box = $('liveGameLink');
+    if (!box) return '';
+    const id = live.mode === 'tv' ? '' : liveGameIdValid();
+    box.hidden = !id;
+    box.textContent = '';
+    if (!id) return '';
+    const a = document.createElement('a');
+    a.href = LICHESS + '/' + id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'lichess.org/' + id;
+    box.appendChild(document.createTextNode('партия: '));
+    box.appendChild(a);
+    box.appendChild(document.createTextNode(' — ходы делайте там, карта обновляется сама'));
+    return id;
+  }
+
   function syncLiveUi() {
     const on = live.active;
     const set = (id, prop, val) => { const el = $(id); if (el) el[prop] = val; };
@@ -2188,6 +2221,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         ? 'аккаунт: ' + live.me + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '')
         : '\u00a0';
     }
+    liveSyncGameLink();
   }
 
   /* Сбои fetch приходят по-английски («Failed to fetch»): переводим их в
