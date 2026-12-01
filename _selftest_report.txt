@@ -1,0 +1,52 @@
+TESTS total=51 fails=0
+PASS canvas получил размер :: 677x677
+PASS старт stSum :: page=228 ref=228
+PASS старт stMax :: page=16 ref=16
+PASS старт stOps :: page=76 ref=76
+PASS старт 64 клетки
+PASS старт: ручной расчёт d2=16 e3=2 a3=4 b1=5 c1=9 e6=0/2 a1=0
+PASS старт: время пересчёта заполнено :: 200.0 µs
+PASS миддлгейм stSum :: page=433 ref=433
+PASS миддлгейм stMax :: page=17 ref=17
+PASS миддлгейм stOps :: page=117 ref=117
+PASS миддлгейм 64 клетки
+PASS эндшпиль stSum :: page=20 ref=20
+PASS эндшпиль stMax :: page=1 ref=1
+PASS эндшпиль stOps :: page=20 ref=20
+PASS эндшпиль 64 клетки
+PASS батарея stSum :: page=247 ref=247
+PASS батарея stMax :: page=15 ref=15
+PASS батарея stOps :: page=47 ref=47
+PASS батарея 64 клетки
+PASS батарея: ручной расчёт g2=15 g7=9/1 g3=11
+PASS пустая доска: сумма 0 :: {"time":"0.0 µs","ops":0,"max":0,"sum":0}
+PASS луч насквозь stSum :: page=816 ref=816
+PASS луч насквозь stMax :: page=25 ref=25
+PASS луч насквозь stOps :: page=176 ref=176
+PASS луч насквозь 64 клетки
+PASS свои блокируют, чужие нет stSum :: page=228 ref=228
+PASS свои блокируют, чужие нет stMax :: page=16 ref=16
+PASS свои блокируют, чужие нет stOps :: page=76 ref=76
+PASS свои блокируют, чужие нет 64 клетки
+PASS считаем клетку под фигурой stSum :: page=308 ref=308
+PASS считаем клетку под фигурой stMax :: page=17 ref=17
+PASS считаем клетку под фигурой stOps :: page=108 ref=108
+PASS считаем клетку под фигурой 64 клетки
+PASS net: максимум :: page=16 ref=16
+PASS white: максимум :: page=16 ref=16
+PASS count: максимум :: page=4 ref=4
+PASS count: сумма :: page=76 ref=76
+PASS autoMax: легенда = максимум :: 16 vs 16
+PASS autoMax off: легенда 16 :: 16
+PASS после e2-e4 stSum :: page=267 ref=267
+PASS после e2-e4 stMax :: page=16 ref=16
+PASS после e2-e4 stOps :: page=83 ref=83
+PASS после e2-e4 64 клетки
+PASS перетаскивание пересчитало карту :: 228 -> 267
+PASS после удаления ПКМ на e4 stSum :: page=265 ref=265
+PASS после удаления ПКМ на e4 stMax :: page=16 ref=16
+PASS после удаления ПКМ на e4 stOps :: page=81 ref=81
+PASS после удаления ПКМ на e4 64 клетки
+PASS стресс-тест отработал :: 10 000 × → 1.48 µs/пересчёт
+PASS возврат к старту :: {"time":"0.0 µs","ops":76,"max":16,"sum":228}
+PASS числа на канвасе совпадают с давлением

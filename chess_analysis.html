@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта контроля шахматной доски — давление фигур по клеткам</title>
+<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления фигур на каждую клетку за белых и чёрных сразу. Висящие фигуры, слабые поля, контроль центра, FEN, CSV.">
+<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация">
+<meta name="author" content="Карта контроля шахматной доски">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1420">
+<meta name="application-name" content="Карта контроля шахматной доски">
+<meta name="apple-mobile-web-app-title" content="Карта контроля">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1420'/%3E%3Cpath d='M6 58 L58 6 L58 58 Z' fill='%23ff7b72'/%3E%3Cpath d='M6 58 L6 6 L58 6 Z' fill='%236aa8ff'/%3E%3C/svg%3E">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Карта контроля шахматной доски">
+<meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
+<meta property="og:description" content="Тепловая карта давления фигур за белых и чёрных одновременно: висящие фигуры, слабые поля, контроль центра, загрузка FEN и экспорт CSV. Один HTML-файл, без зависимостей.">
+<meta property="og:image" content="chess-pressure-heatmap-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1400">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="Тепловая карта: синие половины клеток — давление белых, красные — чёрных">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Карта контроля шахматной доски — давление фигур по клеткам">
+<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур на все 64 клетки сразу за обе стороны, висящие фигуры, слабые поля, FEN, CSV.">
+<meta name="twitter:image" content="chess-pressure-heatmap-preview.png">
+<meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур">
+
+<!-- Структурированные данные для поиска -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Карта контроля шахматной доски",
+  "alternateName": "Chess Pressure Heatmap",
+  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски: обе стороны одновременно, разбор висящих фигур, слабых полей и контроля центра, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей и сети.",
+  "applicationCategory": "GameApplication",
+  "applicationSubCategory": "Шахматы",
+  "operatingSystem": "Windows, macOS, Linux, Android, iOS",
+  "browserRequirements": "Нужен браузер с поддержкой Canvas 2D",
+  "inLanguage": "ru",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+  "featureList": [
+    "Тепловая карта давления фигур на 64 клетки за белых и чёрных одновременно",
+    "Висящие фигуры, слабые поля, давление на короля, контроль центра",
+    "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
+    "Три модели луча, метрика «вес фигур» или «число атакующих»",
+    "Независимая реализация весов K 1 · P 1 · N 3 · B 3 · R 5 · Q 9"
+  ],
+  "keywords": "шахматы, анализ позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, FEN"
+}
+</script>
+<style>
+:root{
+  --bg:#0f1420; --panel:#161d2b; --panel2:#1c2536; --line:#2a3548;
+  --text:#dfe7f3; --muted:#8d9bb1; --accent:#6ea8fe;
+  --w:#6aa8ff; --b:#ff7b72; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:radial-gradient(1200px 800px at 20% -10%, #1b2740 0%, var(--bg) 55%);
+  color:var(--text);
+  font:14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1440px;margin:0 auto;padding:16px 16px 34px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:12px}
+h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.2px}
+h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:3px;letter-spacing:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg .lab{color:var(--muted);font-size:12px;padding:5px 6px 5px 8px;align-self:center}
+.seg button{
+  background:transparent;color:#c8d4e6;border:1px solid transparent;border-radius:7px;
+  padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;
+}
+.seg button:hover{background:#202b3f}
+.seg button.on{background:#26344e;color:#fff;border-color:#3b4c6b}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:16px;align-items:start}
+.boards{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.boards.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.board-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:0 18px 40px -26px #000}
+.board-card[hidden]{display:none}
+.bd-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 4px 8px;font-size:12.5px}
+.bd-head .who{font-weight:600}
+.bd-head .who.w{color:var(--w)}
+.bd-head .who.b{color:var(--b)}
+.bd-head .hint{color:var(--muted)}
+.board-host{position:relative;width:100%;aspect-ratio:1/1;border-radius:9px;overflow:hidden;background:#0b101a;touch-action:none;user-select:none}
+.board-host canvas{display:block;width:100%;height:100%}
+.tip{
+  position:absolute;z-index:5;min-width:158px;max-width:262px;padding:9px 11px;border-radius:9px;
+  border:1px solid #35425a;background:rgba(12,17,27,.96);box-shadow:0 12px 28px -10px #000;
+  font-size:12.5px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .08s linear;
+}
+.tip.show{opacity:1}
+.tip b{color:#fff}
+.tip .sq{color:var(--accent);font-weight:600}
+.tip .row{display:flex;justify-content:space-between;gap:18px}
+.tip .w{color:#cfe0ff} .tip .b{color:#ffb4b4}
+.tip .muted{color:var(--muted)}
+.tip .sep{height:1px;background:#26324a;margin:6px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px 14px;box-shadow:0 18px 40px -26px #000}
+.tabs{display:flex;gap:5px;margin-bottom:12px}
+.tab{flex:1;padding:7px 6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:#c8d4e6;font:inherit;font-size:12.5px;cursor:pointer}
+.tab.on{background:#26344e;color:#fff;border-color:#3b4c6b}
+.pane{display:none}
+.pane.on{display:block}
+h2.sec{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:14px 0 8px;font-weight:600}
+h2.sec:first-child{margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.card .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card .v{font-size:17px;font-weight:600;margin-top:1px}
+.card .v small{font-size:12px;font-weight:400;color:var(--muted)}
+.v.w{color:#cfe0ff} .v.b{color:#ffc0bb}
+.list{margin:6px 0 0;padding:0;list-style:none;max-height:208px;overflow:auto}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 7px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.list li:hover{background:#202b3f}
+.list .lhs{display:flex;align-items:center;gap:6px;min-width:0}
+.list .glyph{font-size:15px;line-height:1}
+.list .sq{color:var(--accent);font-variant-numeric:tabular-nums}
+.list .val{font-variant-numeric:tabular-nums;color:#c8d4e6}
+.empty{color:var(--muted);font-size:12.5px;padding:3px 7px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.field label{color:#c8d4e6}
+select,input[type=text],textarea{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;
+  padding:5px 8px;font:inherit;font-size:12.5px;
+}
+select:focus,textarea:focus{outline:1px solid var(--accent);outline-offset:0}
+textarea{width:100%;resize:vertical;min-height:56px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5}
+input[type=range]{width:130px;accent-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:8px;margin:7px 0;color:#c8d4e6;font-size:13px}
+.chk input{accent-color:var(--accent)}
+.btn{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer;
+}
+.btn:hover{background:#243149}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:#2a4674;border-color:#3f5f92}
+.btn.primary:hover{background:#315386}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.legend{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+.ramp{height:9px;flex:1;border-radius:6px;border:1px solid var(--line)}
+.ramp.w{background:linear-gradient(90deg,#244a9e,#2a96d6,#60cede,#baf0ff)}
+.ramp.b{background:linear-gradient(90deg,#822030,#c43a3a,#f06e48,#ffc496)}
+.ramp.n{background:linear-gradient(90deg,#2e68d2,#8fb4e8,#7a7a7a,#f0a0a0,#ca3838)}
+.perf{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.perf .card .v{font-size:15px}
+.note{color:var(--muted);font-size:12px;margin:6px 0 0}
+.foot{margin-top:18px;color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;gap:14px}
+.foot a{color:#9fc0ee}
+details.more{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+details.more summary{cursor:pointer;color:#c8d4e6;font-weight:600;font-size:13px}
+details.more ul{margin:8px 0 0;padding-left:18px}
+details.more li{color:var(--muted);font-size:12.5px;margin:5px 0}
+details.more b{color:var(--text)}
+code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#cfe0ff;font-size:12px}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
+@media (max-width:1080px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .boards.split{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<noscript>
+  <p style="max-width:900px;margin:16px auto;padding:0 16px;color:#8d9bb1;font-size:13.5px;line-height:1.5">
+    Для интерактивной карты контроля нужен JavaScript: при каждом изменении позиции страница заново
+    считает давление фигур на все 64 клетки. Карта показывает сумму весов атакующих фигур
+    (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9) отдельно за белых и за чёрных, находит висящие фигуры,
+    слабые поля и давление на короля, поддерживает загрузку FEN и экспорт матриц в CSV.
+  </p>
+</noscript>
+<div class="wrap">
+  <header class="top">
+    <h1>Карта контроля шахматной доски: давление фигур за белых и за чёрных
+      <small>Давление фигур на каждую клетку — обе стороны одновременно. Клик по клетке — разбор, перетаскивание — ход.</small>
+    </h1>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <div class="seg" id="viewSeg">
+        <span class="lab">Вид</span>
+        <button data-view="duel" class="on">Дуэль</button>
+        <button data-view="split">Две доски</button>
+        <button data-view="white">Белые</button>
+        <button data-view="black">Чёрные</button>
+        <button data-view="net">Перевес</button>
+      </div>
+      <div class="seg" id="sideSeg">
+        <span class="lab">Сторона</span>
+        <button data-side="w" class="on">Белые</button>
+        <button data-side="b">Чёрные</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <section class="boards" id="boards" aria-label="Шахматная доска с картой контроля">
+      <div class="board-card" id="cardA">
+        <div class="bd-head">
+          <span class="who w" id="whoA">Белые снизу</span>
+          <span class="hint" id="hintA">низ клетки — белые, верх — чёрные</span>
+        </div>
+        <div class="board-host" id="hostA">
+          <canvas id="cvA" role="img" aria-label="Тепловая карта давления фигур: половина клетки у нижнего края — белые, у верхнего — чёрные"></canvas>
+          <div class="tip" id="tipA"></div>
+        </div>
+      </div>
+      <div class="board-card" id="cardB" hidden>
+        <div class="bd-head">
+          <span class="who b" id="whoB">Чёрные снизу</span>
+          <span class="hint" id="hintB">давление чёрных</span>
+        </div>
+        <div class="board-host" id="hostB">
+          <canvas id="cvB" role="img" aria-label="Тепловая карта давления фигур за чёрных: доска перевёрнута"></canvas>
+          <div class="tip" id="tipB"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Панель анализа и настроек">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="analysis">Анализ</button>
+        <button class="tab" data-tab="position">Позиция</button>
+        <button class="tab" data-tab="view">Вид</button>
+      </div>
+      <div class="pane on" id="pane-analysis">
+        <h2 class="sec">Итоги</h2>
+        <div class="grid2">
+          <div class="card"><div class="k">давление</div>
+            <div class="v"><span class="v w" id="sumW">0</span> : <span class="v b" id="sumB">0</span></div></div>
+          <div class="card"><div class="k">контроль клеток</div>
+            <div class="v"><span class="v w" id="ctlW">0</span> : <span class="v b" id="ctlB">0</span></div></div>
+          <div class="card"><div class="k">центр d4·e4·d5·e5</div>
+            <div class="v"><span class="v w" id="ctrW">0</span> : <span class="v b" id="ctrB">0</span></div></div>
+          <div class="card"><div class="k">давление на короля</div>
+            <div class="v"><span class="v w" id="kingW">0</span> : <span class="v b" id="kingB">0</span></div></div>
+        </div>
+        <p class="note" id="verdict">—</p>
+
+        <h2 class="sec">Клетка <span id="selName" style="color:var(--accent)">—</span></h2>
+        <div class="card" id="selBox"><span class="empty">Кликните по клетке на доске (или на список ниже).</span></div>
+
+        <h2 class="sec">Висят под боем</h2>
+        <div class="grid2">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">белые</div>
+            <ul class="list" id="hungW"></ul>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">чёрные</div>
+            <ul class="list" id="hungB"></ul>
+          </div>
+        </div>
+
+        <h2 class="sec">Слабые поля (бьют, но не защищены)</h2>
+        <div class="grid2">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">у белых</div>
+            <ul class="list" id="weakW"></ul>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">у чёрных</div>
+            <ul class="list" id="weakB"></ul>
+          </div>
+        </div>
+
+        <h2 class="sec">Сильнейшие клетки</h2>
+        <div class="grid2">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">за белых</div>
+            <ul class="list" id="bestW"></ul>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);margin:0 0 2px">за чёрных</div>
+            <ul class="list" id="bestB"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="pane" id="pane-position">
+        <h2 class="sec">FEN</h2>
+        <textarea id="fen" spellcheck="false" aria-label="FEN позиции"></textarea>
+        <div class="row">
+          <button class="btn primary" id="fenLoad">Загрузить</button>
+          <button class="btn" id="fenCopy">Копировать</button>
+          <button class="btn" id="shareBtn">Ссылка</button>
+          <button class="btn" id="csvBtn">CSV</button>
+        </div>
+        <p class="note" id="fenMsg">&nbsp;</p>
+
+        <h2 class="sec">Чей ход</h2>
+        <div class="row"><button class="btn" id="turnBtn">Ход: белые</button></div>
+        <p class="note">Ход влияет на порядок разбора: сторона с инициативой рассматривается первой.</p>
+
+        <h2 class="sec">Позиции</h2>
+        <div class="row">
+          <button class="btn" data-preset="start">Начальная</button>
+          <button class="btn" data-preset="middle">Миддлгейм</button>
+          <button class="btn" data-preset="endgame">Эндшпиль</button>
+          <button class="btn" data-preset="attack">Атака на короля</button>
+          <button class="btn" data-preset="hanging">Висящие фигуры</button>
+          <button class="btn" data-preset="empty">Очистить</button>
+        </div>
+
+        <h2 class="sec">История и вид</h2>
+        <div class="row">
+          <button class="btn" id="undo">← Отменить</button>
+          <button class="btn" id="redo">Вернуть →</button>
+          <button class="btn" id="flip">Перевернуть</button>
+        </div>
+        <p class="note">
+          <kbd>F</kbd> перевернуть, <kbd>S</kbd> сторона, <kbd>Z</kbd> отмена,
+          <kbd>Esc</kbd> снять выделение. Правый клик по фигуре — убрать её с доски.
+        </p>
+      </div>
+
+      <div class="pane" id="pane-view">
+        <h2 class="sec">Отображение</h2>
+        <div class="field">
+          <label for="metric">Метрика</label>
+          <select id="metric">
+            <option value="weight">Вес фигур (1/3/3/5/9/1)</option>
+            <option value="count">Число атакующих</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="gamma">Контраст (γ)</label>
+          <input type="range" id="gamma" min="0.35" max="2" step="0.05" value="1">
+        </div>
+        <label class="chk"><input type="checkbox" id="autoMax" checked> Нормировать по максимуму</label>
+        <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
+        <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
+        <div class="legend"><small>0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
+
+        <h2 class="sec">Модель атак</h2>
+        <div class="field">
+          <label for="blockMode">Луч и фигуры</label>
+          <select id="blockMode">
+            <option value="all">Упирается в любую фигуру</option>
+            <option value="own">Только в свои (как в Scratch)</option>
+            <option value="none">Проходит насквозь</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" id="skipOrigin" checked> Не считать давление на клетку самой фигуры</label>
+        <p class="note">Веса как в оригинале: <code>K 1</code> <code>P 1</code> <code>N 3</code> <code>B 3</code> <code>R 5</code> <code>Q 9</code></p>
+
+        <h2 class="sec">Производительность</h2>
+        <div class="perf">
+          <div class="card"><div class="k">пересчёт</div><div class="v" id="perfTime">—</div></div>
+          <div class="card"><div class="k">инкрементов</div><div class="v" id="perfOps">—</div></div>
+          <div class="card"><div class="k">нагрузка</div><div class="v" id="perfMops">—</div></div>
+          <div class="card"><div class="k">максимум</div><div class="v" id="perfMax">—</div></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="benchV2">Стресс-тест ×20 000</button>
+          <button class="btn primary" id="benchBoth">v1 против v2</button>
+        </div>
+        <p class="note" id="benchOut">&nbsp;</p>
+      </div>
+
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>Карта контроля v2 — независимая реализация идеи «давление на клетки» на Canvas 2D.</span>
+    <span>Один файл, без сети и зависимостей.</span>
+    <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
+  </footer>
+
+  <details class="more">
+    <summary>Модель, перспективы и отличия от Scratch-версии</summary>
+    <ul>
+      <li><b>Что считается.</b> Для каждой клетки — сумма весов фигур, которые её бьют,
+        отдельно за белых и за чёрных. Пешка бьёт по диагонали в свою сторону, луч упирается
+        в фигуру по выбранному правилу, конь и король — по таблицам прыжков.
+        Клетка под самой фигурой («защищённость») учитывается отдельным флагом.</li>
+      <li><b>Две перспективы сразу.</b> В режиме «Дуэль» клетка делится по диагонали:
+        половина у нижнего края — сторона, которая внизу, половина у верхнего — противоположная.
+        Цвета жёстко привязаны к сторонам (синий — белые, красный — чёрные), поэтому
+        переворот доски не путает чтение. В режиме «Две доски» одна и та же позиция
+        показана дважды: слева за белых, справа — перевёрнутая — за чёрных.</li>
+      <li><b>Симметрия.</b> Обе стороны считаются одной и той же функцией с параметром цвета:
+        нет отдельного кода «за белых» и «за чёрных», поэтому нет и асимметричных ошибок
+        вроде пешки, которая всегда бьёт вниз.</li>
+      <li><b>Скорость.</b> Вместо 64 клонов-клеток и рассылок с ожиданием — один плоский проход
+        по списку фигур с предрасчитанными таблицами лучей и прыжков; попутно заполняются
+        битборды атак, поэтому «кто бьёт клетку» отвечается проверкой одного бита, а не
+        перебором всех фигур. Фон доски кешируется, при перетаскивании перерисовывается
+        только слой фигур.</li>
+      <li><b>Что даёт анализ.</b> Висящие фигуры (бьют и не защищены либо бьёт более дешёвая),
+        слабые поля каждой стороны, давление на короля, контроль центра, рейтинг клеток,
+        экспорт матриц в CSV и ссылка с позицией.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     1. МОДЕЛЬ
+     Предрасчитанные таблицы лучей и прыжков + один плоский проход.
+     Попутно заполняются битборды атак: «кто бьёт клетку» — это
+     проверка бита, а не перебор всех фигур.
+     ============================================================ */
+
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+  const WT = [0, 1, 3, 3, 5, 9, 1];            // индекс = код фигуры
+  const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const ORTHS = [0, 1, 2, 3], DIAGS = [4, 5, 6, 7], ALLDIRS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  // RAY[d][sq] — упорядоченные клетки луча до края доски
+  const RAY = [];
+  for (let d = 0; d < 8; d++) {
+    const dr = DIRS[d][0], df = DIRS[d][1], per = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const r0 = sq >> 3, f0 = sq & 7, list = [];
+      let r = r0 + dr, f = f0 + df;
+      while (r >= 0 && r < 8 && f >= 0 && f < 8) { list.push((r << 3) | f); r += dr; f += df; }
+      per.push(Int8Array.from(list));
+    }
+    RAY.push(per);
+  }
+
+  function leaps(offsets) {
+    const per = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const r0 = sq >> 3, f0 = sq & 7, list = [];
+      for (let i = 0; i < offsets.length; i++) {
+        const r = r0 + offsets[i][0], f = f0 + offsets[i][1];
+        if (r >= 0 && r < 8 && f >= 0 && f < 8) list.push((r << 3) | f);
+      }
+      per.push(Int8Array.from(list));
+    }
+    return per;
+  }
+
+  const KN = leaps([[-2, -1], [-1, -2], [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1]]);
+  const KG = leaps(DIRS);
+  const PAWN = [leaps([[-1, -1], [-1, 1]]), leaps([[1, -1], [1, 1]])];   // [0] белые, [1] чёрные
+
+  const board   = new Int8Array(64);                                     // +1..+6 белые, −1..−6 чёрные
+  const pressW  = new Int16Array(64), pressB = new Int16Array(64);       // сумма весов
+  const cntW    = new Int16Array(64), cntB   = new Int16Array(64);       // число атакующих
+  const pieceLo = new Uint32Array(64), pieceHi = new Uint32Array(64);    // маска атак по источнику
+  let aWlo = 0, aWhi = 0, aBlo = 0, aBhi = 0;                            // маски атак по сторонам
+
+  const ui = {
+    view: 'duel', side: 1, metric: 'weight', gamma: 1,
+    autoMax: true, numbers: true, rings: true,
+    blockMode: 'all', skipOrigin: true,
+    focus: -1, hover: -1, turn: 'w',
+  };
+  const perf = { us: 0, ops: 0 };
+
+  /* Полный пересчёт: O(фигуры × длина лучей), без колбэков и аллокаций. */
+  function analyze(measure) {
+    const t0 = measure ? performance.now() : 0;
+    pressW.fill(0); pressB.fill(0); cntW.fill(0); cntB.fill(0);
+    pieceLo.fill(0); pieceHi.fill(0);
+
+    const all = ui.blockMode === 'all';
+    const none = ui.blockMode === 'none';
+    const skip = ui.skipOrigin;
+    let wLo = 0, wHi = 0, bLo = 0, bHi = 0, ops = 0;
+
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (p === 0) continue;
+      const white = p > 0;
+      const type = white ? p : -p;
+      const w = WT[type];
+      const pw = white ? pressW : pressB;
+      const pc = white ? cntW : cntB;
+      let mLo = 0, mHi = 0;
+
+      if (type === N || type === K || type === P) {
+        const list = type === N ? KN[sq] : type === K ? KG[sq] : PAWN[white ? 0 : 1][sq];
+        for (let i = 0; i < list.length; i++) {
+          const t = list[i];
+          pw[t] += w; pc[t]++; ops++;
+          if (t < 32) mLo |= 1 << t; else mHi |= 1 << (t - 32);
+        }
+      } else {
+        const dirs = type === B ? DIAGS : type === R ? ORTHS : ALLDIRS;
+        for (let k = 0; k < dirs.length; k++) {
+          const line = RAY[dirs[k]][sq];
+          for (let i = 0; i < line.length; i++) {
+            const t = line[i];
+            pw[t] += w; pc[t]++; ops++;
+            if (t < 32) mLo |= 1 << t; else mHi |= 1 << (t - 32);
+            const occ = board[t];
+            if (occ !== 0 && !none && (all || (occ > 0) === white)) break;
+          }
+        }
+      }
+
+      if (!skip) {
+        pw[sq] += w; pc[sq]++; ops++;
+        if (sq < 32) mLo |= 1 << sq; else mHi |= 1 << (sq - 32);
+      }
+
+      pieceLo[sq] = mLo; pieceHi[sq] = mHi;
+      if (white) { wLo |= mLo; wHi |= mHi; } else { bLo |= mLo; bHi |= mHi; }
+    }
+
+    aWlo = wLo; aWhi = wHi; aBlo = bLo; aBhi = bHi;
+    if (measure) perf.us = (performance.now() - t0) * 1000;
+    perf.ops = ops;
+    return ops;
+  }
+  /* Тот же результат, но алгоритм v1: колбэк на каждую клетку-цель,
+     Int32-накопители, без битбордов. Нужен для честного замера скорости. */
+  function analyzeLegacy() {
+    const hw = new Int32Array(64), hb = new Int32Array(64);
+    const cw = new Int32Array(64), cb = new Int32Array(64);
+    const bm = ui.blockMode, sk = ui.skipOrigin;
+
+    function eachTarget(sq, cb2) {
+      const piece = board[sq];
+      if (!piece) return;
+      const white = piece > 0, type = piece < 0 ? -piece : piece;
+      const r0 = sq >> 3, f0 = sq & 7;
+      if (type === P) {
+        const r = r0 + (white ? -1 : 1);
+        if (r >= 0 && r < 8) {
+          if (f0 > 0) cb2((r << 3) | (f0 - 1));
+          if (f0 < 7) cb2((r << 3) | (f0 + 1));
+        }
+      } else if (type === N || type === K) {
+        const offs = type === N ? KN[sq] : KG[sq];
+        for (let i = 0; i < offs.length; i++) cb2(offs[i]);
+      } else {
+        const dirs = type === B ? DIAGS : type === R ? ORTHS : ALLDIRS;
+        for (let k = 0; k < dirs.length; k++) {
+          const dr = DIRS[dirs[k]][0], df = DIRS[dirs[k]][1];
+          let r = r0 + dr, f = f0 + df;
+          while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+            const t = (r << 3) | f, occ = board[t];
+            cb2(t);
+            if (bm !== 'none' && occ !== 0 && (bm === 'all' || (occ > 0) === white)) break;
+            r += dr; f += df;
+          }
+        }
+      }
+    }
+
+    for (let sq = 0; sq < 64; sq++) {
+      const piece = board[sq];
+      if (!piece) continue;
+      const white = piece > 0, w = WT[piece < 0 ? -piece : piece];
+      eachTarget(sq, (t) => {
+        if (white) { hw[t] += w; cw[t]++; } else { hb[t] += w; cb[t]++; }
+      });
+      if (!sk) {
+        if (white) { hw[sq] += w; cw[sq]++; } else { hb[sq] += w; cb[sq]++; }
+      }
+    }
+    return { hw, hb, cw, cb };
+  }
+
+  /* ---------------- битовые запросы: O(1) ---------------- */
+  function isAttacked(sq, white) {
+    const lo = white ? aWlo : aBlo, hi = white ? aWhi : aBhi;
+    return sq < 32 ? ((lo >>> sq) & 1) === 1 : ((hi >>> (sq - 32)) & 1) === 1;
+  }
+  function pieceAttacks(from, sq) {
+    return sq < 32 ? ((pieceLo[from] >>> sq) & 1) === 1 : ((pieceHi[from] >>> (sq - 32)) & 1) === 1;
+  }
+  function attackersOf(sq) {
+    const res = { white: [], black: [] };
+    for (let from = 0; from < 64; from++) {
+      const p = board[from];
+      if (p === 0 || from === sq || !pieceAttacks(from, sq)) continue;
+      res[p > 0 ? 'white' : 'black'].push(from);
+    }
+    return res;
+  }
+
+  /* ---------------- FEN ---------------- */
+  const CHAR_TYPE = { p: P, n: N, b: B, r: R, q: Q, k: K };
+  const TYPE_CHAR = ['', 'p', 'n', 'b', 'r', 'q', 'k'];
+  const FILES = 'abcdefgh';
+  const sqName = (sq) => FILES[sq & 7] + (8 - (sq >> 3));
+  const sqIndex = (name) => ((8 - Number(name[1])) << 3) | FILES.indexOf(name[0]);
+
+  function loadFen(fen) {
+    const parts = String(fen).trim().split(/\s+/);
+    const rows = (parts[0] || '').split('/');
+    if (rows.length !== 8) return false;
+    const tmp = new Int8Array(64);
+    for (let r = 0; r < 8; r++) {
+      let f = 0;
+      for (const ch of rows[r]) {
+        if (ch >= '1' && ch <= '8') { f += Number(ch); continue; }
+        const t = CHAR_TYPE[ch.toLowerCase()];
+        if (!t || f > 7) return false;
+        tmp[(r << 3) | f] = ch === ch.toLowerCase() ? -t : t;
+        f++;
+      }
+      if (f !== 8) return false;
+    }
+    board.set(tmp);
+    ui.turn = parts[1] === 'b' ? 'b' : 'w';
+    return true;
+  }
+
+  function toFen() {
+    const rows = [];
+    for (let r = 0; r < 8; r++) {
+      let s = '', empty = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = board[(r << 3) | f];
+        if (!p) { empty++; continue; }
+        if (empty) { s += empty; empty = 0; }
+        const ch = TYPE_CHAR[p > 0 ? p : -p];
+        s += p > 0 ? ch.toUpperCase() : ch;
+      }
+      if (empty) s += empty;
+      rows.push(s);
+    }
+    return rows.join('/') + ' ' + ui.turn + ' - - 0 1';
+  }
+  /* ============================================================
+     2. АНАЛИТИКА
+     Всё считается от данных, полученных в analyze(): суммы, контроль,
+     висящие фигуры, слабые поля, безопасность короля.
+     ============================================================ */
+
+  const CENTER = [27, 28, 35, 36];   // d5 e5 d4 e4
+
+  function heatOf(sq, kind) {
+    const w = ui.metric === 'count' ? cntW[sq] : pressW[sq];
+    const b = ui.metric === 'count' ? cntB[sq] : pressB[sq];
+    if (kind === 'white') return w;
+    if (kind === 'black') return b;
+    if (kind === 'net') return w - b;
+    return w + b;
+  }
+
+  const maxCache = { white: 0, black: 0, net: 0, sum: 0 };
+  function computeMax() {
+    maxCache.white = maxCache.black = maxCache.net = maxCache.sum = 0;
+    for (let sq = 0; sq < 64; sq++) {
+      const w = heatOf(sq, 'white'), b = heatOf(sq, 'black');
+      if (w > maxCache.white) maxCache.white = w;
+      if (b > maxCache.black) maxCache.black = b;
+      if (w + b > maxCache.sum) maxCache.sum = w + b;
+      const n = Math.abs(w - b);
+      if (n > maxCache.net) maxCache.net = n;
+    }
+  }
+
+  function normAbs(v, kind) {
+    const max = ui.autoMax ? Math.max(1, maxCache[kind]) : Math.max(1, kind === 'net' ? 12 : 16);
+    return Math.pow(Math.min(1, Math.abs(v) / max), ui.gamma);
+  }
+
+  function attackersCount(sq, white) {
+    let n = 0;
+    for (let from = 0; from < 64; from++) {
+      const p = board[from];
+      if (p === 0 || (p > 0) !== white) continue;
+      if (pieceAttacks(from, sq)) n++;
+    }
+    return n;
+  }
+
+  function cheapestAttacker(sq, white) {
+    let best = 99;
+    for (let from = 0; from < 64; from++) {
+      const p = board[from];
+      if (p === 0 || (p > 0) !== white || !pieceAttacks(from, sq)) continue;
+      const w = WT[p > 0 ? p : -p];
+      if (w < best) best = w;
+    }
+    return best;
+  }
+  /* Сводка по позиции — один раз на пересчёт. */
+  function snapshot() {
+    const s = {
+      sumW: 0, sumB: 0, ctlW: 0, ctlB: 0, ctrW: 0, ctrB: 0,
+      king: {
+        white: { sq: -1, press: 0, atk: 0 },
+        black: { sq: -1, press: 0, atk: 0 },
+      },
+      hungW: [], hungB: [], weakW: [], weakB: [], bestW: [], bestB: [],
+      net: new Array(64),
+    };
+
+    for (let sq = 0; sq < 64; sq++) {
+      const w = pressW[sq], b = pressB[sq];
+      s.sumW += w; s.sumB += b;
+      s.net[sq] = w - b;
+      if (w > b) s.ctlW++; else if (b > w) s.ctlB++;
+    }
+
+    for (let i = 0; i < CENTER.length; i++) {
+      s.ctrW += pressW[CENTER[i]]; s.ctrB += pressB[CENTER[i]];
+    }
+
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      const atkW = isAttacked(sq, true), atkB = isAttacked(sq, false);
+
+      if (p === 0) {
+        if (atkB && !atkW) s.weakW.push(sq);
+        if (atkW && !atkB) s.weakB.push(sq);
+        continue;
+      }
+
+      const white = p > 0, type = white ? p : -p, val = WT[type];
+
+      if (type === K) {
+        const k = white ? s.king.white : s.king.black;
+        k.sq = sq;
+        k.press = white ? pressB[sq] : pressW[sq];
+        k.atk = attackersCount(sq, !white);
+        continue;
+      }
+
+      if (white && atkB && !atkW) s.weakW.push(sq);
+      if (!white && atkW && !atkB) s.weakB.push(sq);
+
+      const attacked = white ? atkB : atkW;
+      if (!attacked) continue;
+      const defended = white ? atkW : atkB;
+      const cheap = cheapestAttacker(sq, !white);
+      if (!defended || cheap < val) {
+        const entry = { sq, type, white, val, cheap, defended };
+        if (white) s.hungW.push(entry); else s.hungB.push(entry);
+      }
+    }
+
+    s.hungW.sort((a, b) => b.val - a.val || a.sq - b.sq);
+    s.hungB.sort((a, b) => b.val - a.val || a.sq - b.sq);
+    s.weakW.sort((a, b) => pressB[b] - pressB[a] || a - b);
+    s.weakB.sort((a, b) => pressW[b] - pressW[a] || a - b);
+
+    const bestFor = (white) => {
+      const list = [];
+      for (let sq = 0; sq < 64; sq++) list.push({ sq, v: white ? s.net[sq] : -s.net[sq] });
+      list.sort((a, b) => b.v - a.v || a.sq - b.sq);
+      return list.filter((x) => x.v > 0).slice(0, 6);
+    };
+    s.bestW = bestFor(true);
+    s.bestB = bestFor(false);
+    return s;
+  }
+
+  const GLYPH_W = { 1: '\u2659', 2: '\u2658', 3: '\u2657', 4: '\u2656', 5: '\u2655', 6: '\u2654' };
+  const GLYPH_B = { 1: '\u265F', 2: '\u265E', 3: '\u265D', 4: '\u265C', 5: '\u265B', 6: '\u265A' };
+  const glyphOf = (piece) => (piece > 0 ? GLYPH_W : GLYPH_B)[Math.abs(piece)];
+  const PIECE_NAME = ['', 'пешка', 'конь', 'слон', 'ладья', 'ферзь', 'король'];
+
+  function attackersHtml(list) {
+    if (!list.length) return '<span class="muted">—</span>';
+    return list
+      .slice()
+      .sort((a, b) => WT[Math.abs(board[b])] - WT[Math.abs(board[a])])
+      .map((from) => {
+        const p = board[from];
+        return glyphOf(p) + '&nbsp;' + sqName(from) + '&middot;' + WT[Math.abs(p)];
+      })
+      .join('&nbsp; ');
+  }
+
+  function tipHtml(sq) {
+    const a = attackersOf(sq);
+    const w = pressW[sq], b = pressB[sq];
+    const rows = [];
+    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">давление ' + (w + b) + '</span>');
+    rows.push('<div class="sep"></div>');
+    rows.push('<div class="row"><span class="w">белые</span><span class="w" data-w="' + w + '">' + w + '</span></div>');
+    rows.push('<div class="muted">' + attackersHtml(a.white) + '</div>');
+    rows.push('<div class="row" style="margin-top:5px"><span class="b">чёрные</span><span class="b" data-b="' + b + '">' + b + '</span></div>');
+    rows.push('<div class="muted">' + attackersHtml(a.black) + '</div>');
+    if (w !== b) {
+      rows.push('<div class="sep"></div>');
+      rows.push('<div class="row"><span>перевес</span><span><b>' + (w - b > 0 ? '+' : '') + (w - b) + '</b></span></div>');
+    }
+    const p = board[sq];
+    if (p) {
+      const white = p > 0;
+      const def = isAttacked(sq, white), atk = isAttacked(sq, !white);
+      rows.push('<div class="row"><span class="muted">' + PIECE_NAME[Math.abs(p)] + '</span>' +
+        '<span class="muted">' + (atk ? (def ? 'под боем, защищена' : 'висит') : (def ? 'защищена' : 'без защиты')) + '</span></div>');
+    }
+    return rows.join('');
+  }
+
+  function selHtml(sq) {
+    if (sq < 0) return '<span class="empty">Кликните по клетке на доске (или на список ниже).</span>';
+    return tipHtml(sq);
+  }
+  /* ============================================================
+     3. РЕНДЕР
+     Фон (доска + заливка + числа) кешируется в offscreen-канву и
+     перерисовывается только при смене данных или вида. Слой фигур и
+     подсветки рисуется каждый кадр — это дёшево.
+     ============================================================ */
+
+  const RAMP_W = [[0, [36, 72, 158]], [0.45, [42, 150, 214]], [0.78, [96, 206, 238]], [1, [186, 240, 255]]];
+  const RAMP_B = [[0, [130, 32, 48]], [0.45, [196, 58, 58]], [0.78, [240, 110, 72]], [1, [255, 196, 150]]];
+  const RAMP_NET = [[0, [46, 104, 210]], [0.34, [143, 180, 232]], [0.5, [120, 124, 128]],
+                    [0.66, [240, 160, 160]], [1, [202, 56, 56]]];
+
+  /* Стопы — [позиция, [r,g,b]]; возвращаем интерполированный [r,g,b]. */
+  function ramp(stops, t) {
+    if (t <= stops[0][0]) return stops[0][1].slice();
+    for (let i = 1; i < stops.length; i++) {
+      if (t <= stops[i][0]) {
+        const a = stops[i - 1], b = stops[i];
+        const k = (t - a[0]) / (b[0] - a[0]);
+        const ca = a[1], cb = b[1];
+        return [ca[0] + (cb[0] - ca[0]) * k, ca[1] + (cb[1] - ca[1]) * k, ca[2] + (cb[2] - ca[2]) * k];
+      }
+    }
+    return stops[stops.length - 1][1].slice();
+  }
+  const rgbStr = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
+
+  function makeBoard(id) {
+    const card = document.getElementById('card' + id);
+    const host = document.getElementById('host' + id);
+    const cv = document.getElementById('cv' + id);
+    const tip = document.getElementById('tip' + id);
+    const bg = document.createElement('canvas');
+    return {
+      id, card, host, cv, tip, bg, bgCtx: bg.getContext('2d'),
+      ctx: cv.getContext('2d', { alpha: false }),
+      cssSize: 600, cell: 70, margin: 18, dpr: 1,
+      hflip: false, heat: 'duel', bgDirty: true,
+    };
+  }
+  const boardA = makeBoard('A');
+  const boardB = makeBoard('B');
+
+  function cellXY(b, sq) {
+    let r = sq >> 3, f = sq & 7;
+    if (b.hflip) { r = 7 - r; f = 7 - f; }
+    return [b.margin + f * b.cell, b.margin + r * b.cell];
+  }
+
+  function paintTri(g, x1, y1, x2, y2, x3, y3, v, kind) {
+    if (!v) return;
+    const t = normAbs(v, kind);
+    if (t <= 0.001) return;
+    const stops = kind === 'white' ? RAMP_W : kind === 'black' ? RAMP_B : RAMP_NET;
+    g.globalAlpha = 0.12 + 0.74 * t;
+    g.fillStyle = rgbStr(ramp(stops, t));
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3);
+    g.closePath(); g.fill();
+    g.globalAlpha = 1;
+  }
+
+  /* Клетка делится диагональю: нижний треугольник — сторона у нижнего края. */
+  function duelHeat(b, g) {
+    const cell = b.cell, near = b.hflip ? -1 : 1;
+    const nearKind = near > 0 ? 'white' : 'black';
+    const farKind = near > 0 ? 'black' : 'white';
+    for (let sq = 0; sq < 64; sq++) {
+      const [x, y] = cellXY(b, sq);
+      paintTri(g, x, y + cell, x + cell, y + cell, x, y, heatOf(sq, nearKind), nearKind);
+      paintTri(g, x, y, x + cell, y, x + cell, y + cell, heatOf(sq, farKind), farKind);
+    }
+    if (!ui.numbers) return;
+
+    g.font = '600 ' + Math.max(9, Math.round(cell * 0.19)) + 'px "Segoe UI", Roboto, sans-serif';
+    for (let sq = 0; sq < 64; sq++) {
+      const [x, y] = cellXY(b, sq);
+      const nv = heatOf(sq, nearKind), fv = heatOf(sq, farKind);
+      if (nv) {
+        const t = normAbs(nv, nearKind);
+        g.textAlign = 'left'; g.textBaseline = 'bottom';
+        g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
+        g.fillText(String(nv), x + cell * 0.08, y + cell * 0.97);
+      }
+      if (fv) {
+        const t = normAbs(fv, farKind);
+        g.textAlign = 'right'; g.textBaseline = 'top';
+        g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
+        g.fillText(String(fv), x + cell * 0.92, y + cell * 0.04);
+      }
+    }
+  }
+
+  /* Одна метрика на всю доску: белые / чёрные / перевес. */
+  function singleHeat(b, g) {
+    const cell = b.cell, kind = b.heat;
+    for (let sq = 0; sq < 64; sq++) {
+      const v = heatOf(sq, kind);
+      if (!v) continue;
+      const t = normAbs(v, kind);
+      if (t <= 0.001) continue;
+      const [x, y] = cellXY(b, sq);
+      const pos = kind === 'net' ? (v > 0 ? 0.5 - 0.5 * t : 0.5 + 0.5 * t) : t;
+      const stops = kind === 'net' ? RAMP_NET : kind === 'white' ? RAMP_W : RAMP_B;
+      g.globalAlpha = 0.12 + 0.78 * t;
+      g.fillStyle = rgbStr(ramp(stops, pos));
+      g.fillRect(x, y, cell, cell);
+      g.globalAlpha = 1;
+    }
+    if (!ui.numbers) return;
+
+    g.font = '600 ' + Math.max(9, Math.round(cell * 0.2)) + 'px "Segoe UI", Roboto, sans-serif';
+    for (let sq = 0; sq < 64; sq++) {
+      const v = heatOf(sq, kind);
+      if (!v) continue;
+      const t = normAbs(v, kind);
+      const [x, y] = cellXY(b, sq);
+      g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
+      g.fillText(String(v), x + cell * 0.09, y + cell * 0.07);
+    }
+  }
+  function drawBg(b) {
+    const S = b.cssSize, g = b.bgCtx, cell = b.cell, m = b.margin;
+    const px = Math.max(1, Math.round(S * b.dpr));
+    if (b.bg.width !== px || b.bg.height !== px) { b.bg.width = px; b.bg.height = px; }
+    g.setTransform(b.dpr, 0, 0, b.dpr, 0, 0);
+    g.fillStyle = '#0b101a'; g.fillRect(0, 0, S, S);
+
+    for (let sq = 0; sq < 64; sq++) {
+      const [x, y] = cellXY(b, sq);
+      g.fillStyle = (((sq >> 3) + (sq & 7)) & 1) ? '#b6bfcc' : '#eef1f5';
+      g.fillRect(x, y, cell, cell);
+    }
+
+    if (b.heat === 'duel') duelHeat(b, g); else singleHeat(b, g);
+
+    g.fillStyle = 'rgba(150,166,190,.9)';
+    g.font = Math.max(9, Math.round(cell * 0.2)) + 'px "Segoe UI", Roboto, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < 8; i++) {
+      g.fillText(FILES[b.hflip ? 7 - i : i], m + i * cell + cell / 2, S - m / 2);
+      g.fillText(String(b.hflip ? i + 1 : 8 - i), m / 2, m + i * cell + cell / 2);
+    }
+    b.bgDirty = false;
+  }
+
+  function drawPiece(ctx, piece, x, y, c) {
+    const white = piece > 0;
+    const glyph = (white ? GLYPH_W : GLYPH_B)[white ? piece : -piece];
+    ctx.font = Math.round(c * 0.82) + 'px "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(1.6, c * 0.055);
+    ctx.strokeStyle = white ? 'rgba(12,17,26,.92)' : 'rgba(250,252,255,.92)';
+    ctx.fillStyle = white ? '#ffffff' : '#0e1420';
+    const cx = x + c / 2, cy = y + c / 2 + c * 0.03;
+    ctx.strokeText(glyph, cx, cy);
+    ctx.fillText(glyph, cx, cy);
+  }
+
+  function outline(b, sq, style, width) {
+    const [x, y] = cellXY(b, sq);
+    const ctx = b.ctx;
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.strokeRect(x + width / 2, y + width / 2, b.cell - width, b.cell - width);
+  }
+
+  function render(b) {
+    if (!b.cssSize || !b.cv.width) return;
+    if (b.bgDirty) drawBg(b);
+    const ctx = b.ctx, S = b.cssSize, cell = b.cell;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(b.bg, 0, 0);
+    ctx.setTransform(b.dpr, 0, 0, b.dpr, 0, 0);
+
+    if (ui.rings) {
+      for (let sq = 0; sq < 64; sq++) {
+        const p = board[sq];
+        if (!p) continue;
+        const white = p > 0;
+        if (!isAttacked(sq, !white)) continue;
+        const [x, y] = cellXY(b, sq);
+        ctx.beginPath();
+        ctx.arc(x + cell / 2, y + cell / 2, cell * 0.42, 0, Math.PI * 2);
+        ctx.strokeStyle = isAttacked(sq, white) ? 'rgba(255,170,60,.85)' : 'rgba(255,86,86,.9)';
+        ctx.lineWidth = Math.max(2, cell * 0.045);
+        ctx.stroke();
+      }
+    }
+
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (!p) continue;
+      if (drag && drag.from === sq) continue;
+      const [x, y] = cellXY(b, sq);
+      drawPiece(ctx, p, x, y, cell);
+    }
+    if (drag && drag.board === b) drawPiece(ctx, drag.piece, drag.x - cell / 2, drag.y - cell / 2, cell);
+
+    if (ui.focus >= 0) outline(b, ui.focus, 'rgba(110,168,254,.95)', 3);
+    else if (ui.hover >= 0) outline(b, ui.hover, 'rgba(110,168,254,.55)', 2);
+  }
+
+  function resizeBoard(b) {
+    const rect = b.host.getBoundingClientRect();
+    const w = rect.width, h = rect.height || rect.width;
+    if (!w || w < 80) return false;
+    const size = Math.max(200, Math.round(Math.min(w, h, 760)));
+    b.cssSize = size;
+    b.dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    b.cv.width = Math.round(size * b.dpr);
+    b.cv.height = Math.round(size * b.dpr);
+    b.ctx.setTransform(b.dpr, 0, 0, b.dpr, 0, 0);
+    b.margin = Math.max(13, Math.round(size * 0.045));
+    b.cell = (size - b.margin * 2) / 8;
+    b.bgDirty = true;
+    return true;
+  }
+
+  function sqFromPoint(b, clientX, clientY) {
+    const rect = b.cv.getBoundingClientRect();
+    if (!rect.width) return -1;
+    const kx = b.cssSize / rect.width, ky = b.cssSize / rect.height;
+    const x = (clientX - rect.left) * kx, y = (clientY - rect.top) * ky;
+    let f = Math.floor((x - b.margin) / b.cell);
+    let r = Math.floor((y - b.margin) / b.cell);
+    if (f < 0 || f > 7 || r < 0 || r > 7) return -1;
+    if (b.hflip) { r = 7 - r; f = 7 - f; }
+    return (r << 3) | f;
+  }
+
+  function localPoint(b, clientX, clientY) {
+    const rect = b.cv.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) * (b.cssSize / rect.width),
+      y: (clientY - rect.top) * (b.cssSize / rect.height),
+    };
+  }
+  /* ============================================================
+     4. ВИД, ПАНЕЛИ, ПЕРЕСЧЁТ
+     ============================================================ */
+  const $ = (id) => document.getElementById(id);
+  const boardsEl = $('boards');
+  let snap = null;
+  let drag = null;
+
+  function applyView() {
+    const split = ui.view === 'split';
+    boardsEl.classList.toggle('split', split);
+    boardB.card.hidden = !split;
+
+    if (split) {
+      boardA.hflip = false; boardA.heat = 'white';
+      boardB.hflip = true; boardB.heat = 'black';
+      $('whoA').className = 'who w'; $('whoA').textContent = 'Белые — снизу';
+      $('whoB').className = 'who b'; $('whoB').textContent = 'Чёрные — снизу';
+      $('hintA').textContent = 'давление белых';
+      $('hintB').textContent = 'давление чёрных';
+    } else {
+      boardA.hflip = ui.side < 0;
+      boardA.heat = ui.view;
+      $('whoA').className = 'who ' + (ui.side > 0 ? 'w' : 'b');
+      $('whoA').textContent = (ui.side > 0 ? 'Белые' : 'Чёрные') + ' — снизу';
+      $('hintA').textContent =
+        ui.view === 'duel' ? (ui.side > 0 ? 'низ клетки — белые, верх — чёрные' : 'низ клетки — чёрные, верх — белые')
+          : ui.view === 'white' ? 'давление белых'
+            : ui.view === 'black' ? 'давление чёрных'
+              : 'перевес: синий — белые, красный — чёрные';
+    }
+
+    document.querySelectorAll('#viewSeg button').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.view === ui.view);
+    });
+    document.querySelectorAll('#sideSeg button').forEach((btn) => {
+      btn.classList.toggle('on', (btn.dataset.side === 'w') === (ui.side > 0));
+    });
+
+    boardA.bgDirty = true; boardB.bgDirty = true;
+    renderAll();
+    updateLegend();
+  }
+
+  function legendKind() {
+    if (ui.view === 'duel' || ui.view === 'split') return 'sum';
+    return ui.view;
+  }
+
+  function updateLegend() {
+    const kind = legendKind();
+    $('rampBox').className = 'ramp ' + (kind === 'white' ? 'w' : kind === 'black' ? 'b' : 'n');
+    const max = ui.autoMax ? maxCache[kind] : (kind === 'net' ? 12 : 16);
+    $('legendMax').textContent = String(Math.max(1, max));
+  }
+
+  function updatePerf() {
+    $('perfTime').textContent = perf.us < 1000 ? perf.us.toFixed(1) + ' µs' : (perf.us / 1000).toFixed(2) + ' мс';
+    $('perfOps').textContent = String(perf.ops);
+    $('perfMops').textContent = perf.us > 0 ? (perf.ops / perf.us).toFixed(2) + ' M/с' : '—';
+    $('perfMax').textContent = String(Math.max(maxCache.white, maxCache.black));
+  }
+
+  function renderAll() {
+    render(boardA);
+    if (!boardB.card.hidden) render(boardB);
+  }
+
+  function resizeAll() {
+    resizeBoard(boardA);
+    if (!boardB.card.hidden) resizeBoard(boardB);
+    renderAll();
+  }
+
+  /* Полный цикл: модель → производные данные → отрисовка → панели. */
+  function refresh(measure) {
+    analyze(measure);
+    computeMax();
+    snap = snapshot();
+    boardA.bgDirty = true; boardB.bgDirty = true;
+    renderAll();
+    updatePanel();
+    updatePerf();
+    updateLegend();
+    $('fen').value = toFen();
+    $('turnBtn').textContent = 'Ход: ' + (ui.turn === 'w' ? 'белые' : 'чёрные');
+    $('undo').disabled = histIdx <= 0;
+    $('redo').disabled = histIdx >= histStack.length - 1;
+  }
+
+  function redraw() {
+    computeMax();
+    snap = snapshot();
+    boardA.bgDirty = true; boardB.bgDirty = true;
+    renderAll();
+    updatePanel();
+    updatePerf();
+    updateLegend();
+  }
+
+  function placeTip(b, clientX, clientY) {
+    const hr = b.host.getBoundingClientRect();
+    let x = clientX - hr.left + 16;
+    let y = clientY - hr.top + 16;
+    const tw = b.tip.offsetWidth, th = b.tip.offsetHeight;
+    if (x + tw > hr.width - 6) x = clientX - hr.left - tw - 16;
+    if (y + th > hr.height - 6) y = clientY - hr.top - th - 16;
+    b.tip.style.left = Math.max(6, x) + 'px';
+    b.tip.style.top = Math.max(6, y) + 'px';
+  }
+
+  function showTip(b, sq, clientX, clientY) {
+    b.tip.innerHTML = tipHtml(sq);
+    b.tip.classList.add('show');
+    placeTip(b, clientX, clientY);
+  }
+
+  function hideTips() {
+    boardA.tip.classList.remove('show');
+    boardB.tip.classList.remove('show');
+  }
+  /* ---------------- списки и итоги ---------------- */
+  function listItem(sq, glyph, right) {
+    return '<li data-sq="' + sq + '"><span class="lhs">' +
+      (glyph ? '<span class="glyph">' + glyph + '</span>' : '') +
+      '<span class="sq">' + sqName(sq) + '</span></span>' +
+      '<span class="val">' + right + '</span></li>';
+  }
+
+  function fillHung(el, entries) {
+    if (!entries.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
+    el.innerHTML = entries.slice(0, 12).map((e) =>
+      listItem(e.sq, glyphOf(board[e.sq]), e.defended ? 'бьёт ' + e.cheap : 'не защищена')).join('');
+  }
+
+  function fillWeak(el, list, press) {
+    if (!list.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
+    el.innerHTML = list.slice(0, 12).map((sq) => listItem(sq, '', String(press[sq]))).join('');
+  }
+
+  function fillBest(el, list) {
+    if (!list.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
+    el.innerHTML = list.map((x) => listItem(x.sq, '', '+' + x.v)).join('');
+  }
+
+  function verdictText(s) {
+    const parts = [];
+    const d = s.sumW - s.sumB;
+    if (d === 0) parts.push('давление сторон равное (' + s.sumW + ' : ' + s.sumB + ')');
+    else {
+      parts.push((d > 0 ? 'белые' : 'чёрные') + ' давят сильнее (' +
+        Math.max(s.sumW, s.sumB) + ' : ' + Math.min(s.sumW, s.sumB) + ', перевес ' + Math.abs(d) + ')');
+    }
+    parts.push('контроль клеток ' + s.ctlW + ' : ' + s.ctlB);
+    const cd = s.ctrW - s.ctrB;
+    parts.push('центр ' + s.ctrW + ' : ' + s.ctrB + (cd === 0 ? ' (равно)' : (cd > 0 ? ' за белыми' : ' за чёрными')));
+    if (s.king.white.atk) parts.push('на короля белых бьют ' + s.king.white.atk);
+    if (s.king.black.atk) parts.push('на короля чёрных бьют ' + s.king.black.atk);
+    if (s.hungW.length) parts.push('у белых под боем ' + s.hungW.length);
+    if (s.hungB.length) parts.push('у чёрных под боем ' + s.hungB.length);
+    return parts.join(' · ') + '.';
+  }
+
+  function updatePanel() {
+    const s = snap;
+    if (!s) return;
+    $('sumW').textContent = String(s.sumW);
+    $('sumB').textContent = String(s.sumB);
+    $('ctlW').textContent = String(s.ctlW);
+    $('ctlB').textContent = String(s.ctlB);
+    $('ctrW').textContent = String(s.ctrW);
+    $('ctrB').textContent = String(s.ctrB);
+    $('kingW').textContent = String(s.king.white.press);
+    $('kingB').textContent = String(s.king.black.press);
+    $('verdict').textContent = verdictText(s);
+    $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
+    $('selBox').innerHTML = selHtml(ui.focus);
+    fillHung($('hungW'), s.hungW);
+    fillHung($('hungB'), s.hungB);
+    fillWeak($('weakW'), s.weakW, pressB);
+    fillWeak($('weakB'), s.weakB, pressW);
+    fillBest($('bestW'), s.bestW);
+    fillBest($('bestB'), s.bestB);
+  }
+  /* ============================================================
+     5. ИСТОРИЯ, ПРЕСЕТЫ, ВВОД
+     ============================================================ */
+  const PRESETS = {
+    start:   'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1',
+    middle:  'r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w - - 0 1',
+    endgame: '8/5pk1/8/6P1/3K4/8/8/R7 w - - 0 1',
+    attack:  'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w - - 0 1',
+    hanging: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b - - 0 1',
+    empty:   '8/8/8/8/8/8/8/8 w - - 0 1',
+  };
+
+  const histStack = [];
+  let histIdx = -1;
+
+  function pushHistory() {
+    const fen = toFen();
+    if (histIdx >= 0 && histStack[histIdx] === fen) return;
+    histStack.length = histIdx + 1;
+    histStack.push(fen);
+    if (histStack.length > 300) histStack.shift();
+    histIdx = histStack.length - 1;
+  }
+  function applyHist() {
+    loadFen(histStack[histIdx]);
+    ui.focus = -1;
+    writeHash();
+    refresh(false);
+  }
+  function undo() { if (histIdx > 0) { histIdx--; applyHist(); } }
+  function redo() { if (histIdx < histStack.length - 1) { histIdx++; applyHist(); } }
+  function commit() { pushHistory(); writeHash(); refresh(true); }
+
+  /* ---------------- ссылка на позицию ---------------- */
+  function encodePos() {
+    const parts = toFen().split(' ');
+    return parts[0].replace(/\//g, '_') + '~' + (parts[1] === 'b' ? 'b' : 'w');
+  }
+  function writeHash() {
+    try { history.replaceState(null, '', '#' + encodePos()); } catch (err) { /* file:// в некоторых браузерах */ }
+  }
+  function readHash() {
+    const raw = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    if (!raw || raw.indexOf('~') < 0) return false;
+    const parts = raw.split('~');
+    const fen = parts[0].replace(/_/g, '/') + ' ' + (parts[1] === 'b' ? 'b' : 'w') + ' - - 0 1';
+    return loadFen(fen);
+  }
+
+  /* ---------------- доска: указатель ---------------- */
+  function bindBoard(b) {
+    const cv = b.cv;
+
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const sq = sqFromPoint(b, e.clientX, e.clientY);
+      if (sq < 0) return;
+      ui.focus = sq;
+      updatePanel();
+      writeHash();
+      const p = board[sq];
+      hideTips();
+      if (!p) { renderAll(); return; }
+      const pt = localPoint(b, e.clientX, e.clientY);
+      drag = { board: b, from: sq, piece: p, x: pt.x, y: pt.y, moved: false };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ }
+      renderAll();
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      const sq = sqFromPoint(b, e.clientX, e.clientY);
+      if (drag) {
+        const pt = localPoint(b, e.clientX, e.clientY);
+        drag.x = pt.x; drag.y = pt.y;
+        if (!drag.moved && sq !== drag.from) drag.moved = true;
+        ui.hover = sq;
+        renderAll();
+        return;
+      }
+      if (sq !== ui.hover) { ui.hover = sq; renderAll(); }
+      if (sq >= 0) showTip(b, sq, e.clientX, e.clientY); else hideTips();
+    });
+
+    cv.addEventListener('pointerup', (e) => {
+      const d = drag;
+      drag = null;
+      if (!d) return;
+      const to = sqFromPoint(b, e.clientX, e.clientY);
+      if (to >= 0 && to !== d.from && d.moved) {
+        board[to] = d.piece;
+        board[d.from] = 0;
+        ui.focus = to;
+        commit();
+      } else {
+        renderAll();
+        showTip(b, d.from, e.clientX, e.clientY);
+      }
+    });
+
+    cv.addEventListener('pointerleave', () => {
+      if (drag) return;
+      ui.hover = -1;
+      hideTips();
+      renderAll();
+    });
+
+    cv.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const sq = sqFromPoint(b, e.clientX, e.clientY);
+      if (sq < 0 || !board[sq]) return;
+      board[sq] = 0;
+      if (ui.focus === sq) ui.focus = -1;
+      commit();
+    });
+  }
+  /* ============================================================
+     6. КОНТРОЛЫ
+     ============================================================ */
+  function selectSquare(sq) {
+    ui.focus = sq;
+    updatePanel();
+    renderAll();
+    writeHash();
+  }
+
+  function loadFromTextarea() {
+    if (loadFen($('fen').value)) {
+      ui.focus = -1;
+      commit();
+      $('fenMsg').textContent = 'Позиция загружена.';
+    } else {
+      $('fenMsg').textContent = 'Не разобрал FEN: нужно 8 рядов через «/» и по сумме 8 полей в каждом.';
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) { /* игнорируем */ }
+    document.body.removeChild(ta);
+    done();
+  }
+
+  function copyText(text, okMsg) {
+    const done = () => { $('fenMsg').textContent = okMsg; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function onKey(e) {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f' || k === 's') {
+      ui.side = -ui.side;
+      if (k === 's' && (ui.view === 'white' || ui.view === 'black')) ui.view = ui.side > 0 ? 'white' : 'black';
+      applyView(); resizeAll(); writeHash();
+    } else if (k === 'z') {
+      undo();
+    } else if (k === 'y') {
+      redo();
+    } else if (k === 'escape') {
+      ui.focus = -1; ui.hover = -1;
+      hideTips(); updatePanel(); writeHash(); renderAll();
+    }
+  }
+
+  function bindUi() {
+    bindBoard(boardA);
+    bindBoard(boardB);
+
+    $('tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t === btn));
+      document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
+    });
+
+    $('viewSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-view]');
+      if (!btn) return;
+      ui.view = btn.dataset.view;
+      applyView(); resizeAll(); writeHash();
+    });
+
+    $('sideSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-side]');
+      if (!btn) return;
+      ui.side = btn.dataset.side === 'b' ? -1 : 1;
+      if (ui.view === 'white' || ui.view === 'black') ui.view = ui.side > 0 ? 'white' : 'black';
+      applyView(); resizeAll(); writeHash();
+    });
+
+    ['hungW', 'hungB', 'weakW', 'weakB', 'bestW', 'bestB'].forEach((id) => {
+      $(id).addEventListener('click', (e) => {
+        const li = e.target.closest('li[data-sq]');
+        if (!li) return;
+        selectSquare(Number(li.dataset.sq));
+      });
+    });
+
+    $('metric').addEventListener('change', (e) => { ui.metric = e.target.value; redraw(); });
+    $('gamma').addEventListener('input', (e) => { ui.gamma = Number(e.target.value); redraw(); });
+    $('autoMax').addEventListener('change', (e) => { ui.autoMax = e.target.checked; redraw(); });
+    $('numbers').addEventListener('change', (e) => {
+      ui.numbers = e.target.checked;
+      boardA.bgDirty = true; boardB.bgDirty = true;
+      renderAll();
+    });
+    $('rings').addEventListener('change', (e) => { ui.rings = e.target.checked; renderAll(); });
+    $('blockMode').addEventListener('change', (e) => { ui.blockMode = e.target.value; refresh(true); });
+    $('skipOrigin').addEventListener('change', (e) => { ui.skipOrigin = e.target.checked; refresh(true); });
+
+    $('flip').addEventListener('click', () => { ui.side = -ui.side; applyView(); resizeAll(); writeHash(); });
+    $('undo').addEventListener('click', undo);
+    $('redo').addEventListener('click', redo);
+    $('turnBtn').addEventListener('click', () => { ui.turn = ui.turn === 'w' ? 'b' : 'w'; commit(); });
+
+    $('fenLoad').addEventListener('click', loadFromTextarea);
+    $('fen').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); loadFromTextarea(); }
+    });
+    $('fenCopy').addEventListener('click', () => copyText(toFen(), 'FEN скопирован в буфер.'));
+    $('shareBtn').addEventListener('click', () => { writeHash(); copyText(location.href, 'Ссылка на позицию скопирована.'); });
+    $('csvBtn').addEventListener('click', exportCsv);
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        loadFen(PRESETS[btn.dataset.preset] || PRESETS.start);
+        ui.focus = -1;
+        commit();
+      });
+    });
+
+    $('benchV2').addEventListener('click', benchV2);
+    $('benchBoth').addEventListener('click', benchBoth);
+    window.addEventListener('keydown', onKey);
+  }
+  /* ============================================================
+     7. ЭКСПОРТ, ЗАМЕРЫ, СТАРТ
+     ============================================================ */
+  function exportCsv() {
+    const rows = ['square,piece,attackers_white,attackers_black,pressure_white,pressure_black,net'];
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sq = (r << 3) | f;
+        const p = board[sq];
+        const piece = p === 0 ? '' : (p > 0 ? TYPE_CHAR[p].toUpperCase() : TYPE_CHAR[-p]);
+        rows.push([sqName(sq), piece, cntW[sq], cntB[sq], pressW[sq], pressB[sq], pressW[sq] - pressB[sq]].join(','));
+      }
+    }
+    const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'control_' + encodePos().replace(/[^a-zA-Z0-9~_]/g, '').slice(0, 42) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    $('fenMsg').textContent = 'CSV: 64 строки, давление и число атакующих по каждой клетке.';
+  }
+
+  function benchV2() {
+    const N = 20000;
+    const t0 = performance.now();
+    for (let i = 0; i < N; i++) analyze(false);
+    const total = performance.now() - t0;
+    const per = total / N;
+    analyze(true);
+    renderAll(); updatePanel(); updatePerf();
+    $('benchOut').textContent = 'v2: ' + N + ' пересчётов за ' + total.toFixed(0) + ' мс · ' +
+      per.toFixed(4) + ' мс/пересчёт (' + (1000 / per).toFixed(0) + ' в секунду) · ' +
+      perf.ops + ' обращений к клеткам за проход';
+  }
+
+  /* Честное сравнение: тот же результат, но алгоритм v1 (колбэки, Int32, без битбордов). */
+  function benchBoth() {
+    const N2 = 20000, N1 = 3000;
+    analyze(false);
+    let t0 = performance.now();
+    for (let i = 0; i < N2; i++) analyze(false);
+    const v2 = (performance.now() - t0) / N2;
+
+    t0 = performance.now();
+    for (let i = 0; i < N1; i++) analyzeLegacy();
+    const v1 = (performance.now() - t0) / N1;
+
+    analyze(false);
+    const leg = analyzeLegacy();
+    let bad = 0;
+    for (let sq = 0; sq < 64; sq++) {
+      if (leg.hw[sq] !== pressW[sq] || leg.hb[sq] !== pressB[sq] ||
+          leg.cw[sq] !== cntW[sq] || leg.cb[sq] !== cntB[sq]) bad++;
+    }
+    analyze(true);
+    renderAll(); updatePanel(); updatePerf();
+    $('benchOut').textContent = 'v1 ' + v1.toFixed(4) + ' мс → v2 ' + v2.toFixed(4) + ' мс · ускорение ×' +
+      (v1 / v2).toFixed(2) + ' · расхождений на 64 клетках: ' + bad;
+  }
+
+  /* ---------------- API для автотестов ---------------- */
+  function makeApi() {
+    const sq = (name) => {
+      const v = sqIndex(String(name));
+      if (!(v >= 0 && v < 64)) throw new Error('bad square: ' + name);
+      return v;
+    };
+    return {
+      version: 2,
+      weights: WT.slice(),
+      setFen(fen) {
+        if (!loadFen(fen)) throw new Error('bad fen: ' + fen);
+        ui.focus = -1;
+        pushHistory();
+        writeHash();
+        refresh(false);
+        return toFen();
+      },
+      geom(id) {
+        const b = id === 'B' ? boardB : boardA;
+        return { size: b.cssSize, margin: b.margin, cell: b.cell, hflip: b.hflip, heat: b.heat, dpr: b.dpr };
+      },
+      /* Кодирование/чтение ссылки на позицию: «#8_8_...~w». */
+      hash: () => encodePos(),
+      applyHash(raw) {
+        const code = String(raw == null ? '' : raw).replace(/^#/, '');
+        try { location.hash = '#' + code; } catch (err) { /* file:// в некоторых браузерах */ }
+        if (!readHash()) return null;
+        ui.focus = -1;
+        pushHistory();
+        writeHash();
+        refresh(false);
+        return toFen();
+      },
+      view() { return { view: ui.view, side: ui.side, focus: ui.focus }; },
+      fen: () => toFen(),
+      press: () => ({ w: Array.from(pressW), b: Array.from(pressB) }),
+      counts: () => ({ w: Array.from(cntW), b: Array.from(cntB) }),
+      at(name) {
+        const k = sq(name);
+        return { square: sqName(k), sq: k, w: pressW[k], b: pressB[k], cw: cntW[k], cb: cntB[k] };
+      },
+      attackers(name) {
+        const a = attackersOf(sq(name));
+        return { white: a.white.map(sqName), black: a.black.map(sqName) };
+      },
+      legacy() {
+        const r = analyzeLegacy();
+        return { w: Array.from(r.hw), b: Array.from(r.hb), cw: Array.from(r.cw), cb: Array.from(r.cb) };
+      },
+      options: () => ({
+        view: ui.view, side: ui.side, metric: ui.metric, gamma: ui.gamma,
+        autoMax: ui.autoMax, blockMode: ui.blockMode, skipOrigin: ui.skipOrigin, turn: ui.turn,
+      }),
+      setOptions(o) { Object.assign(ui, o); refresh(false); return this.options(); },
+      summary() {
+        const s = snapshot();
+        return {
+          sumW: s.sumW, sumB: s.sumB, ctlW: s.ctlW, ctlB: s.ctlB, ctrW: s.ctrW, ctrB: s.ctrB,
+          kingWhite: { ...s.king.white }, kingBlack: { ...s.king.black },
+          hungW: s.hungW.map((e) => sqName(e.sq)),
+          hungB: s.hungB.map((e) => sqName(e.sq)),
+          weakW: s.weakW.map(sqName),
+          weakB: s.weakB.map(sqName),
+        };
+      },
+      select(name) { selectSquare(sq(name)); return $('selBox').textContent; },
+      move(from, to) { board[sq(to)] = board[sq(from)]; board[sq(from)] = 0; commit(); },
+      remove(name) { board[sq(name)] = 0; commit(); },
+      undo, redo,
+      setView(v) { ui.view = v; applyView(); resizeAll(); },
+      /* Отражение по вертикали с обменом цветов: позиция противника. */
+      mirror() {
+        const tmp = new Int8Array(64);
+        for (let k = 0; k < 64; k++) {
+          const p = board[k];
+          if (!p) continue;
+          tmp[((7 - (k >> 3)) << 3) | (k & 7)] = -p;
+        }
+        board.set(tmp);
+        refresh(false);
+        return toFen();
+      },
+    };
+  }
+
+  function init() {
+    $('metric').value = ui.metric;
+    $('gamma').value = String(ui.gamma);
+    $('autoMax').checked = ui.autoMax;
+    $('numbers').checked = ui.numbers;
+    $('rings').checked = ui.rings;
+    $('blockMode').value = ui.blockMode;
+    $('skipOrigin').checked = ui.skipOrigin;
+
+    bindUi();
+    if (!readHash()) loadFen(PRESETS.middle);
+    pushHistory();
+    applyView();
+    resizeAll();
+    refresh(true);
+
+    let raf = 0;
+    const onResize = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; resizeAll(); });
+    };
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(onResize);
+      ro.observe(boardsEl);
+      ro.observe(boardA.card);
+      ro.observe(boardB.card);
+    }
+  }
+
+  const scope = typeof window !== 'undefined' ? window : globalThis;
+  scope.__ANALYSIS__ = makeApi();
+  init();
+})();
+</script>
+</body>
+</html>

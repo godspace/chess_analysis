@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тепловая карта шахматной доски — JS-версия анализа позиции</title>
+<meta name="description" content="Первая JS-версия тепловой карты: давление шахматных фигур на каждую клетку доски, разбор клетки, FEN. Компактный однофайловый инструмент на Canvas 2D без зависимостей.">
+<meta name="keywords" content="шахматы, тепловая карта, карта контроля, давление фигур, анализ позиции, шахматная доска, FEN, Canvas">
+<meta name="robots" content="index,follow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1420">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1420'/%3E%3Cpath d='M6 58 L58 6 L58 58 Z' fill='%23ff7b72'/%3E%3Cpath d='M6 58 L6 6 L58 6 Z' fill='%236aa8ff'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Тепловая карта шахматной доски">
+<meta property="og:title" content="Тепловая карта шахматной доски — JS-версия анализа позиции">
+<meta property="og:description" content="Давление шахматных фигур на каждую клетку доски в одном HTML-файле: Canvas 2D, разбор клетки, загрузка FEN, без зависимостей и сети.">
+<meta property="og:image" content="chess-pressure-heatmap-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Тепловая карта давления шахматных фигур по клеткам">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Тепловая карта шахматной доски — JS-версия">
+<meta name="twitter:description" content="Давление шахматных фигур на каждую клетку доски: однофайловый инструмент на Canvas 2D с загрузкой FEN.">
+<meta name="twitter:image" content="chess-pressure-heatmap-preview.png">
+<style>
+  :root{
+    --bg:#0f1420;
+    --panel:#161d2b;
+    --panel-2:#1c2536;
+    --line:#2a3548;
+    --text:#dfe7f3;
+    --muted:#8d9bb1;
+    --accent:#6ea8fe;
+    --light-sq:#eef1f5;
+    --dark-sq:#b6bfcc;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 800px at 20% -10%, #1b2740 0%, var(--bg) 55%);
+    color:var(--text);
+    font:14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    padding:22px 18px 40px;
+    display:grid;
+    grid-template-columns:minmax(320px, 640px) minmax(300px, 1fr);
+    gap:22px;
+    align-items:start;
+  }
+  h1{
+    grid-column:1 / -1;
+    margin:0 0 2px;
+    font-size:20px;
+    font-weight:600;
+    letter-spacing:.2px;
+  }
+  .sub{
+    grid-column:1 / -1;
+    margin:0 0 10px;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .board-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px;
+    box-shadow:0 18px 40px -24px #000;
+  }
+  .board-host{
+    position:relative;
+    width:100%;
+    aspect-ratio:1 / 1;
+    border-radius:10px;
+    overflow:hidden;
+    background:#0b101a;
+    touch-action:none;
+    user-select:none;
+  }
+  canvas{display:block;width:100%;height:100%}
+  .tip{
+    position:absolute;
+    z-index:5;
+    min-width:150px;
+    max-width:250px;
+    padding:9px 11px;
+    border-radius:9px;
+    border:1px solid #35425a;
+    background:rgba(12,17,27,.96);
+    box-shadow:0 12px 28px -10px #000;
+    font-size:12.5px;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .08s linear;
+    line-height:1.4;
+  }
+  .tip.show{opacity:1}
+  .tip b{color:#fff}
+  .tip .sq{color:var(--accent);font-weight:600}
+  .tip .row{display:flex;justify-content:space-between;gap:18px}
+  .tip .w{color:#cfe0ff}
+  .tip .b{color:#ffb4b4}
+  .tip .muted{color:var(--muted)}
+  .tip .sep{height:1px;background:#26324a;margin:6px 0}
+  .bar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:12px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 14px 16px;
+    box-shadow:0 18px 40px -24px #000;
+  }
+  .panel h2{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--muted);
+    margin:2px 0 10px;
+    font-weight:600;
+  }
+  .group+.group{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}
+  .field label{color:#c8d4e6}
+  select{
+    background:var(--panel-2);
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:6px 8px;
+    font:inherit;
+    min-width:158px;
+    outline:none;
+  }
+  select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  button{
+    font:inherit;
+    color:var(--text);
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:8px 12px;
+    cursor:pointer;
+    transition:background .12s, border-color .12s, transform .06s;
+  }
+  button:hover{background:#243049;border-color:#38486a}
+  button:active{transform:translateY(1px)}
+  button.primary{background:#22406e;border-color:#2f5a99;color:#eaf2ff}
+  button.primary:hover{background:#2a4f86}
+  input[type=range]{width:150px;accent-color:var(--accent)}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .check{display:flex;align-items:center;gap:9px;cursor:pointer;margin:9px 0;color:#c8d4e6}
+  .stats{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-top:4px;
+  }
+  .stat{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:8px 10px;
+  }
+  .stat span{display:block;color:var(--muted);font-size:11px;letter-spacing:.04em}
+  .stat b{font-size:15px;font-weight:600}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .ramp{
+    height:9px;
+    flex:1;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:linear-gradient(90deg,#2846a0,#288cbe,#32af78,#d2c83c,#f08c28,#dc3232);
+  }
+  .legend small{color:var(--muted);white-space:nowrap}
+  .weights{color:var(--muted);font-size:12.5px;line-height:1.7}
+  .weights code{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:1px 5px;
+    color:#cfe0ff;
+  }
+  details{
+    margin-top:16px;
+    border-top:1px solid var(--line);
+    padding-top:12px;
+  }
+  summary{cursor:pointer;color:#c8d4e6;font-size:13px;font-weight:600}
+  details p, details li{color:var(--muted);font-size:12.5px}
+  details ul{margin:8px 0 0;padding-left:18px}
+  details b{color:var(--text)}
+  kbd{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-bottom-width:2px;
+    border-radius:5px;
+    padding:0 5px;
+    font:inherit;
+    font-size:12px;
+  }
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Тепловая карта шахматной доски</h1>
+  <p class="sub">Сколько «давления» (суммарного веса атакующих фигур) приходится на каждую клетку.
+    Пересчёт — один проход по фигурам, без бродкастов и клонов. Фигуры можно перетаскивать
+    мышью, правый клик убирает фигуру с доски, наведение показывает, кто именно бьёт клетку.</p>
+
+  <section class="board-card">
+    <div class="board-host" id="boardHost">
+      <canvas id="cv"></canvas>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="bar">
+      <button class="primary" data-preset="start">Начальная позиция</button>
+      <button data-preset="middle">Миддлгейм</button>
+      <button data-preset="endgame">Эндшпиль</button>
+      <button data-preset="battery">Батарея на короля</button>
+      <button data-preset="empty">Очистить</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="group">
+      <h2>Отображение</h2>
+      <div class="field">
+        <label for="mode">Что показывать</label>
+        <select id="mode">
+          <option value="sum">Суммарное давление</option>
+          <option value="white">Только белые</option>
+          <option value="black">Только чёрные</option>
+          <option value="net">Перевес (белые − чёрные)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="metric">Метрика</label>
+        <select id="metric">
+          <option value="weight">Вес фигур (1/3/3/5/9/1)</option>
+          <option value="count">Количество атакующих</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gamma">Контраст (γ)</label>
+        <input type="range" id="gamma" min="0.35" max="2" step="0.05" value="1">
+      </div>
+      <label class="check"><input type="checkbox" id="autoMax" checked> Нормировать по максимуму</label>
+      <label class="check"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
+      <div class="legend">
+        <small>0</small><div class="ramp"></div><small id="legendMax">max</small>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Модель атак</h2>
+      <div class="field">
+        <label for="blockMode">Луч и фигуры</label>
+        <select id="blockMode">
+          <option value="all">Упирается в любую фигуру</option>
+          <option value="own">Только в свои (как в Scratch)</option>
+          <option value="none">Проходит насквозь</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="skipOrigin" checked> Не засчитывать давление на клетку самой фигуры</label>
+      <p class="weights">Веса как в оригинале: <code>K 1</code> <code>P 1</code> <code>N 3</code> <code>B 3</code> <code>R 5</code> <code>Q 9</code></p>
+    </div>
+
+    <div class="group">
+      <h2>Производительность</h2>
+      <div class="stats">
+        <div class="stat"><span>пересчёт</span><b id="stTime">—</b></div>
+        <div class="stat"><span>инкрементов</span><b id="stOps">—</b></div>
+        <div class="stat"><span>максимум</span><b id="stMax">—</b></div>
+        <div class="stat"><span>сумма</span><b id="stSum">—</b></div>
+      </div>
+      <div class="bar">
+        <button id="bench">Стресс-тест ×10 000</button>
+      </div>
+    </div>
+
+    <details>
+      <summary>Что было не так в Scratch-версии и что изменилось</summary>
+      <ul>
+        <li><b>Бродкасты вместо массива.</b> На каждую проверяемую клетку уходило 2 рассылки
+          «и ждать» (<code>Empty?</code> и <code>SetPressure</code>), на которые откликались все
+          64 клона клеток и 32 клона фигур. Один пересчёт — десятки тысяч запусков блоков.
+          Здесь — <code>Int32Array(64)</code> и ≈80 инкрементов на стартовой позиции.</li>
+        <li><b>Максимум считался в каждом клоне.</b> Каждый клон писал в глобальную
+          <code>MaxPress</code> после <code>wait 0</code>, поэтому нормировка зависела от порядка
+          выполнения. Здесь максимум считается один раз после полного прохода.</li>
+        <li><b>Цвет через <code>COLOR = Pressure × 5</code>.</b> Это поворот оттенка 0–200:
+          после ~40 давления шкала заворачивалась и цвет становился немонотонным. Здесь
+          непрерывный градиент + альфа и возведение в степень γ.</li>
+        <li><b>Две дискретные «температуры».</b> <code>ghost 20</code> при
+          <code>Pressure &gt; MaxPress/2</code> и <code>ghost 50</code> иначе — карта выглядела
+          бинарной. Здесь плавная заливка.</li>
+        <li><b>Баги модели.</b> Рекурсия рыцаря считалась от локальных <code>x,y</code> корневого
+          спрайта (0,0) вместо позиции фигуры; пешка всегда «била» вниз; верхняя/нижняя линия
+          добавляли клетку с блокирующей фигурой, а боковые и диагонали — нет; давление
+          накапливалось между ходами при взятии (без <code>ClearPressure</code>).
+          Все варианты поведения теперь переключаются, а не зашиты в 500 блоков.</li>
+      </ul>
+    </details>
+  </aside>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     МОДЕЛЬ
+     board — одна типизированная матрица 8×8 (64 байта).
+     Давление считается один раз в Int32Array, а не в 64 клонах.
+     ============================================================ */
+
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+  const WEIGHTS = [0, 1, 3, 3, 5, 9, 1];       // индекс = код фигуры (K=1, P=1, N=3, B=3, R=5, Q=9)
+
+  const board = new Int8Array(64);             // +1..+6 белые, −1..−6 чёрные, 0 — пусто
+  const heatW = new Int32Array(64);            // давление белых (сумма весов)
+  const heatB = new Int32Array(64);            // давление чёрных
+  const cntW  = new Int32Array(64);            // количество белых атакующих
+  const cntB  = new Int32Array(64);            // количество чёрных атакующих
+
+  const ORTH   = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const DIAG   = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const ALL8   = ORTH.concat(DIAG);
+  const KNIGHT = [[-2, -1], [-1, -2], [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1]];
+
+  // Настройки модели
+  let blockMode = 'all';     // all | own | none
+  let skipOrigin = true;     // не начислять давление на клетку самой атакующей фигуры
+
+  /* Перебирает клетки, которые бьёт фигура из sq. Без массивов-аллокаций:
+     один колбэк, обход лучей с остановкой на фигуре. */
+  function forEachTarget(sq, cb) {
+    const piece = board[sq];
+    if (!piece) return;
+    const white = piece > 0;
+    const type = piece < 0 ? -piece : piece;
+    const r0 = sq >> 3, f0 = sq & 7;
+
+    switch (type) {
+      case P: {
+        const r = r0 + (white ? -1 : 1);
+        if (r >= 0 && r < 8) {
+          if (f0 > 0) cb((r << 3) | (f0 - 1));
+          if (f0 < 7) cb((r << 3) | (f0 + 1));
+        }
+        break;
+      }
+      case N: {
+        for (let k = 0; k < 8; k++) {
+          const r = r0 + KNIGHT[k][0], f = f0 + KNIGHT[k][1];
+          if (r >= 0 && r < 8 && f >= 0 && f < 8) cb((r << 3) | f);
+        }
+        break;
+      }
+      case K: {
+        for (let k = 0; k < 8; k++) {
+          const r = r0 + ALL8[k][0], f = f0 + ALL8[k][1];
+          if (r >= 0 && r < 8 && f >= 0 && f < 8) cb((r << 3) | f);
+        }
+        break;
+      }
+      default: {
+        // B / R / Q — лучи
+        const dirs = type === B ? DIAG : type === R ? ORTH : ALL8;
+        for (let d = 0; d < dirs.length; d++) {
+          const dr = dirs[d][0], df = dirs[d][1];
+          let r = r0 + dr, f = f0 + df;
+          while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+            const t = (r << 3) | f;
+            const occ = board[t];
+            cb(t);
+            if (blockMode !== 'none' && occ !== 0 &&
+                (blockMode === 'all' || (occ > 0) === white)) break;
+            r += dr; f += df;
+          }
+        }
+      }
+    }
+  }
+
+  let opsCount = 0;
+
+  /* Полный пересчёт карты: O(число фигур × длина лучей).
+     На стартовой позиции — 32 фигуры и ≈80 инкрементов,
+     вместо десятков тысяч запусков блоков в Scratch-версии. */
+  function computeHeat() {
+    heatW.fill(0); heatB.fill(0); cntW.fill(0); cntB.fill(0);
+    opsCount = 0;
+
+    for (let sq = 0; sq < 64; sq++) {
+      const piece = board[sq];
+      if (!piece) continue;
+      const white = piece > 0;
+      const weight = WEIGHTS[piece < 0 ? -piece : piece];
+
+      forEachTarget(sq, (t) => {
+        opsCount++;
+        if (white) { heatW[t] += weight; cntW[t]++; }
+        else       { heatB[t] += weight; cntB[t]++; }
+      });
+
+      // Клетка под самой фигурой: «защищённость». Считается только если
+      // в настройках снят флаг skipOrigin.
+      if (!skipOrigin) {
+        opsCount++;
+        if (white) { heatW[sq] += weight; cntW[sq]++; }
+        else       { heatB[sq] += weight; cntB[sq]++; }
+      }
+    }
+    return opsCount;
+  }
+
+  /* Кто бьёт конкретную клетку — считается по запросу (32 итерации), */
+  /* поэтому карта не хранит списки атакующих.                        */
+  function attackersOf(sq) {
+    const res = { white: [], black: [] };
+    for (let from = 0; from < 64; from++) {
+      const piece = board[from];
+      if (!piece || from === sq) continue;
+      let hit = false;
+      forEachTarget(from, (t) => { if (t === sq) hit = true; });
+      if (hit) res[piece > 0 ? 'white' : 'black'].push(from);
+    }
+    return res;
+  }
+
+  /* ============================================================
+     ПОЗИЦИИ
+     ============================================================ */
+  const FEN_START   = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+  const FEN_MIDDLE  = 'r1bqk2r/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R2QKB1R';
+  const FEN_ENDGAME = '8/5k2/8/3p4/3P4/8/5K2/8';
+  const FEN_BATTERY = '6k1/5ppp/8/8/6Q1/8/5PPP/6RK';
+
+  const FROM_CHAR = { p: P, n: N, b: B, r: R, q: Q, k: K };
+
+  function loadFen(fen) {
+    board.fill(0);
+    let sq = 0;
+    for (const ch of fen) {
+      if (ch === '/') continue;
+      if (ch >= '1' && ch <= '8') { sq += Number(ch); continue; }
+      const lower = ch.toLowerCase();
+      const type = FROM_CHAR[lower];
+      if (!type) continue;
+      board[sq++] = ch === lower ? -type : type;
+    }
+    refreshAll(true);
+  }
+
+  /* ============================================================
+     РЕНДЕР: один canvas, 64 заливки и 32 глифа на кадр.
+     Никаких 64 клонов-спрайтов и смен костюмов/эффектов.
+     ============================================================ */
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d', { alpha: false });
+  const host = document.getElementById('boardHost');
+  const tip = document.getElementById('tip');
+
+  const RAMP = [
+    [0.00,  40,  74, 158],
+    [0.22,  38, 140, 190],
+    [0.44,  44, 176, 120],
+    [0.64, 214, 200,  62],
+    [0.82, 240, 140,  44],
+    [1.00, 218,  52,  48],
+  ];
+  const NET_W = [[0, 96, 156, 236], [1, 46, 104, 210]];
+  const NET_B = [[0, 238, 156, 156], [1, 202, 56, 56]];
+
+  function ramp(stops, t) {
+    if (t <= stops[0][0]) return [stops[0][1], stops[0][2], stops[0][3]];
+    for (let i = 1; i < stops.length; i++) {
+      if (t <= stops[i][0]) {
+        const a = stops[i - 1], b = stops[i];
+        const k = (t - a[0]) / (b[0] - a[0]);
+        return [
+          a[1] + (b[1] - a[1]) * k,
+          a[2] + (b[2] - a[2]) * k,
+          a[3] + (b[3] - a[3]) * k,
+        ];
+      }
+    }
+    const last = stops[stops.length - 1];
+    return [last[1], last[2], last[3]];
+  }
+
+  const GLYPH_B = { 1: '\u265F', 2: '\u265E', 3: '\u265D', 4: '\u265C', 5: '\u265B', 6: '\u265A' };
+  const GLYPH_W = { 1: '\u2659', 2: '\u2658', 3: '\u2657', 4: '\u2656', 5: '\u2655', 6: '\u2654' };
+  const FILES = 'abcdefgh';
+
+  let cssSize = 600, cellPx = 70, margin = 18, dpr = 1;
+  let hoverSq = -1;
+  let drag = null;
+
+  // Настройки отображения
+  let mode = 'sum';
+  let metric = 'weight';
+  let gamma = 1;
+  let autoMax = true;
+  let showNumbers = true;
+
+  const vals = new Float32Array(64);
+  let maxAbs = 0;
+
+  function rebuildView() {
+    vals.fill(0);
+    maxAbs = 0;
+    const byCount = metric === 'count';
+    for (let i = 0; i < 64; i++) {
+      const w = byCount ? cntW[i] : heatW[i];
+      const b = byCount ? cntB[i] : heatB[i];
+      let v;
+      if (mode === 'white') v = w;
+      else if (mode === 'black') v = b;
+      else if (mode === 'net') v = w - b;
+      else v = w + b;
+      vals[i] = v;
+      const a = Math.abs(v);
+      if (a > maxAbs) maxAbs = a;
+    }
+  }
+
+  function norm(v) {
+    if (v === 0) return 0;
+    const max = autoMax ? Math.max(1, maxAbs) : Math.max(1, mode === 'net' ? 12 : 16);
+    return Math.pow(Math.min(1, Math.abs(v) / max), gamma);
+  }
+
+  function cellRect(sq) {
+    const r = sq >> 3, f = sq & 7;
+    return [margin + f * cellPx, margin + r * cellPx, cellPx, cellPx];
+  }
+
+  function draw() {
+    rebuildView();
+    const S = cssSize;
+    ctx.fillStyle = '#0b101a';
+    ctx.fillRect(0, 0, S, S);
+
+    // 1. Подложка доски
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const [x, y, c] = cellRect((r << 3) | f);
+        ctx.fillStyle = ((r + f) & 1) ? '#b6bfcc' : '#eef1f5';
+        ctx.fillRect(x, y, c, c);
+      }
+    }
+
+    // 2. Тепловая заливка — один проход, альфа от значения
+    for (let sq = 0; sq < 64; sq++) {
+      const v = vals[sq];
+      if (!v) continue;
+      const t = norm(v);
+      if (t <= 0.001) continue;
+      const [x, y, c] = cellRect(sq);
+      const rgb = mode === 'net'
+        ? ramp(v > 0 ? NET_B : NET_W, t)
+        : ramp(RAMP, t);
+      ctx.globalAlpha = 0.10 + 0.80 * t;
+      ctx.fillStyle = 'rgb(' + (rgb[0] | 0) + ',' + (rgb[1] | 0) + ',' + (rgb[2] | 0) + ')';
+      ctx.fillRect(x, y, c, c);
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. Координаты
+    ctx.fillStyle = 'rgba(150,166,190,.85)';
+    ctx.font = Math.max(9, Math.round(cellPx * 0.2)) + 'px "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let f = 0; f < 8; f++) {
+      ctx.fillText(FILES[f], margin + f * cellPx + cellPx / 2, S - margin / 2);
+    }
+    for (let r = 0; r < 8; r++) {
+      ctx.fillText(String(8 - r), margin / 2, margin + r * cellPx + cellPx / 2);
+    }
+
+    // 4. Подсветка наведения / перетаскивания
+    if (drag && drag.over >= 0) {
+      const [x, y, c] = cellRect(drag.over);
+      ctx.strokeStyle = 'rgba(110,168,254,.95)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
+    } else if (hoverSq >= 0) {
+      const [x, y, c] = cellRect(hoverSq);
+      ctx.strokeStyle = 'rgba(110,168,254,.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, c - 2, c - 2);
+    }
+
+    // 5. Числа (в углу клетки, чтобы не мешать фигурам)
+    if (showNumbers) {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '600 ' + Math.max(9, Math.round(cellPx * 0.22)) + 'px "Segoe UI", Roboto, sans-serif';
+      for (let sq = 0; sq < 64; sq++) {
+        const v = vals[sq];
+        if (!v) continue;
+        const t = norm(v);
+        const [x, y] = cellRect(sq);
+        ctx.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(24,32,48,.8)';
+        ctx.fillText(String(v), x + cellPx * 0.1, y + cellPx * 0.08);
+      }
+    }
+
+    // 6. Фигуры
+    for (let sq = 0; sq < 64; sq++) {
+      const piece = board[sq];
+      if (!piece) continue;
+      if (drag && drag.from === sq) continue;
+      const [x, y, c] = cellRect(sq);
+      drawPiece(piece, x, y, c);
+    }
+    if (drag) drawPiece(drag.piece, drag.x - cellPx / 2, drag.y - cellPx / 2, cellPx);
+  }
+
+  function drawPiece(piece, x, y, c) {
+    const white = piece > 0;
+    const type = white ? piece : -piece;
+    const glyph = (white ? GLYPH_W : GLYPH_B)[type];
+    ctx.font = Math.round(c * 0.82) + 'px "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(1.6, c * 0.055);
+    ctx.strokeStyle = white ? 'rgba(12,17,26,.92)' : 'rgba(250,252,255,.92)';
+    ctx.fillStyle = white ? '#ffffff' : '#0e1420';
+    const cx = x + c / 2, cy = y + c / 2 + c * 0.03;
+    ctx.strokeText(glyph, cx, cy);
+    ctx.fillText(glyph, cx, cy);
+  }
+
+  function sqFromPoint(clientX, clientY) {
+    const rect = cv.getBoundingClientRect();
+    const x = (clientX - rect.left) * (cssSize / rect.width);
+    const y = (clientY - rect.top) * (cssSize / rect.height);
+    const f = Math.floor((x - margin) / cellPx);
+    const r = Math.floor((y - margin) / cellPx);
+    if (f < 0 || f > 7 || r < 0 || r > 7) return -1;
+    return (r << 3) | f;
+  }
+
+  function sqName(sq) {
+    return FILES[sq & 7] + String(8 - (sq >> 3));
+  }
+
+  /* ============================================================
+     ПОДСКАЗКА: кто именно бьёт клетку (считается по запросу)
+     ============================================================ */
+  function attackersHtml(list) {
+    if (!list.length) return '<span class="muted">—</span>';
+    return list
+      .slice()
+      .sort((a, b) => WEIGHTS[Math.abs(board[b])] - WEIGHTS[Math.abs(board[a])])
+      .map((from) => {
+        const p = board[from];
+        const glyph = (p > 0 ? GLYPH_W : GLYPH_B)[Math.abs(p)];
+        return glyph + '&nbsp;' + sqName(from) + '&middot;' + WEIGHTS[Math.abs(p)];
+      })
+      .join('&nbsp; ');
+  }
+
+  function buildTip(sq) {
+    const a = attackersOf(sq);
+    const wW = heatW[sq], wB = heatB[sq];
+    const total = metric === 'count' ? cntW[sq] + cntB[sq] : wW + wB;
+    const rows = [];
+    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">' +
+      (total === 0 ? 'никто не бьёт' : 'давление ' + total) + '</span>');
+    rows.push('<div class="sep"></div>');
+    rows.push('<div class="row"><span class="w">белые</span><span class="w">' + wW + '</span></div>');
+    rows.push('<div class="muted">' + attackersHtml(a.white) + '</div>');
+    rows.push('<div class="row" style="margin-top:5px"><span class="b">чёрные</span><span class="b">' + wB + '</span></div>');
+    rows.push('<div class="muted">' + attackersHtml(a.black) + '</div>');
+    if (wW !== wB) {
+      rows.push('<div class="sep"></div>');
+      rows.push('<div class="row"><span>перевес</span><span><b>' + (wW - wB > 0 ? '+' : '') + (wW - wB) + '</b></span></div>');
+    }
+    return rows.join('');
+  }
+
+  function placeTip(clientX, clientY) {
+    const hr = host.getBoundingClientRect();
+    let x = clientX - hr.left + 16;
+    let y = clientY - hr.top + 16;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (x + tw > hr.width - 6) x = clientX - hr.left - tw - 16;
+    if (y + th > hr.height - 6) y = clientY - hr.top - th - 16;
+    tip.style.left = Math.max(6, x) + 'px';
+    tip.style.top = Math.max(6, y) + 'px';
+  }
+
+  /* ============================================================
+     ВЗАИМОДЕЙСТВИЕ
+     ============================================================ */
+  function localPoint(e) {
+    const rect = cv.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (cssSize / rect.width),
+      y: (e.clientY - rect.top) * (cssSize / rect.height),
+    };
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const sq = sqFromPoint(e.clientX, e.clientY);
+    if (sq < 0 || !board[sq]) return;
+    const p = localPoint(e);
+    drag = { from: sq, piece: board[sq], x: p.x, y: p.y, over: sq };
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { /* синтетические события */ }
+    tip.classList.remove('show');
+    draw();
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const sq = sqFromPoint(e.clientX, e.clientY);
+    if (drag) {
+      const p = localPoint(e);
+      drag.x = p.x;
+      drag.y = p.y;
+      drag.over = sq;
+      draw();
+      return;
+    }
+    if (sq !== hoverSq) {
+      hoverSq = sq;
+      draw();
+    }
+    if (sq >= 0) {
+      tip.innerHTML = buildTip(sq);
+      tip.classList.add('show');
+      placeTip(e.clientX, e.clientY);
+    } else {
+      tip.classList.remove('show');
+    }
+  });
+
+  cv.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const target = sqFromPoint(e.clientX, e.clientY);
+    if (target >= 0 && target !== drag.from) {
+      board[target] = board[drag.from];
+      board[drag.from] = 0;
+      drag = null;
+      refreshAll(true);
+    } else {
+      drag = null;
+      draw();
+    }
+  });
+
+  cv.addEventListener('pointercancel', () => { drag = null; draw(); });
+  cv.addEventListener('pointerleave', () => {
+    hoverSq = -1;
+    tip.classList.remove('show');
+    if (!drag) draw();
+  });
+
+  cv.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const sq = sqFromPoint(e.clientX, e.clientY);
+    if (sq < 0 || !board[sq]) return;
+    board[sq] = 0;
+    hoverSq = sq;
+    refreshAll(true);
+    tip.innerHTML = buildTip(sq);
+    tip.classList.add('show');
+    placeTip(e.clientX, e.clientY);
+  });
+
+  /* ============================================================
+     СТАТИСТИКА
+     ============================================================ */
+  const stTime = document.getElementById('stTime');
+  const stOps = document.getElementById('stOps');
+  const stMax = document.getElementById('stMax');
+  const stSum = document.getElementById('stSum');
+  const legendMax = document.getElementById('legendMax');
+  const benchBtn = document.getElementById('bench');
+
+  let lastUs = 0;
+
+  function refreshAll(measure) {
+    const t0 = measure ? performance.now() : 0;
+    const ops = computeHeat();
+    lastUs = measure ? (performance.now() - t0) * 1000 : lastUs;
+    draw();
+    updateStats(ops);
+  }
+
+  function updateStats(ops) {
+    let sum = 0;
+    for (let i = 0; i < 64; i++) sum += vals[i];
+    stTime.textContent = lastUs < 1000 ? lastUs.toFixed(1) + ' µs' : (lastUs / 1000).toFixed(2) + ' мс';
+    stOps.textContent = String(ops);
+    stMax.textContent = String(maxAbs);
+    stSum.textContent = String(Math.round(sum));
+    legendMax.textContent = autoMax ? String(maxAbs) : String(mode === 'net' ? 12 : 16);
+  }
+
+  benchBtn.addEventListener('click', () => {
+    const runs = 10000;
+    const t0 = performance.now();
+    for (let i = 0; i < runs; i++) computeHeat();
+    const dt = performance.now() - t0;
+    benchBtn.textContent = runs.toLocaleString('ru-RU') + ' × → ' + (dt / runs * 1000).toFixed(2) + ' µs/пересчёт';
+    setTimeout(() => { benchBtn.textContent = 'Стресс-тест ×10 000'; }, 5000);
+  });
+
+  /* ============================================================
+     РАЗМЕР
+     ============================================================ */
+  function resize() {
+    const rect = host.getBoundingClientRect();
+    cssSize = Math.max(240, Math.round(Math.min(rect.width, rect.height)));
+    dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    cv.width = Math.round(cssSize * dpr);
+    cv.height = Math.round(cssSize * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    margin = Math.max(14, Math.round(cssSize * 0.045));
+    cellPx = (cssSize - margin * 2) / 8;
+    draw();
+  }
+
+  /* ============================================================
+     НАСТРОЙКИ
+     ============================================================ */
+  const modeSel = document.getElementById('mode');
+  const metricSel = document.getElementById('metric');
+  const gammaRange = document.getElementById('gamma');
+  const autoMaxBox = document.getElementById('autoMax');
+  const numbersBox = document.getElementById('numbers');
+  const blockSel = document.getElementById('blockMode');
+  const skipBox = document.getElementById('skipOrigin');
+
+  function redraw() { draw(); updateStats(opsCount); }
+
+  modeSel.addEventListener('change', () => { mode = modeSel.value; redraw(); });
+  metricSel.addEventListener('change', () => { metric = metricSel.value; redraw(); });
+  gammaRange.addEventListener('input', () => { gamma = Number(gammaRange.value); redraw(); });
+  autoMaxBox.addEventListener('change', () => { autoMax = autoMaxBox.checked; redraw(); });
+  numbersBox.addEventListener('change', () => { showNumbers = numbersBox.checked; redraw(); });
+  blockSel.addEventListener('change', () => { blockMode = blockSel.value; refreshAll(true); });
+  skipBox.addEventListener('change', () => { skipOrigin = skipBox.checked; refreshAll(true); });
+
+  const PRESETS = {
+    start: FEN_START,
+    middle: FEN_MIDDLE,
+    endgame: FEN_ENDGAME,
+    battery: FEN_BATTERY,
+    empty: '8/8/8/8/8/8/8/8',
+  };
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hoverSq = -1;
+      tip.classList.remove('show');
+      loadFen(PRESETS[btn.dataset.preset]);
+    });
+  });
+
+  /* ============================================================
+     СТАРТ
+     ============================================================ */
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(host);
+  window.addEventListener('resize', resize);
+  resize();
+  loadFen(FEN_START);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Временные файлы самотестов и скриншотов
+_scratch_*
+_shot*.png
+_run_log.txt
+*.tmp
+~$*
+
+# Профили и кеши инструментов
+.chrome-profile/
+_selftest_profile/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
