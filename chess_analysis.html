@@ -474,7 +474,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           сразу, иначе придётся создавать новый. Партия живёт на lichess.org: ссылка на неё появляется
           под статусом — ходы можно делать здесь или там, карта в обоих случаях читает поток.
           «Подключиться» в режиме «Партия с компьютером» каждый раз начинает новую партию;
-          чтобы продолжить начатую, выберите «Партия по id» и вставьте её id.</p>
+          чтобы продолжить начатую, выберите «Партия по id» и вставьте её id — 8 символов
+          из адреса <code>lichess.org/AbCdEfGh</code> (пустое поле означает «возьми мою
+          идущую партию с компьютером»). Токен нужен и в этом режиме: без него не отличить
+          свою живую партию от чужой, а карта давления в живой партии была бы подсказкой.
+          Архивная или чужая партия открывается только на чтение; если Board API ответит
+          403/404, поток станет публичным — позиция придёт с задержкой около трёх полуходов,
+          и в статусе это написано.</p>
         <p class="note">Последний ход показан янтарным: «куда» — плотная клетка со стрелкой,
           «откуда» — бледная клетка в пунктирной рамке и полупрозрачная фигура, которая оттуда
           ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — выберите «Показ
@@ -2252,7 +2258,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     a.textContent = 'lichess.org/' + id;
     box.appendChild(document.createTextNode('партия: '));
     box.appendChild(a);
-    box.appendChild(document.createTextNode(' — ходите прямо здесь, перетаскивая фигуру, или на lichess.org'));
+    /* Публичный поток — только чтение: обещать перетаскивание нельзя. */
+    box.appendChild(document.createTextNode(live.kind === 'public'
+      ? ' — партия только для чтения (публичный поток), ходы на lichess.org'
+      : ' — ходите прямо здесь, перетаскивая фигуру, или на lichess.org'));
     return id;
   }
 
@@ -2359,12 +2368,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   /* Ход уходит в Lichess, а локальную доску не трогаем: позицию принесёт
      поток, поэтому фигура не сдвигается дважды и не расходится с партией.
      Возвращает 'sent' | 'promo' | 'notmine' | 'nocolor' | 'human' | 'turn' |
-     'empty' | 'off' | 'fail'. */
+     'empty' | 'off' | 'readonly' | 'fail'. */
   async function liveTryMove(from, to, promo) {
     if (from == null || to == null || from === to) return 'empty';
-    if (!live.active || live.kind !== 'board' || !live.gameId) {
+    if (!live.active || !live.gameId) {
       liveLogLine('✕ партия не подключена — ход не отправлен');
       return 'off';
+    }
+    /* TV и публичный поток (резерв без токена) — только для чтения. */
+    if (live.kind !== 'board' || !live.token) {
+      liveLogLine('✕ эта партия только для чтения — ходы на lichess.org/' + live.gameId);
+      return 'readonly';
     }
     const piece = board[from];
     if (!piece) return 'empty';
@@ -2482,9 +2496,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const clock = ev && ev.wtime != null && ev.btime != null
       ? ' · ' + liveClock(ev.wtime / 1000) + ' / ' + liveClock(ev.btime / 1000)
       : '';
+    /* Публичный поток (резерв, когда Board API ответил 403/404) отстаёт от
+       партии на ~3 полухода — об этом нужно помнить, глядя на карту. */
+    const delayed = live.kind === 'public' ? ' · публичный поток: задержка 3 полухода, только чтение' : '';
     return 'партия' + (live.gameId ? ' ' + live.gameId : '') +
       (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '') +
-      ' · ход ' + turn + clock;
+      ' · ход ' + turn + clock + delayed;
   }
 
   function liveTvText(clock) {

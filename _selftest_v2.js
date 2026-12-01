@@ -980,6 +980,13 @@
       });
       for (const key in map) {
         if (u.indexOf(key) < 0) continue;
+        /* Число в карте — «ответить таким кодом» (например, 403 без прав). */
+        if (typeof map[key] === 'number') {
+          return Promise.resolve({
+            ok: false, status: map[key], body: null,
+            text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+          });
+        }
         if (map[key] === 'stream') {
           const chunks = cfg.chunks || [];
           let i = 0;
@@ -1389,6 +1396,63 @@
     A.live.stop('тест');
     A.live.setToken('');
     A.live.resetBuf();
+    setSel('liveMode', 'tv');
+
+    /* ---------- 16.9c «Партия по id»: токен обязателен, публичный поток — резерв ---------- */
+    /* Без токена нельзя отличить свою живую партию от чужой, поэтому режим
+       «Партия по id» токена тоже требует — и до сети дело не доходит. */
+    A.live.stop('тест');
+    A.live.setToken('');
+    A.live.resetBuf();
+    setSel('liveMode', 'game');
+    $('liveGameId').value = 'Zz9Qw8Er';
+    const noTokRoutes = stubRoutes({});
+    try {
+      A.live.start('game');
+      await tick(20);
+      st = A.live.state();
+    } finally { noTokRoutes.restore(); }
+    check('Live по id: без токена не подключается (граница честной игры)',
+      st.active === false && st.status === 'error' && /нужен токен/.test(st.note),
+      st.active + ' / ' + st.status + ' / ' + st.note);
+    check('Live по id: без токена нет ни одного запроса к lichess.org',
+      noTokRoutes.calls.length === 0, JSON.stringify(noTokRoutes.calls.map((c) => c.url)));
+
+    /* С токеном, но чужая/архивная партия: 403 от Board API → публичный поток,
+       задержка ~3 полухода, ходы недоступны. */
+    A.live.setToken('tok123');
+    A.live.resetBuf();
+    const fbRoutes = stubRoutes({
+      '/api/account/playing': { nowPlaying: [] },
+      '/api/account': { username: 'AlphaHeads', id: 'alphaheads' },
+      '/api/board/game/stream/': 403,
+      '/api/stream/game/': 'stream',
+    }, { chunks: [JSON.stringify({
+      type: 'gameFull', initialFen: 'startpos', variant: { key: 'standard' },
+      white: { id: 'other1', name: 'other1' },
+      black: { id: 'stockfish', name: 'Stockfish level 8', aiLevel: 8 },
+      state: { moves: 'e2e4', status: 'started', wtime: 600000, btime: 600000, turn: 'black' },
+    }) + '\n'] });
+    try {
+      $('liveGameId').value = 'Zz9Qw8Er';
+      A.live.start('game');
+      await tick(120);
+      st = A.live.state();
+      check('Live по id: 403 от Board API переводит на публичный поток',
+        st.active === true && st.kind === 'public' &&
+        st.url === 'https://lichess.org/api/stream/game/Zz9Qw8Er', st.kind + ' / ' + st.url);
+      check('Live по id: публичный поток отдаёт позицию партии',
+        A.fen() === 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', A.fen());
+      check('Live по id: в статусе сказано про задержку и чтение',
+        /публичный поток/.test(st.note) && /задержка 3 полухода/.test(st.note), st.status + ' / ' + st.note);
+      check('Live по id: в публичном потоке ход не отправляется',
+        A.live.canMove() === false && (await A.live.move('g1', 'f3')) === 'readonly',
+        String(A.live.canMove()));
+    } finally { fbRoutes.restore(); }
+    A.live.stop('тест');
+    A.live.setToken('');
+    A.live.resetBuf();
+    $('liveGameId').value = '';
     setSel('liveMode', 'tv');
 
     /* ---------- 16.10 обрыв сети: понятная причина и резервный опрос TV ---------- */
