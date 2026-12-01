@@ -335,10 +335,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
         <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
         <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
+        <label class="chk"><input type="checkbox" id="tipFollow"> Подсказка клетки за курсором</label>
         <p class="note">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные;
           толстое — фигура висит (защиты нет или бьёт более дешёвая), тонкое — бьют, но размен
           не в минус. От каждой висящей фигуры идёт пунктирная стрелка от тех, кто её бьёт, —
-          видно, не наводя мышь. Наведение или клик по любой фигуре покажет всех её атакующих.</p>
+          видно, не наводя мышь. Наведение или клик по любой фигуре покажет всех её атакующих.
+          Всплывающая табличка с числами у курсора по умолчанию скрыта — она закрывает поле;
+          включить её можно галочкой «Подсказка клетки за курсором».</p>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
         <h2 class="sec">Модель атак</h2>
@@ -622,6 +625,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     /* «Перевес» — режим по умолчанию: сразу видно, кто сильнее по клеткам. */
     side: 1, view: 'net', metric: 'weight', gamma: 1,
     autoMax: true, numbers: true, rings: true, showXray: false,
+    /* Табличка у курсора по умолчанию выключена: она закрывает поле, и мышь
+       приходится отводить в сторону. Включается галочкой в «Вид». */
+    tip: false,
     blockMode: 'all', skipOrigin: true,
     focus: -1, hover: -1, turn: 'w',
     /* Автоследование за стороной по умолчанию выключено: доска не крутится сама. */
@@ -1869,7 +1875,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         return;
       }
       if (sq !== ui.hover) { ui.hover = sq; renderAll(); }
-      if (sq >= 0) showTip(b, sq, e.clientX, e.clientY); else hideTips();
+      if (ui.tip && sq >= 0) showTip(b, sq, e.clientX, e.clientY); else hideTips();
     });
 
     cv.addEventListener('pointerup', (e) => {
@@ -1885,7 +1891,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         commit();
       } else {
         renderAll();
-        showTip(b, d.from, e.clientX, e.clientY);
+        if (ui.tip) showTip(b, d.from, e.clientX, e.clientY);
       }
     });
 
@@ -2020,6 +2026,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       applySide();
     });
     $('rings').addEventListener('change', (e) => { ui.rings = e.target.checked; renderAll(); });
+    /* Табличка у курсора: по умолчанию снята, при выключении сразу убираем с экрана. */
+    $('tipFollow').addEventListener('change', (e) => {
+      ui.tip = e.target.checked;
+      if (!ui.tip) hideTips();
+    });
     $('blockMode').addEventListener('change', (e) => { ui.blockMode = e.target.value; refresh(true); });
     $('skipOrigin').addEventListener('change', (e) => { ui.skipOrigin = e.target.checked; refresh(true); });
 
@@ -3099,6 +3110,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('autoMax').checked = ui.autoMax;
     $('numbers').checked = ui.numbers;
     $('rings').checked = ui.rings;
+    $('tipFollow').checked = ui.tip;
     $('blockMode').value = ui.blockMode;
     $('skipOrigin').checked = ui.skipOrigin;
     $('showXray').checked = ui.showXray;

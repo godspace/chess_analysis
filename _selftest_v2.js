@@ -334,6 +334,12 @@
     /* ---------- 11. подсказка при наведении ---------- */
     const canStart = A.setFen(START);
     A.setSide(1);
+    /* Табличка у курсора по умолчанию выключена: она закрывает поле. */
+    pev(SQ('d2'), 'pointermove');
+    check('подсказка: по умолчанию не всплывает у курсора',
+      !$('tipA').classList.contains('show') && $('tipFollow').checked === false,
+      $('tipA').className + ' / галочка ' + $('tipFollow').checked);
+    setChk('tipFollow', true);
     pev(SQ('d2'), 'pointermove');
     check('подсказка показана', $('tipA').classList.contains('show'), $('tipA').className);
     check('подсказка: давление выбранной стороны 16',
@@ -344,6 +350,10 @@
     check('подсказка на стороне чёрных: давление 16', /data-s="16"/.test($('tipA').innerHTML),
       $('tipA').innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70));
     A.setSide(1);
+    /* Снятая галочка убирает табличку сразу, не дожидаясь ухода курсора. */
+    setChk('tipFollow', false);
+    check('подсказка: снятие галочки убирает табличку',
+      !$('tipA').classList.contains('show'), $('tipA').className);
 
     /* ---------- 12. перетаскивание, отмена, удаление ---------- */
     pev(SQ('e2'), 'pointerdown');
@@ -712,9 +722,11 @@
         A.mode() + '/' + A.geom('A').heat + '/' + A.geom('A').hflip);
       A.setSide(1);
       A.setFen(START);
+      setChk('tipFollow', true);              // табличка у курсора по умолчанию скрыта
       pev(SQ('d2'), 'pointermove');
       check('перевес: в подсказке клетки есть строка «перевес»', /data-net="/.test($('tipA').innerHTML),
         $('tipA').innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90));
+      setChk('tipFollow', false);
       check('перевес: слой «двойное покрытие» заблокирован и не упомянут',
         $('showXray').disabled === true && $('hintA').textContent.indexOf('+N') < 0,
         $('showXray').disabled + ' / ' + $('hintA').textContent);
