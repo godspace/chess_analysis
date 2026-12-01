@@ -8,6 +8,8 @@
   const A = window.__ANALYSIS__;
   const log = [];
   let fails = 0;
+  /* Снимок настроек страницы до всех проверок: режим карты по умолчанию и автоследование Live. */
+  let bootMode = '', bootBtn = 'нет', bootFollow = null;
 
   function check(name, ok, detail) {
     if (!ok) fails++;
@@ -162,6 +164,13 @@
     return drawn;
   }
 
+  /* Канва отдаёт цвет нормализованным («rgba(74, 138, 255, 0.95)»), поэтому
+     сравниваем только числа каналов. */
+  function rgbKey(s) {
+    const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(String(s));
+    return m ? m[1] + ',' + m[2] + ',' + m[3] : String(s);
+  }
+
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1';
   const MIDDLE = 'r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w - - 0 1';
   const ENDGAME = '8/5pk1/8/6P1/3K4/8/8/R7 w - - 0 1';
@@ -177,6 +186,13 @@
       $('cvA').width + 'x' + $('cvA').height);
     check('панель: время пересчёта заполнено', /\d/.test($('perfTime').textContent), $('perfTime').textContent);
     check('панель: число обращений > 0', Number($('perfOps').textContent) > 0, $('perfOps').textContent);
+
+    /* Режим по умолчанию — «Перевес» (проверка в разделе 17), автоследование — выключено.
+       Снимок берём до всех действий, дальше набор идёт в «Стороне», как писались старые проверки. */
+    bootMode = A.mode() + ' / ' + A.view().view + ' / ' + A.geom('A').heat;
+    bootBtn = (document.querySelector('#viewSeg button.on') || { dataset: {} }).dataset.view || 'нет';
+    bootFollow = !!$('liveFollow').checked;
+    A.setMode('side');
 
     /* ---------- 2. начальная позиция ---------- */
     A.setFen(START);
@@ -559,9 +575,8 @@
         return { R: R, got: got, bad: bad };
       };
 
-      check('перевес: по умолчанию карта по стороне',
-        A.mode() === 'side' && A.view().view === 'side' && A.geom('A').heat === 'white',
-        A.mode() + ' / ' + A.view().view + ' / ' + A.geom('A').heat);
+      check('перевес: включён по умолчанию', bootMode === 'net / net / net', bootMode);
+      check('перевес: при старте подсвечена кнопка «Перевес»', bootBtn === 'net', bootBtn);
 
       A.setMode('net');
       check('перевес: API включает режим (heat=net)', A.geom('A').heat === 'net' && A.view().view === 'net',
@@ -742,6 +757,108 @@
       A.setFen(START);
       cmpAll('после проверок перевеса', START, 'all', false);
     }
+
+    /* ---------- 18. фигуры под боем: цвет кольца = сторона атакующего ---------- */
+    {
+      /* Перехват Canvas API: какие дуги реально обводятся, каким цветом и толщиной. */
+      const arcStrokes = (fn) => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const oBegin = proto.beginPath, oArc = proto.arc, oStroke = proto.stroke;
+        const out = [];
+        let cur = null;
+        proto.beginPath = function () { cur = null; return oBegin.apply(this, arguments); };
+        proto.arc = function (x, y, r) { cur = { x: x, y: y, r: r }; return oArc.apply(this, arguments); };
+        proto.stroke = function () {
+          if (cur) out.push({ x: cur.x, y: cur.y, r: cur.r, color: rgbKey(this.strokeStyle), width: this.lineWidth });
+          cur = null;
+          return oStroke.apply(this, arguments);
+        };
+        try { fn(); } finally { proto.beginPath = oBegin; proto.arc = oArc; proto.stroke = oStroke; }
+        return out;
+      };
+      /* Перехват линий: пунктир от атакующих фигур к выбранной клетке. */
+      const lineStrokes = (fn) => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const oBegin = proto.beginPath, oLine = proto.lineTo, oStroke = proto.stroke, oDash = proto.setLineDash;
+        const out = [];
+        let hasLine = false, dash = [];
+        proto.beginPath = function () { hasLine = false; return oBegin.apply(this, arguments); };
+        proto.lineTo = function () { hasLine = true; return oLine.apply(this, arguments); };
+        proto.setLineDash = function (d) { dash = (d || []).slice(); return oDash.apply(this, arguments); };
+        proto.stroke = function () {
+          if (hasLine) out.push({ color: rgbKey(this.strokeStyle), width: this.lineWidth, dash: dash.slice() });
+          hasLine = false;
+          return oStroke.apply(this, arguments);
+        };
+        try { fn(); } finally {
+          proto.beginPath = oBegin; proto.lineTo = oLine; proto.stroke = oStroke; proto.setLineDash = oDash;
+        }
+        return out;
+      };
+      const BLUE = '74,138,255', RED = '255,84,92';
+      const ringAt = (list, name) => list.filter((d) => cellOfPoint(d.x, d.y, A.geom('A')) === SQ(name));
+
+      A.setSide(1);
+      A.setFen(HANGING);
+      $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));   // снять наведение
+      const press = A.press();
+      const fenBoard = parseFen(HANGING);
+      const wantBlue = [], wantRed = [];
+      for (let i = 0; i < 64; i++) {
+        const p = fenBoard[i];
+        if (!p) continue;
+        if (p > 0 && press.b[i] > 0) wantRed.push(sqn(i));    // белая фигура, бьют чёрные
+        if (p < 0 && press.w[i] > 0) wantBlue.push(sqn(i));   // чёрная фигура, бьют белые
+      }
+      setChk('numbers', false);                                // числа не мешают счёту дуг
+      const rings = arcStrokes(() => setChk('rings', true));
+      const blue = rings.filter((d) => d.color === BLUE).map((d) => sqn(cellOfPoint(d.x, d.y, A.geom('A')))).sort();
+      const red = rings.filter((d) => d.color === RED).map((d) => sqn(cellOfPoint(d.x, d.y, A.geom('A')))).sort();
+      check('обводка: чёрные фигуры под боем обведены синим (бьют белые)',
+        blue.join(',') === wantBlue.sort().join(','), blue.join(',') + ' vs ' + wantBlue.join(','));
+      check('обводка: белые фигуры под боем обведены красным (бьют чёрные)',
+        red.join(',') === wantRed.sort().join(','), red.join(',') + ' vs ' + wantRed.join(','));
+      check('обводка: в одной позиции видны оба цвета',
+        blue.length > 0 && red.length > 0, 'синих ' + blue.length + ', красных ' + red.length);
+      check('обводка: кольца только вокруг фигур, не вокруг пустых клеток',
+        rings.length === wantBlue.length + wantRed.length, rings.length + ' vs ' + (wantBlue.length + wantRed.length));
+
+      const cellPx = A.geom('A').cell;
+      const thickW = Math.max(2, cellPx * 0.075), thinW = Math.max(2, cellPx * 0.038);
+      const h5 = ringAt(rings, 'h5');
+      check('обводка: висящий ферзь h5 — толстое красное кольцо',
+        h5.length === 1 && h5[0].color === RED && Math.abs(h5[0].width - thickW) < 0.51,
+        JSON.stringify(h5) + ' ожидали толщину ' + thickW.toFixed(2));
+      const f7 = ringAt(rings, 'f7');
+      check('обводка: прикрытая пешка f7 — тонкое синее кольцо',
+        f7.length === 1 && f7[0].color === BLUE && Math.abs(f7[0].width - thinW) < 0.51,
+        JSON.stringify(f7) + ' ожидали толщину ' + thinW.toFixed(2));
+      check('обводка: у висящей фигуры кольцо толще, чем у прикрытой',
+        h5.length === 1 && f7.length === 1 && h5[0].width > f7[0].width + 1,
+        (h5[0] || {}).width + ' vs ' + (f7[0] || {}).width);
+
+      /* Галочка выключает слой целиком. */
+      const off = arcStrokes(() => setChk('rings', false));
+      check('обводка: галочка «Обводить фигуры под боем» выключает кольца',
+        off.every((d) => d.color !== BLUE && d.color !== RED), 'дуг: ' + off.length);
+
+      /* Наведение: пунктир от тех, кто бьёт клетку; свои защитники не рисуются. */
+      setChk('rings', true);
+      const hoverH5 = lineStrokes(() => pev(SQ('h5'), 'pointermove'));
+      check('обводка: наведение на ферзя h5 рисует удар чёрных пунктиром',
+        hoverH5.some((d) => d.color === RED && d.dash.length > 0),
+        JSON.stringify(hoverH5.map((d) => d.color)));
+      const hoverF7 = lineStrokes(() => pev(SQ('f7'), 'pointermove'));
+      check('обводка: удары белых по f7 — синие линии',
+        hoverF7.some((d) => d.color === BLUE && d.dash.length > 0), JSON.stringify(hoverF7.map((d) => d.color)));
+      check('обводка: свои защитники в линии не попадают',
+        hoverF7.every((d) => d.color !== RED), JSON.stringify(hoverF7.map((d) => d.color)));
+
+      $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+      setChk('rings', true);
+      setChk('numbers', true);
+      A.setFen(START);
+    }
   }
 
   /* ================= 16. LIVE: Lichess (офлайн, сеть подменена) ================= */
@@ -872,6 +989,9 @@
       document.querySelector('.tab[data-tab="analysis"]').click();
       check('Live: возврат на «Анализ»', $('pane-analysis').classList.contains('on'));
     }
+    check('Live: автоследование за стороной выключено по умолчанию',
+      bootFollow === false && A.live.state().follow === false,
+      bootFollow + ' / ' + A.live.state().follow);
 
     /* ---------- 16.2 ходы UCI ---------- */
     let r = A.applyUci(START, 'e2e4');
@@ -900,6 +1020,7 @@
     try {
       setSel('liveMode', 'tv');
       setSel('liveChannel', 'blitz');
+      setChk('liveFollow', true);          // автоследование теперь по умолчанию выключено
       A.live.start('tv');
       await tick(60);
     } finally { stub.restore(); }
@@ -914,6 +1035,7 @@
       JSON.stringify(A.view().lastMove));
     check('Live TV: доска повернулась за стороной', A.view().side === -1 && A.geom('A').hflip === true,
       A.view().side + '/' + A.geom('A').hflip);
+    check('Live TV: автоследование включено галочкой', A.live.state().follow === true, String(A.live.state().follow));
     check('Live TV: в статусе имена игроков', /TV · blitz · AlphaHeads/.test(st.note) && /BetaTester/.test(st.note), st.note);
     check('Live TV: позиция не пишется в историю', A.historyLen() === histBefore,
       histBefore + ' → ' + A.historyLen());
@@ -953,6 +1075,27 @@
     A.move('b1', 'c3');
     check('Live: после остановки доска снова редактируется',
       A.fen() !== beforeMove && /2N2N2/.test(A.fen()), A.fen());
+    A.setFen(START);
+
+    /* ---------- 16.4a автоследование: по умолчанию выключено, галочка включает ---------- */
+    const tvPos = (fen, lm) => JSON.stringify({ t: 'fen', d: { fen: fen, lm: lm, wc: 60, bc: 55 } }) + '\n';
+    A.live.setPace(0);
+    A.live.resetBuf();
+    A.setSide(1);
+    setChk('liveFollow', false);
+    A.live.feed(tvPos('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', 'e2e4'));
+    check('Live: без галочки доска не поворачивается за ходом',
+      A.view().side === 1 && A.geom('A').hflip === false, A.view().side + '/' + A.geom('A').hflip);
+    check('Live: без галочки позиция всё равно обновляется',
+      A.fen() === 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', A.fen());
+    setChk('liveFollow', true);
+    A.live.resetBuf();
+    A.live.feed(tvPos('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b - - 0 1', 'g1f3'));
+    check('Live: с галочкой сторона следует за ходом',
+      A.view().side === -1 && A.geom('A').hflip === true, A.view().side + '/' + A.geom('A').hflip);
+    setChk('liveFollow', false);
+    A.setSide(1);
+    A.live.resetBuf();
     A.setFen(START);
 
     /* ---------- 16.4b настоящий формат TV-потока: поле "t" вместо "type" ---------- */

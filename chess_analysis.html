@@ -56,8 +56,9 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
   "featureList": [
     "Тепловая карта давления фигур на 64 клетки за выбранную сторону; переворот доски переключает сторону",
-    "Режим «Перевес»: разница давления белых и чёрных (синий — белые, красный — чёрные) со знаковыми итогами",
+    "Режим «Перевес» включён по умолчанию: разница давления белых и чёрных (синий — белые, красный — чёрные) со знаковыми итогами",
     "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
+    "Фигуры под боем обведены цветом атакующей стороны: синее кольцо — бьют белые, красное — чёрные, толстое — без защиты; наведение показывает линии от атакующих",
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
     "Синхронизация с Lichess по желанию: TV-канал и своя партия с компьютером (Board API, токен)",
@@ -215,8 +216,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <div class="seg" id="viewSeg">
         <span class="lab">Что показывать</span>
-        <button data-view="side" class="on">Сторона</button>
-        <button data-view="net" title="Перевес: синий — сильнее белые, красный — сильнее чёрные">Перевес</button>
+        <button data-view="side">Сторона</button>
+        <button data-view="net" class="on" title="Перевес — режим по умолчанию: синий — сильнее белые, красный — сильнее чёрные">Перевес</button>
       </div>
       <div class="seg" id="sideSeg">
         <span class="lab">Чья сторона</span>
@@ -231,8 +232,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <section class="boards" id="boards" aria-label="Шахматная доска с картой контроля">
       <div class="board-card" id="cardA">
         <div class="bd-head">
-          <span class="who w" id="whoA">Белые снизу</span>
-          <span class="hint" id="hintA">давление белых</span>
+          <span class="who n" id="whoA">Перевес: белые − чёрные</span>
+          <span class="hint" id="hintA">синий — давят белые, красный — чёрные</span>
         </div>
         <div class="board-host" id="hostA">
           <canvas id="cvA" role="img" aria-label="Тепловая карта давления фигур выбранной стороны по клеткам доски"></canvas>
@@ -334,6 +335,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
         <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
         <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
+        <p class="note">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные;
+          толстое — фигура без защиты, тонкое — под защитой. Наведите на фигуру или кликните по
+          ней — появятся пунктирные линии от тех, кто её бьёт.</p>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
         <h2 class="sec">Модель атак</h2>
@@ -429,7 +433,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         </div>
         <p class="live-status idle" id="liveStatus">нет подключения</p>
         <p class="note" id="liveWho">&nbsp;</p>
-        <label class="chk"><input type="checkbox" id="liveFollow" checked> Поворачивать доску за своей стороной</label>
+        <label class="chk"><input type="checkbox" id="liveFollow"> Поворачивать доску за своей стороной</label>
         <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
         <div class="field">
           <label for="livePace">Показ ходов</label>
@@ -484,7 +488,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         одновременно меняет сторону анализа, поэтому клетки всегда читаются снизу вверх
         «от своих». Итоги, списки висящих фигур, слабых полей и сильнейших клеток — тоже
         только по активной стороне; цифра «у соперника» остаётся лишь в подсказке клетки.</li>
-      <li><b>Режим «Перевес».</b> Переключатель «Что показывать» в шапке меняет карту на разницу
+      <li><b>Режим «Перевес» — по умолчанию.</b> Переключатель «Что показывать» в шапке меняет карту на разницу
         давления «белые − чёрные»: <code>net = давление белых − давление чёрных</code>, знак задаёт
         цвет по расходящейся шкале (синий — сильнее белые, серый — равенство, красный — сильнее
         чёрные), в клетках стоят знаковые числа, шкала в «Вид» подписана <code>−max … +max</code>.
@@ -492,6 +496,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         короля), а списки висящих фигур, слабых полей и сильнейших клеток остаются по выбранной
         стороне — на них режим не влияет. Слой «двойное покрытие» в перевесе скрыт, чтобы «+N» не
         путалось с разницей. Данные перевеса всегда пишутся в CSV отдельной колонкой.</li>
+      <li><b>Фигуры под боем.</b> Кольцо вокруг фигуры рисуется цветом атакующей стороны:
+        синее — её бьют белые, красное — бьют чёрные, поэтому направление атаки видно сразу,
+        а по толщине понятно, есть ли защита (толстое — висит, тонкое — прикрыта). Наведение
+        курсора или выбор клетки добавляет пунктирные линии от тех фигур, которые её бьют.
+        Галочка «Обводить фигуры под боем» в «Вид» убирает слой целиком.</li>
       <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
         если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
         блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
@@ -588,11 +597,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   let aWlo = 0, aWhi = 0, aBlo = 0, aBhi = 0;                            // маски атак по сторонам
 
   const ui = {
-    side: 1, view: 'side', metric: 'weight', gamma: 1,
+    /* «Перевес» — режим по умолчанию: сразу видно, кто сильнее по клеткам. */
+    side: 1, view: 'net', metric: 'weight', gamma: 1,
     autoMax: true, numbers: true, rings: true, showXray: false,
     blockMode: 'all', skipOrigin: true,
     focus: -1, hover: -1, turn: 'w',
-    lastMove: null, showLast: true, followTurn: true,
+    /* Автоследование за стороной по умолчанию выключено: доска не крутится сама. */
+    lastMove: null, showLast: true, followTurn: false,
   };
   const perf = { us: 0, ops: 0 };
 
@@ -1212,6 +1223,64 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     ctx.strokeRect(x + width / 2, y + width / 2, b.cell - width, b.cell - width);
   }
 
+  /* Обводка фигур под боем. Цвет кольца — чья фигура атакует: синее — бьют
+     белые, красное — бьют чёрные, поэтому сразу видно, кто кого атакует.
+     Толщина — есть ли защита: тонкое кольцо фигура прикрыта (размен),
+     толстое — висит без защиты. */
+  const RING_COLOR = { white: 'rgba(74,138,255,.95)', black: 'rgba(255,84,92,.95)' };
+
+  function drawRings(b) {
+    const ctx = b.ctx, cell = b.cell;
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (!p) continue;
+      const white = p > 0;
+      if (!isAttacked(sq, !white)) continue;      // соперник не бьёт — обводить нечего
+      const guarded = isAttacked(sq, white);      // свои прикрывают
+      const [x, y] = cellXY(b, sq);
+      ctx.strokeStyle = white ? RING_COLOR.black : RING_COLOR.white;
+      ctx.lineWidth = Math.max(2, cell * (guarded ? 0.038 : 0.075));
+      ctx.beginPath();
+      ctx.arc(x + cell / 2, y + cell / 2, cell * (guarded ? 0.44 : 0.4), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  /* Кто бьёт выбранную или наведённую клетку: пунктир от каждой атакующей
+     фигуры и кольцо на ней, цвет — сторона атакующего. */
+  function drawAttackers(b, sq) {
+    if (!(sq >= 0 && sq < 64)) return;
+    const p = board[sq];
+    if (!p) return;
+    const a = attackersOf(sq);
+    /* Свои фигуры не «атакуют» — они прикрывают; их линии не рисуем. */
+    if (p > 0) a.white.length = 0; else a.black.length = 0;
+    const ctx = b.ctx, cell = b.cell;
+    const [tx, ty] = cellXY(b, sq);
+    const cx = tx + cell / 2, cy = ty + cell / 2;
+    const line = (from, color) => {
+      const [fx, fy] = cellXY(b, from);
+      const sx = fx + cell / 2, sy = fy + cell / 2;
+      const dx = cx - sx, dy = cy - sy;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.6, cell * 0.038);
+      ctx.beginPath();
+      ctx.moveTo(sx + ux * cell * 0.33, sy + uy * cell * 0.33);
+      ctx.lineTo(cx - ux * cell * 0.45, cy - uy * cell * 0.45);
+      ctx.setLineDash([Math.max(3, cell * 0.13), Math.max(3, cell * 0.1)]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, cell * 0.32, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(1.6, cell * 0.045);
+      ctx.stroke();
+    };
+    for (const from of a.white) line(from, RING_COLOR.white);
+    for (const from of a.black) line(from, RING_COLOR.black);
+  }
+
   /* Последний ход: янтарный цвет выбран специально — он не спорит с синей и
      красной картой давления и читается на светлых и тёмных клетках. */
   const LAST_COLOR = {
@@ -1305,20 +1374,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     if (ui.showLast && ui.lastMove) drawLastSquares(b);
 
-    if (ui.rings) {
-      for (let sq = 0; sq < 64; sq++) {
-        const p = board[sq];
-        if (!p) continue;
-        const white = p > 0;
-        if (!isAttacked(sq, !white)) continue;
-        const [x, y] = cellXY(b, sq);
-        ctx.beginPath();
-        ctx.arc(x + cell / 2, y + cell / 2, cell * 0.42, 0, Math.PI * 2);
-        ctx.strokeStyle = isAttacked(sq, white) ? 'rgba(255,170,60,.85)' : 'rgba(255,86,86,.9)';
-        ctx.lineWidth = Math.max(2, cell * 0.045);
-        ctx.stroke();
-      }
-    }
+    if (ui.rings) drawRings(b);
 
     for (let sq = 0; sq < 64; sq++) {
       const p = board[sq];
@@ -1330,6 +1386,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (drag && drag.board === b) drawPiece(ctx, drag.piece, drag.x - cell / 2, drag.y - cell / 2, cell);
 
     if (ui.showLast && ui.lastMove) drawLastArrow(b);
+
+    /* Кто бьёт фигуру под курсором или выбранную кликом. */
+    if (ui.focus >= 0) drawAttackers(b, ui.focus);
+    else if (ui.hover >= 0) drawAttackers(b, ui.hover);
 
     if (ui.focus >= 0) outline(b, ui.focus, 'rgba(110,168,254,.95)', 3);
     else if (ui.hover >= 0) outline(b, ui.hover, 'rgba(110,168,254,.55)', 2);
@@ -1950,7 +2010,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const live = {
     active: false, mode: 'tv', kind: 'tv', channel: 'blitz', gameId: '',
     token: '', me: '', url: '', status: 'idle', note: '', color: null,
-    variant: 'standard', initialFen: '', followTurn: true, showLast: true,
+    variant: 'standard', initialFen: '', followTurn: false, showLast: true,
     tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
     polling: false, pollTimer: 0, lastNet: '',
     pace: 0,                      // минимальное время показа позиции, мс (0 — как приходит)
@@ -2705,7 +2765,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           url: live.url, gameId: live.gameId, channel: live.channel, retries: live.retries,
           color: live.color, me: live.me, log: live.log.slice(),
           polling: live.polling, lastNet: live.lastNet,
-          pace: live.pace, hold: liveHold.length,
+          follow: live.followTurn, pace: live.pace, hold: liveHold.length,
         }),
         feed(text) { liveFeedText(text); return live.status; },
         flush() { liveFlush(); return live.status; },
