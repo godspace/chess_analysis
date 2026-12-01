@@ -758,7 +758,7 @@
       cmpAll('после проверок перевеса', START, 'all', false);
     }
 
-    /* ---------- 18. фигуры под боем: цвет кольца = сторона атакующего ---------- */
+    /* ---------- 18. фигуры под боем: кольца цветом атакующего и стрелки угроз ---------- */
     {
       /* Перехват Canvas API: какие дуги реально обводятся, каким цветом и толщиной. */
       const arcStrokes = (fn) => {
@@ -776,22 +776,27 @@
         try { fn(); } finally { proto.beginPath = oBegin; proto.arc = oArc; proto.stroke = oStroke; }
         return out;
       };
-      /* Перехват линий: пунктир от атакующих фигур к выбранной клетке. */
+      /* Перехват линий: пунктир от атакующих фигур и постоянные стрелки угроз. */
       const lineStrokes = (fn) => {
         const proto = CanvasRenderingContext2D.prototype;
-        const oBegin = proto.beginPath, oLine = proto.lineTo, oStroke = proto.stroke, oDash = proto.setLineDash;
+        const oBegin = proto.beginPath, oMove = proto.moveTo, oLine = proto.lineTo;
+        const oStroke = proto.stroke, oDash = proto.setLineDash;
         const out = [];
-        let hasLine = false, dash = [];
-        proto.beginPath = function () { hasLine = false; return oBegin.apply(this, arguments); };
-        proto.lineTo = function () { hasLine = true; return oLine.apply(this, arguments); };
+        let hasLine = false, dash = [], p0 = null, p1 = null;
+        proto.beginPath = function () { hasLine = false; p0 = p1 = null; return oBegin.apply(this, arguments); };
+        proto.moveTo = function (x, y) { p0 = { x: x, y: y }; return oMove.apply(this, arguments); };
+        proto.lineTo = function (x, y) { hasLine = true; p1 = { x: x, y: y }; return oLine.apply(this, arguments); };
         proto.setLineDash = function (d) { dash = (d || []).slice(); return oDash.apply(this, arguments); };
         proto.stroke = function () {
-          if (hasLine) out.push({ color: rgbKey(this.strokeStyle), width: this.lineWidth, dash: dash.slice() });
+          if (hasLine) {
+            out.push({ color: rgbKey(this.strokeStyle), width: this.lineWidth, dash: dash.slice(), p0: p0, p1: p1 });
+          }
           hasLine = false;
           return oStroke.apply(this, arguments);
         };
         try { fn(); } finally {
-          proto.beginPath = oBegin; proto.lineTo = oLine; proto.stroke = oStroke; proto.setLineDash = oDash;
+          proto.beginPath = oBegin; proto.moveTo = oMove; proto.lineTo = oLine;
+          proto.stroke = oStroke; proto.setLineDash = oDash;
         }
         return out;
       };
@@ -836,23 +841,69 @@
       check('обводка: у висящей фигуры кольцо толще, чем у прикрытой',
         h5.length === 1 && f7.length === 1 && h5[0].width > f7[0].width + 1,
         (h5[0] || {}).width + ' vs ' + (f7[0] || {}).width);
+      const hungH = $('hung').textContent.replace(/\s+/g, ' ');
+      check('список «Висят под боем»: ферзь h5 и пешка e4 помечены «не защищена»',
+        /h5/.test(hungH) && /e4/.test(hungH) && /не защищена/.test(hungH), hungH);
 
-      /* Галочка выключает слой целиком. */
+      /* Постоянные стрелки угроз: кто бьёт висящие фигуры — видно без наведения. */
+      const colorCount = (list, c) => list.filter((d) => d.color === c).length;
+      check('стрелки: в позиции висят только ферзь h5 и пешка e4, обеих бьёт конь f6',
+        A.threats().map((t) => t.from + '>' + t.to + '/' + t.side).join(',') === 'f6>h5/black,f6>e4/black',
+        JSON.stringify(A.threats()));
+      check('стрелки: прикрытая пешка f7 стрелку не получает',
+        A.threats().every((t) => t.to !== 'f7'), JSON.stringify(A.threats()));
+
+      $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+      const staticLines = lineStrokes(() => pev(SQ('d3'), 'pointermove'));   // d3 пустая — линии только постоянные
+      check('стрелки: видны без наведения — две красные (бьют чёрные)',
+        colorCount(staticLines, RED) === 2 && colorCount(staticLines, BLUE) === 0,
+        JSON.stringify(staticLines.map((d) => d.color)));
+      check('стрелки: пунктирные, а не сплошные',
+        staticLines.filter((d) => d.color === RED).every((d) => d.dash.length > 0),
+        JSON.stringify(staticLines.map((d) => d.dash.length)));
+
+      /* Галочка выключает слой целиком: и кольца, и стрелки. */
       const off = arcStrokes(() => setChk('rings', false));
       check('обводка: галочка «Обводить фигуры под боем» выключает кольца',
         off.every((d) => d.color !== BLUE && d.color !== RED), 'дуг: ' + off.length);
+      const offLines = lineStrokes(() => pev(SQ('d3'), 'pointermove'));
+      check('обводка: галочка выключает и стрелки угроз',
+        colorCount(offLines, RED) === 0 && colorCount(offLines, BLUE) === 0,
+        JSON.stringify(offLines.map((d) => d.color)));
+      setChk('rings', true);
 
       /* Наведение: пунктир от тех, кто бьёт клетку; свои защитники не рисуются. */
-      setChk('rings', true);
       const hoverH5 = lineStrokes(() => pev(SQ('h5'), 'pointermove'));
-      check('обводка: наведение на ферзя h5 рисует удар чёрных пунктиром',
-        hoverH5.some((d) => d.color === RED && d.dash.length > 0),
-        JSON.stringify(hoverH5.map((d) => d.color)));
+      check('обводка: наведение на ферзя h5 добавляет удар чёрных пунктиром',
+        colorCount(hoverH5, RED) > colorCount(staticLines, RED),
+        colorCount(staticLines, RED) + ' -> ' + colorCount(hoverH5, RED));
       const hoverF7 = lineStrokes(() => pev(SQ('f7'), 'pointermove'));
-      check('обводка: удары белых по f7 — синие линии',
-        hoverF7.some((d) => d.color === BLUE && d.dash.length > 0), JSON.stringify(hoverF7.map((d) => d.color)));
+      check('обводка: наведение на пешку f7 добавляет удар белых',
+        colorCount(hoverF7, BLUE) > colorCount(staticLines, BLUE),
+        colorCount(staticLines, BLUE) + ' -> ' + colorCount(hoverF7, BLUE));
       check('обводка: свои защитники в линии не попадают',
-        hoverF7.every((d) => d.color !== RED), JSON.stringify(hoverF7.map((d) => d.color)));
+        colorCount(hoverF7, RED) === colorCount(staticLines, RED),
+        colorCount(staticLines, RED) + ' -> ' + colorCount(hoverF7, RED));
+
+      /* Прикрытая, но бьёт более дешёвая — тоже «висит»: толстое кольцо, стрелка,
+         и в списке назван конкретный атакующий (глиф, клетка, вес). */
+      A.setFen('4k3/8/2n5/8/3Q4/2P5/8/4K3 w - - 0 1');
+      const cheapRings = arcStrokes(() => setChk('rings', true));
+      const d4 = ringAt(cheapRings, 'd4');
+      check('стрелки: прикрытый ферзь d4 под конём c6 всё равно висит',
+        A.hanging('d4') === true, String(A.hanging('d4')));
+      check('обводка: прикрытая, но бьёт более дешёвая — кольцо толстое',
+        d4.length === 1 && Math.abs(d4[0].width - thickW) < 0.51,
+        JSON.stringify(d4) + ' ожидали толщину ' + thickW.toFixed(2));
+      check('стрелки: одна стрелка от коня c6 к ферзю d4',
+        A.threats().length === 1 && A.threats()[0].from === 'c6' &&
+        A.threats()[0].to === 'd4' && A.threats()[0].side === 'black',
+        JSON.stringify(A.threats()));
+      const hungText = $('hung').textContent.replace(/\s+/g, ' ');
+      check('список «Висят под боем»: назван атакующий, а не только вес',
+        /c6/.test(hungText) && /·3/.test(hungText), hungText);
+      check('список «Висят под боем»: прикрытую фигуру не зовёт «не защищена»',
+        /не защищена/.test(hungText) === false, hungText);
 
       $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
       setChk('rings', true);

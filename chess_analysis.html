@@ -58,7 +58,7 @@
     "Тепловая карта давления фигур на 64 клетки за выбранную сторону; переворот доски переключает сторону",
     "Режим «Перевес» включён по умолчанию: разница давления белых и чёрных (синий — белые, красный — чёрные) со знаковыми итогами",
     "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
-    "Фигуры под боем обведены цветом атакующей стороны: синее кольцо — бьют белые, красное — чёрные, толстое — без защиты; наведение показывает линии от атакующих",
+    "Фигуры под боем обведены цветом атакующей стороны: синее кольцо — бьют белые, красное — чёрные, толстое — висит; от каждой висящей фигуры идёт пунктирная стрелка от того, кто её бьёт, а наведение показывает всех атакующих",
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
     "Синхронизация с Lichess по желанию: TV-канал и своя партия с компьютером (Board API, токен)",
@@ -336,8 +336,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
         <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
         <p class="note">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные;
-          толстое — фигура без защиты, тонкое — под защитой. Наведите на фигуру или кликните по
-          ней — появятся пунктирные линии от тех, кто её бьёт.</p>
+          толстое — фигура висит (защиты нет или бьёт более дешёвая), тонкое — бьют, но размен
+          не в минус. От каждой висящей фигуры идёт пунктирная стрелка от тех, кто её бьёт, —
+          видно, не наводя мышь. Наведение или клик по любой фигуре покажет всех её атакующих.</p>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
         <h2 class="sec">Модель атак</h2>
@@ -498,9 +499,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         путалось с разницей. Данные перевеса всегда пишутся в CSV отдельной колонкой.</li>
       <li><b>Фигуры под боем.</b> Кольцо вокруг фигуры рисуется цветом атакующей стороны:
         синее — её бьют белые, красное — бьют чёрные, поэтому направление атаки видно сразу,
-        а по толщине понятно, есть ли защита (толстое — висит, тонкое — прикрыта). Наведение
-        курсора или выбор клетки добавляет пунктирные линии от тех фигур, которые её бьют.
-        Галочка «Обводить фигуры под боем» в «Вид» убирает слой целиком.</li>
+        а по толщине понятно, есть ли защита (толстое — висит: защиты нет или бьёт более
+        дешёвая фигура, тонкое — прикрыта и размен не в минус). От каждой висящей фигуры к
+        ней идёт пунктирная стрелка от тех, кто её бьёт: этот слой виден без наведения мыши,
+        поэтому им можно смотреть партию со стороны. Наведение или выбор клетки добавляет
+        такие же линии от всех атакующих, включая прикрытую фигуру. Галочка «Обводить фигуры
+        под боем» в «Вид» убирает слой целиком.</li>
       <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
         если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
         блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
@@ -912,15 +916,33 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return n;
   }
 
-  function cheapestAttacker(sq, white) {
-    let best = 99;
-    for (let from = 0; from < 64; from++) {
-      const p = board[from];
-      if (p === 0 || (p > 0) !== white || !pieceAttacks(from, sq)) continue;
+  /* Самый дешёвый атакующий и его клетка: значение нужно для «висит / размен
+     не в минус», клетка — чтобы в списке назвать конкретную фигуру. */
+  function cheapestAttackerSq(sq, white) {
+    let best = 99, from = -1;
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (p === 0 || (p > 0) !== white || !pieceAttacks(i, sq)) continue;
       const w = WT[p > 0 ? p : -p];
-      if (w < best) best = w;
+      if (w < best) { best = w; from = i; }
     }
-    return best;
+    return { sq: from, w: best };
+  }
+  function cheapestAttacker(sq, white) {
+    return cheapestAttackerSq(sq, white).w;
+  }
+
+  /* Признак «висит» — один и тот же для колец, стрелок и списков: фигуру бьют
+     и либо защиты нет, либо бьёт более дешёвая фигура (размен в минус).
+     Возвращает вес жертвы или -1, если висящей её назвать нельзя. */
+  function hangingVal(sq) {
+    const p = board[sq];
+    if (!p) return -1;
+    const white = p > 0, type = white ? p : -p, val = WT[type];
+    if (type === K) return -1;                     // короля «висящим» не зовём
+    if (!isAttacked(sq, !white)) return -1;        // никто не бьёт — обводить нечего
+    if (!isAttacked(sq, white)) return val;        // не прикрыта
+    return cheapestAttackerSq(sq, !white).w < val ? val : -1;
   }
   /* Сводка по позиции — один раз на пересчёт. */
   function snapshot() {
@@ -971,9 +993,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       const attacked = white ? atkB : atkW;
       if (!attacked) continue;
       const defended = white ? atkW : atkB;
-      const cheap = cheapestAttacker(sq, !white);
+      const cap = cheapestAttackerSq(sq, !white);
+      const cheap = cap.w;
       if (!defended || cheap < val) {
-        const entry = { sq, type, white, val, cheap, defended };
+        const entry = { sq, type, white, val, cheap, cheapSq: cap.sq, defended };
         if (white) s.hungW.push(entry); else s.hungB.push(entry);
       }
     }
@@ -1236,12 +1259,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if (!p) continue;
       const white = p > 0;
       if (!isAttacked(sq, !white)) continue;      // соперник не бьёт — обводить нечего
-      const guarded = isAttacked(sq, white);      // свои прикрывают
+      const hanging = hangingVal(sq) >= 0;        // тот же признак, что в списке «Висят под боем»
       const [x, y] = cellXY(b, sq);
       ctx.strokeStyle = white ? RING_COLOR.black : RING_COLOR.white;
-      ctx.lineWidth = Math.max(2, cell * (guarded ? 0.038 : 0.075));
+      ctx.lineWidth = Math.max(2, cell * (hanging ? 0.075 : 0.038));
       ctx.beginPath();
-      ctx.arc(x + cell / 2, y + cell / 2, cell * (guarded ? 0.44 : 0.4), 0, Math.PI * 2);
+      ctx.arc(x + cell / 2, y + cell / 2, cell * (hanging ? 0.4 : 0.44), 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -1279,6 +1302,76 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     };
     for (const from of a.white) line(from, RING_COLOR.white);
     for (const from of a.black) line(from, RING_COLOR.black);
+  }
+
+  /* Стрелки угроз — для пассивного просмотра (трансляция, разбор без мыши):
+     от каждой фигуры, которая бьёт висящую, к самой висящей. «Висит» — тот же
+     признак, что у толстого кольца, поэтому стрелка и толстое кольцо всегда
+     совпадают. Прикрытые фигуры линий не получают: иначе доска тонет в каше,
+     а их размен и так виден по тонкому кольцу. */
+  const THREAT_LIMIT = 8;
+
+  function threatList() {
+    const out = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const val = hangingVal(sq);
+      if (val < 0) continue;
+      const white = board[sq] > 0;
+      const list = attackersOf(sq)[white ? 'black' : 'white'];
+      for (let i = 0; i < list.length; i++) {
+        const from = list[i], p = board[from], t = p > 0 ? p : -p;
+        /* Сначала самое дорогое: жертва важнее, при равной жертве — чей атакующий дороже. */
+        out.push({ from, to: sq, side: white ? 'black' : 'white', val, rank: val * 10 + WT[t] });
+      }
+    }
+    out.sort((a, b) => b.rank - a.rank || a.to - b.to || a.from - b.from);
+    return out.slice(0, THREAT_LIMIT);
+  }
+
+  function drawThreats(b) {
+    const list = threatList();
+    if (!list.length) return;
+    const ctx = b.ctx, cell = b.cell;
+    const lw = Math.max(1.8, cell * 0.045);
+    const head = Math.max(6, cell * 0.19);
+    const dash = [Math.max(3, cell * 0.11), Math.max(3, cell * 0.08)];
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const t of list) {
+      const [fx, fy] = cellXY(b, t.from), [tx, ty] = cellXY(b, t.to);
+      const ax = fx + cell / 2, ay = fy + cell / 2, vx = tx + cell / 2, vy = ty + cell / 2;
+      const dx = vx - ax, dy = vy - ay, len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const sx = ax + ux * cell * 0.34, sy = ay + uy * cell * 0.34;   // от края атакующей фигуры
+      const ex = vx - ux * cell * 0.42, ey = vy - uy * cell * 0.42;   // до кольца жертвы
+      const hx = ex - ux * head, hy = ey - uy * head;
+      const shaft = (style, width) => {
+        ctx.strokeStyle = style;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      const tip = (style, scale) => {
+        const hw = head * 0.55 * scale;
+        ctx.fillStyle = style;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(hx - uy * hw - ux * head * (scale - 1), hy + ux * hw - uy * head * (scale - 1));
+        ctx.lineTo(hx + uy * hw - ux * head * (scale - 1), hy - ux * hw - uy * head * (scale - 1));
+        ctx.closePath();
+        ctx.fill();
+      };
+      /* Тёмная подложка: на насыщенной заливке карты чистый синий и красный теряются. */
+      shaft('rgba(12,16,26,.55)', lw + Math.max(2, cell * 0.05));
+      tip('rgba(12,16,26,.55)', 1.45);
+      shaft(RING_COLOR[t.side], lw);
+      tip(RING_COLOR[t.side], 1);
+    }
+    ctx.restore();
   }
 
   /* Последний ход: янтарный цвет выбран специально — он не спорит с синей и
@@ -1386,6 +1479,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (drag && drag.board === b) drawPiece(ctx, drag.piece, drag.x - cell / 2, drag.y - cell / 2, cell);
 
     if (ui.showLast && ui.lastMove) drawLastArrow(b);
+
+    /* Постоянный слой для пассивного просмотра: кто бьёт висящие фигуры. */
+    if (ui.rings) drawThreats(b);
 
     /* Кто бьёт фигуру под курсором или выбранную кликом. */
     if (ui.focus >= 0) drawAttackers(b, ui.focus);
@@ -1555,7 +1651,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   function fillHung(el, entries) {
     if (!entries.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
     el.innerHTML = entries.slice(0, 12).map((e) =>
-      listItem(e.sq, glyphOf(board[e.sq]), e.defended ? 'бьёт ' + e.cheap : 'не защищена')).join('');
+      listItem(e.sq, glyphOf(board[e.sq]), hungRight(e))).join('');
+  }
+
+  /* Кто бьёт висящую фигуру: не защищена — так и пишем, иначе называем
+     конкретного самого дешёвого атакующего (глиф + клетка + вес). */
+  function hungRight(e) {
+    if (!e.defended) return 'не защищена';
+    const p = e.cheapSq >= 0 ? board[e.cheapSq] : 0;
+    if (!p) return 'бьёт ' + e.cheap;
+    return 'бьёт ' + glyphOf(p) + '&thinsp;' + sqName(e.cheapSq) + '·' + e.cheap;
   }
 
   function fillWeak(el, list, press) {
@@ -2730,6 +2835,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         const a = attackersOf(sq(name));
         return { white: a.white.map(sqName), black: a.black.map(sqName) };
       },
+      /* Висит ли фигура (тот же признак, что у толстого кольца) и стрелки угроз. */
+      hanging: (name) => hangingVal(sq(name)) >= 0,
+      threats: () => threatList().map((t) => ({ from: sqName(t.from), to: sqName(t.to), side: t.side })),
       legacy() {
         const r = analyzeLegacy();
         return { w: Array.from(r.hw), b: Array.from(r.hb), cw: Array.from(r.cw), cb: Array.from(r.cb) };
