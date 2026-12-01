@@ -5,6 +5,10 @@
 за белых и за чёрных, и рисуется тепловой картой на Canvas 2D. Без зависимостей,
 без сети, без сборки — достаточно открыть HTML-файл в браузере.
 
+**Онлайн:** <https://godspace.github.io/chess_analysis/chess_analysis.html> —
+корень <https://godspace.github.io/chess_analysis/> сразу перенаправляет сюда.
+Первая версия: <https://godspace.github.io/chess_analysis/chess_heatmap.html>.
+
 ## Файлы
 
 | Файл | Назначение |
