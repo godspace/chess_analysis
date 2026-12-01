@@ -541,6 +541,207 @@
     check('ссылка: битый адрес отвергнут', A.applyHash('чепуха') === null);
     check('ссылка: позиция при битом адресе цела', A.fen() === START, A.fen());
     A.setFen(START);
+
+    /* ---------- 17. режим «Перевес» (белые − чёрные) ---------- */
+    {
+      const sg = (v) => (v > 0 ? '+' + v : String(v));
+      const netOf = (fen, opts) => {
+        if (opts) A.setOptions(opts);
+        A.setFen(fen);
+        const o = A.options();
+        const R = refModel(parseFen(fen), o.blockMode, !o.skipOrigin);
+        const got = A.net();
+        const bad = [];
+        for (let sq = 0; sq < 64; sq++) {
+          const want = R.w[sq] - R.b[sq];
+          if (got[sq] !== want) bad.push(sqn(sq) + ': ' + got[sq] + ' vs ' + want);
+        }
+        return { R: R, got: got, bad: bad };
+      };
+
+      check('перевес: по умолчанию карта по стороне',
+        A.mode() === 'side' && A.view().view === 'side' && A.geom('A').heat === 'white',
+        A.mode() + ' / ' + A.view().view + ' / ' + A.geom('A').heat);
+
+      A.setMode('net');
+      check('перевес: API включает режим (heat=net)', A.geom('A').heat === 'net' && A.view().view === 'net',
+        A.geom('A').heat + ' / ' + A.view().view);
+
+      let n = netOf(START);
+      check('перевес = давление белых − чёрных (старт)', n.bad.length === 0, n.bad.slice(0, 4).join(' | '));
+      n = netOf(MIDDLE);
+      check('перевес = давление белых − чёрных (миддлгейм)', n.bad.length === 0, n.bad.slice(0, 4).join(' | '));
+      n = netOf(ENDGAME);
+      check('перевес = давление белых − чёрных (эндшпиль)', n.bad.length === 0, n.bad.slice(0, 4).join(' | '));
+      const acc = n.got.reduce((s, v) => s + v, 0);
+      const sN0 = A.summary();
+      check('перевес: сумма по 64 клеткам = sumW − sumB', acc === sN0.sumW - sN0.sumB,
+        acc + ' vs ' + (sN0.sumW - sN0.sumB));
+
+      n = netOf(HANGING, { blockMode: 'own' });
+      check('перевес: правило луча «только свои» учтено', n.bad.length === 0, n.bad.slice(0, 4).join(' | '));
+      A.setOptions({ blockMode: 'all' });
+      n = netOf(START, { skipOrigin: false });
+      check('перевес: клетка под самой фигурой учтена', n.bad.length === 0, n.bad.slice(0, 4).join(' | '));
+      A.setOptions({ skipOrigin: true });
+
+      setSel('metric', 'count');
+      check('перевес: переключение метрики не сбрасывает режим',
+        A.mode() === 'net' && A.geom('A').heat === 'net', A.mode() + ' / ' + A.geom('A').heat);
+      const Rcnt = refModel(parseFen(MIDDLE), 'all', false);
+      A.setFen(MIDDLE);
+      const gotCnt = A.net();
+      const badCnt = [];
+      for (let sq = 0; sq < 64; sq++) {
+        const want = Rcnt.cw[sq] - Rcnt.cb[sq];
+        if (gotCnt[sq] !== want) badCnt.push(sqn(sq) + ': ' + gotCnt[sq] + ' vs ' + want);
+      }
+      check('перевес в метрике «число атакующих»', badCnt.length === 0, badCnt.slice(0, 4).join(' | '));
+      setSel('metric', 'weight');
+      /* максимум шкалы, легенда, панель производительности */
+      A.setFen(MIDDLE);
+      const Rmax = refModel(parseFen(MIDDLE), 'all', false);
+      let maxNet = 0;
+      for (let sq = 0; sq < 64; sq++) maxNet = Math.max(maxNet, Math.abs(Rmax.w[sq] - Rmax.b[sq]));
+      check('перевес: максимум шкалы = max|белые − чёрные|', A.maxes().net === maxNet,
+        A.maxes().net + ' vs ' + maxNet);
+      check('перевес: шкала подписана −max … +max',
+        $('legendMin').textContent === '−' + maxNet && $('legendMax').textContent === '+' + maxNet,
+        $('legendMin').textContent + ' … ' + $('legendMax').textContent);
+      check('перевес: расходящийся градиент в легенде', $('rampBox').className === 'ramp n', $('rampBox').className);
+      check('перевес: «максимум» на панели = шкала', $('perfMax').textContent === String(maxNet), $('perfMax').textContent);
+      setChk('autoMax', false);
+      check('перевес без авто-масштаба: фиксированная шкала 12',
+        A.maxes().scale === 12 && $('legendMax').textContent === '+12',
+        A.maxes().scale + ' / ' + $('legendMax').textContent);
+      setChk('autoMax', true);
+      /* числа в клетках — со знаком */
+      A.setSide(1);
+      const gN = A.geom('A');
+      const drawnNet = [];
+      const protoN = CanvasRenderingContext2D.prototype;
+      const origN = protoN.fillText;
+      protoN.fillText = function (t, x, y) {
+        if (typeof t === 'string' && /^[+-]?\d+$/.test(t)) drawnNet.push({ t: t, x: x, y: y });
+        return origN.apply(this, arguments);
+      };
+      try { A.setFen(MIDDLE); } finally { protoN.fillText = origN; }
+      const mapN = new Map();
+      for (const d of drawnNet) {
+        if (d.x < gN.margin || d.y < gN.margin) continue;
+        const k = cellOfPoint(d.x, d.y, gN);
+        if (k >= 0) mapN.set(k, d.t);
+      }
+      const badSign = [];
+      let plusCnt = 0, minusCnt = 0;
+      for (let sq = 0; sq < 64; sq++) {
+        const v = Rmax.w[sq] - Rmax.b[sq];
+        if (v > 0) plusCnt++;
+        if (v < 0) minusCnt++;
+        const want = v === 0 ? '' : sg(v);
+        const have = mapN.has(sq) ? mapN.get(sq) : '';
+        if (have !== want) badSign.push(sqn(sq) + ' «' + have + '» вместо «' + want + '»');
+      }
+      check('перевес: числа в клетках со знаком (+/−)', badSign.length === 0, badSign.slice(0, 5).join(' | '));
+      check('перевес: в позиции есть и плюсы, и минусы', plusCnt > 0 && minusCnt > 0, plusCnt + '/' + minusCnt);
+      /* заливка: синий — белые, красный — чёрные, нейтраль — без заливки */
+      setChk('numbers', false);
+      A.setFen(EMPTY);
+      const gP = A.geom('A');
+      const baseE5 = pixelAt(SQ('e5'), 0.75, 0.8, gP);
+      const baseA1 = pixelAt(SQ('a1'), 0.75, 0.8, gP);
+      A.setFen('8/8/8/3Q4/8/8/8/8 w - - 0 1');
+      const pPos = pixelAt(SQ('e5'), 0.75, 0.8, gP);
+      check('перевес белых — синяя заливка', pPos.b > pPos.r + 20, JSON.stringify(pPos));
+      const pZero = pixelAt(SQ('a1'), 0.75, 0.8, gP);
+      check('перевес: клетка с нулевой разницей не залита',
+        pZero.r === baseA1.r && pZero.g === baseA1.g && pZero.b === baseA1.b,
+        JSON.stringify(pZero) + ' vs ' + JSON.stringify(baseA1));
+      A.setFen('8/8/8/3q4/8/8/8/8 w - - 0 1');
+      const pNeg = pixelAt(SQ('e5'), 0.75, 0.8, gP);
+      check('перевес чёрных — красная заливка', pNeg.r > pNeg.b + 20, JSON.stringify(pNeg));
+      A.setMode('side');
+      const pQuiet = pixelAt(SQ('e5'), 0.75, 0.8, A.geom('A'));
+      check('возврат в «Сторону»: чужое давление не рисуется',
+        pQuiet.r === baseE5.r && pQuiet.g === baseE5.g && pQuiet.b === baseE5.b,
+        JSON.stringify(pQuiet) + ' vs ' + JSON.stringify(baseE5));
+      A.setMode('net');
+      const pBack = pixelAt(SQ('e5'), 0.75, 0.8, A.geom('A'));
+      check('перевес: повторное включение снова даёт разницу', pBack.r > pBack.b + 20, JSON.stringify(pBack));
+      setChk('numbers', true);
+      /* итоги — знаковая разница; списки остаются по выбранной стороне */
+      A.setMode('net');
+      A.setFen(MIDDLE);
+      const sN = A.summary();
+      const dSum = sN.sumW - sN.sumB, dCtl = sN.ctlW - sN.ctlB, dCtr = sN.ctrW - sN.ctrB;
+      const dKing = sN.kingBlack.press - sN.kingWhite.press;
+      check('перевес: заголовок итогов', /перевес/.test($('sideName').textContent), $('sideName').textContent);
+      check('перевес: карточка давления = разница', $('sumSide').textContent === sg(dSum),
+        $('sumSide').textContent + ' vs ' + sg(dSum));
+      check('перевес: контроль клеток = разница', $('ctlSide').textContent === sg(dCtl),
+        $('ctlSide').textContent + ' vs ' + sg(dCtl));
+      check('перевес: центр = разница', $('ctrSide').textContent === sg(dCtr),
+        $('ctrSide').textContent + ' vs ' + sg(dCtr));
+      check('перевес: давление на короля = разница', $('kingSide').textContent === sg(dKing),
+        $('kingSide').textContent + ' vs ' + sg(dKing));
+      check('перевес: вердикт в терминах разницы',
+        /перевес/.test($('verdict').textContent) && /контроль клеток/.test($('verdict').textContent),
+        $('verdict').textContent.slice(0, 90));
+      check('перевес: подпись «из 64» заменена', $('ctlOutOf').textContent !== 'из 64', $('ctlOutOf').textContent);
+      const sumText = $('sumSide').textContent;
+      A.setSide(-1);
+      check('перевес: разница не зависит от выбранной стороны', $('sumSide').textContent === sumText,
+        sumText + ' → ' + $('sumSide').textContent);
+      check('переворот не сбрасывает режим перевеса',
+        A.mode() === 'net' && A.geom('A').heat === 'net' && A.geom('A').hflip === true,
+        A.mode() + '/' + A.geom('A').heat + '/' + A.geom('A').hflip);
+      A.setSide(1);
+      A.setFen(START);
+      pev(SQ('d2'), 'pointermove');
+      check('перевес: в подсказке клетки есть строка «перевес»', /data-net="/.test($('tipA').innerHTML),
+        $('tipA').innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90));
+      check('перевес: слой «двойное покрытие» заблокирован и не упомянут',
+        $('showXray').disabled === true && $('hintA').textContent.indexOf('+N') < 0,
+        $('showXray').disabled + ' / ' + $('hintA').textContent);
+
+      /* кнопки режима в шапке */
+      const bNet = document.querySelector('#viewSeg button[data-view="net"]');
+      const bSide = document.querySelector('#viewSeg button[data-view="side"]');
+      check('перевес: кнопки «Сторона» и «Перевес» на месте',
+        !!bNet && !!bSide && /Перевес/.test(bNet.textContent), bNet ? bNet.textContent : 'нет кнопки');
+      bSide.click();
+      check('кнопка «Сторона» возвращает карту по стороне',
+        A.mode() === 'side' && A.geom('A').heat === 'white' && $('rampBox').className === 'ramp w',
+        A.mode() + ' / ' + A.geom('A').heat + ' / ' + $('rampBox').className);
+      check('кнопка «Сторона»: слой +N снова доступен', $('showXray').disabled === false,
+        String($('showXray').disabled));
+      check('кнопка «Сторона»: легенда 0 … max',
+        $('legendMin').textContent === '0' && $('legendMax').textContent === String(A.maxes().scale),
+        $('legendMin').textContent + ' … ' + $('legendMax').textContent);
+      bNet.click();
+      check('кнопка «Перевес» включает режим и подсвечивается',
+        A.mode() === 'net' && bNet.classList.contains('on') && !bSide.classList.contains('on'),
+        A.mode() + ' / ' + bNet.className + ' / ' + bSide.className);
+      check('перевес: подпись доски', /Перевес/.test($('whoA').textContent), $('whoA').textContent);
+      check('перевес: подсказка про цвета', /синий — давят белые/.test($('hintA').textContent),
+        $('hintA').textContent);
+
+      /* режим входит в options()/setOptions() */
+      bSide.click();
+      A.setOptions({ view: 'net' });
+      check('перевес: режим сохраняется в options()',
+        A.options().view === 'net' && A.geom('A').heat === 'net', A.options().view + ' / ' + A.geom('A').heat);
+      A.setOptions({ view: 'side' });
+      check('режим возвращается через options()', A.mode() === 'side' && A.geom('A').heat === 'white',
+        A.mode() + ' / ' + A.geom('A').heat);
+
+      A.setOptions({ blockMode: 'all', skipOrigin: true, metric: 'weight' });
+      setChk('numbers', true);
+      A.setMode('side');
+      A.setSide(1);
+      A.setFen(START);
+      cmpAll('после проверок перевеса', START, 'all', false);
+    }
   }
 
   /* ================= 16. LIVE: Lichess (офлайн, сеть подменена) ================= */
@@ -696,6 +897,18 @@
       histBefore + ' → ' + A.historyLen());
     check('Live TV: адрес страницы не менялся', String(location.hash).indexOf('RNBQKB1R') < 0, String(location.hash));
     check('Live TV: события попали в журнал', st.log.length > 0 && st.log[0].indexOf('g1f3') > 0, st.log[0]);
+
+    /* ---------- 16.3b режим «Перевес» во время потока ---------- */
+    A.setMode('net');
+    check('Live TV + перевес: карта переключилась', A.geom('A').heat === 'net', A.geom('A').heat);
+    check('Live TV + перевес: позиция из потока цела', A.fen() === AFTER_NF3, A.fen());
+    const netSum = A.net().reduce((s, v) => s + v, 0);
+    const sumLive = A.summary();
+    check('Live TV + перевес: сумма разниц = sumW − sumB', netSum === sumLive.sumW - sumLive.sumB,
+      netSum + ' vs ' + (sumLive.sumW - sumLive.sumB));
+    A.setMode('side');
+    check('Live TV: возврат в режим «сторона»',
+      A.geom('A').heat === (A.view().side === -1 ? 'black' : 'white'), A.geom('A').heat);
 
     /* ---------- 16.4 пока идёт поток, доска только для чтения ---------- */
     const lockedFen = A.fen();

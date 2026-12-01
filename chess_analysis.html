@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Карта контроля шахматной доски — давление фигур по клеткам</title>
-<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess: TV-канал и партия с компьютером.">
+<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону, режим «Перевес» показывает разницу давления белых и чёрных. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess: TV-канал и партия с компьютером.">
 <meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация, lichess, трансляция шахмат">
 <meta name="author" content="Карта контроля шахматной доски">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -22,7 +22,7 @@
 <meta property="og:site_name" content="Карта контроля шахматной доски">
 <meta property="og:url" content="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
-<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону. Один HTML-файл, без зависимостей; синхронизация с Lichess — по желанию.">
+<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону, режим «Перевес» показывает разницу давления белых и чёрных на одной доске. Один HTML-файл, без зависимостей; синхронизация с Lichess — по желанию.">
 <meta property="og:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:secure_url" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:type" content="image/png">
@@ -33,7 +33,7 @@
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Карта контроля шахматной доски — давление фигур по клеткам">
-<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, висящие фигуры, слабые поля, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess (TV-канал, партия с компьютером).">
+<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, режим «Перевес» (белые − чёрные), висящие фигуры, слабые поля, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess (TV-канал, партия с компьютером).">
 <meta name="twitter:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур">
 
@@ -46,7 +46,7 @@
   "alternateName": "Chess Pressure Heatmap",
   "url": "https://godspace.github.io/chess_analysis/chess_analysis.html",
   "screenshot": "https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png",
-  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону: переворот доски переключает сторону, разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей: работает офлайн, а синхронизация с Lichess включается по желанию и говорит только с lichess.org.",
+  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону (переворот доски переключает сторону) и режим «Перевес» — разница давления белых и чёрных на одной доске. Разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей: работает офлайн, а синхронизация с Lichess включается по желанию и говорит только с lichess.org.",
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Шахматы",
   "operatingSystem": "Windows, macOS, Linux, Android, iOS",
@@ -56,6 +56,7 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
   "featureList": [
     "Тепловая карта давления фигур на 64 клетки за выбранную сторону; переворот доски переключает сторону",
+    "Режим «Перевес»: разница давления белых и чёрных (синий — белые, красный — чёрные) со знаковыми итогами",
     "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
@@ -101,6 +102,7 @@ h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margi
 .bd-head .who{font-weight:600}
 .bd-head .who.w{color:var(--w)}
 .bd-head .who.b{color:var(--b)}
+.bd-head .who.n{color:#c9d6e6}
 .bd-head .hint{color:var(--muted)}
 .board-host{position:relative;width:100%;aspect-ratio:1/1;border-radius:9px;overflow:hidden;background:#0b101a;touch-action:none;user-select:none}
 .board-host canvas{display:block;width:100%;height:100%}
@@ -129,7 +131,7 @@ h2.sec:first-child{margin-top:2px}
 .card .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .card .v{font-size:17px;font-weight:600;margin-top:1px}
 .card .v small{font-size:12px;font-weight:400;color:var(--muted)}
-.v.w{color:#cfe0ff} .v.b{color:#ffc0bb}
+.v.w{color:#cfe0ff} .v.b{color:#ffc0bb} .v.n{color:#c9d6e6}
 .list{margin:6px 0 0;padding:0;list-style:none;max-height:208px;overflow:auto}
 .list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 7px;border-radius:7px;cursor:pointer;font-size:12.5px}
 .list li:hover{background:#202b3f}
@@ -196,7 +198,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   <p style="max-width:900px;margin:16px auto;padding:0 16px;color:#8d9bb1;font-size:13.5px;line-height:1.5">
     Для интерактивной карты контроля нужен JavaScript: при каждом изменении позиции страница заново
     считает давление фигур на все 64 клетки за одну выбранную сторону (переворот доски переключает
-    сторону). Карта показывает сумму весов атакующих фигур (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9),
+    сторону) либо разницу давления «белые − чёрные» в режиме «Перевес». Карта показывает сумму весов
+    атакующих фигур (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9),
     находит висящие фигуры, слабые поля и давление на короля соперника, отдельным слоем считает
     двойное покрытие (прострел на поле, которое прикрывает сам блокер), поддерживает загрузку FEN
     и экспорт матриц в CSV.
@@ -205,11 +208,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 <div class="wrap">
   <header class="top">
     <h1>Карта контроля шахматной доски: давление фигур выбранной стороны
-      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Клик по клетке — разбор, перетаскивание — ход.</small>
+      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Режим «Перевес» показывает разницу давления (белые − чёрные) на одной доске. Клик по клетке — разбор, перетаскивание — ход.</small>
     </h1>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <div class="seg" id="viewSeg">
+        <span class="lab">Что показывать</span>
+        <button data-view="side" class="on">Сторона</button>
+        <button data-view="net" title="Перевес: синий — сильнее белые, красный — сильнее чёрные">Перевес</button>
+      </div>
       <div class="seg" id="sideSeg">
-        <span class="lab">Сторона</span>
+        <span class="lab">Чья сторона</span>
         <button data-side="w" class="on">Белые</button>
         <button data-side="b">Чёрные</button>
       </div>
@@ -244,7 +252,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <div class="card"><div class="k">давление</div>
             <div class="v"><span class="v w" id="sumSide">0</span></div></div>
           <div class="card"><div class="k">контроль клеток</div>
-            <div class="v"><span id="ctlSide">0</span> <small>из 64</small></div></div>
+            <div class="v"><span id="ctlSide">0</span> <small id="ctlOutOf">из 64</small></div></div>
           <div class="card"><div class="k">центр d4·e4·d5·e5</div>
             <div class="v"><span id="ctrSide">0</span></div></div>
           <div class="card"><div class="k">давление на короля</div>
@@ -324,7 +332,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
         <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
         <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
-        <div class="legend"><small>0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
+        <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
         <h2 class="sec">Модель атак</h2>
         <div class="field">
@@ -438,6 +446,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   <footer class="foot">
     <span>Карта контроля v2 — независимая реализация идеи «давление на клетки» на Canvas 2D.</span>
     <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
+    <span>Режим «Перевес» — разница давления белые − чёрные на одной доске.</span>
     <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
     <span>Live — по желанию: TV-канал Lichess и своя партия с компьютером; пока идёт поток, доска только для чтения.</span>
   </footer>
@@ -454,6 +463,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         одновременно меняет сторону анализа, поэтому клетки всегда читаются снизу вверх
         «от своих». Итоги, списки висящих фигур, слабых полей и сильнейших клеток — тоже
         только по активной стороне; цифра «у соперника» остаётся лишь в подсказке клетки.</li>
+      <li><b>Режим «Перевес».</b> Переключатель «Что показывать» в шапке меняет карту на разницу
+        давления «белые − чёрные»: <code>net = давление белых − давление чёрных</code>, знак задаёт
+        цвет по расходящейся шкале (синий — сильнее белые, серый — равенство, красный — сильнее
+        чёрные), в клетках стоят знаковые числа, шкала в «Вид» подписана <code>−max … +max</code>.
+        Итоги в этом режиме тоже становятся разницей (давление, контроль клеток, центр, давление на
+        короля), а списки висящих фигур, слабых полей и сильнейших клеток остаются по выбранной
+        стороне — на них режим не влияет. Слой «двойное покрытие» в перевесе скрыт, чтобы «+N» не
+        путалось с разницей. Данные перевеса всегда пишутся в CSV отдельной колонкой.</li>
       <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
         если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
         блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
@@ -550,7 +567,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   let aWlo = 0, aWhi = 0, aBlo = 0, aBhi = 0;                            // маски атак по сторонам
 
   const ui = {
-    side: 1, metric: 'weight', gamma: 1,
+    side: 1, view: 'side', metric: 'weight', gamma: 1,
     autoMax: true, numbers: true, rings: true, showXray: false,
     blockMode: 'all', skipOrigin: true,
     focus: -1, hover: -1, turn: 'w',
@@ -815,9 +832,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   const CENTER = [27, 28, 35, 36];   // d5 e5 d4 e4
 
+  /* kind: 'white' | 'black' — давление стороны, 'net' — перевес белых над чёрными. */
   function heatOf(sq, kind) {
-    if (kind === 'black') return ui.metric === 'count' ? cntB[sq] : pressB[sq];
-    return ui.metric === 'count' ? cntW[sq] : pressW[sq];
+    const w = ui.metric === 'count' ? cntW[sq] : pressW[sq];
+    if (kind === 'white') return w;
+    const b = ui.metric === 'count' ? cntB[sq] : pressB[sq];
+    if (kind === 'black') return b;
+    return w - b;
   }
 
   /* Анализируемая сторона: +1 белые, −1 чёрные. */
@@ -826,20 +847,27 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const sideName = () => (ui.side > 0 ? 'белые' : 'чёрные');
   const sidePress = () => (ui.side > 0 ? pressW : pressB);
   const sideXray = () => (ui.side > 0 ? xrW : xrB);
+  const signed = (v) => (v > 0 ? '+' + v : String(v));
 
-  const maxCache = { white: 0, black: 0 };
+  const maxCache = { white: 0, black: 0, net: 0 };
   function computeMax() {
-    maxCache.white = 0; maxCache.black = 0;
+    maxCache.white = 0; maxCache.black = 0; maxCache.net = 0;
     for (let sq = 0; sq < 64; sq++) {
       const w = heatOf(sq, 'white'), b = heatOf(sq, 'black');
       if (w > maxCache.white) maxCache.white = w;
       if (b > maxCache.black) maxCache.black = b;
+      const n = Math.abs(w - b);
+      if (n > maxCache.net) maxCache.net = n;
     }
   }
 
+  /* Верх шкалы: для перевеса — модуль разницы, для стороны — давление. */
+  function scaleMax(kind) {
+    return Math.max(1, ui.autoMax ? maxCache[kind] || 0 : kind === 'net' ? 12 : 16);
+  }
+
   function normAbs(v, kind) {
-    const max = ui.autoMax ? Math.max(1, maxCache[kind] || 0) : 16;
-    return Math.pow(Math.min(1, Math.abs(v) / max), ui.gamma);
+    return Math.pow(Math.min(1, Math.abs(v) / scaleMax(kind)), ui.gamma);
   }
 
   function attackersCount(sq, white) {
@@ -1007,6 +1035,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     rows.push('<div class="sep"></div>');
     rows.push('<div class="row"><span class="muted">у соперника</span><span class="muted">' + theirs + '</span></div>');
+    const diff = pressW[sq] - pressB[sq];
+    rows.push('<div class="row"><span class="muted">перевес</span><span class="muted" data-net="' + diff +
+      '">' + signed(diff) + '</span></div>');
     const p = board[sq];
     if (p) {
       const own = p > 0;
@@ -1030,6 +1061,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   const RAMP_W = [[0, [36, 72, 158]], [0.45, [42, 150, 214]], [0.78, [96, 206, 238]], [1, [186, 240, 255]]];
   const RAMP_B = [[0, [130, 32, 48]], [0.45, [196, 58, 58]], [0.78, [240, 110, 72]], [1, [255, 196, 150]]];
+  /* Расходящаяся шкала перевеса: 0 — синий (белые), 0.5 — нейтраль, 1 — красный (чёрные). */
+  const RAMP_NET = [[0, [46, 104, 210]], [0.34, [143, 180, 232]], [0.5, [120, 124, 128]],
+                    [0.66, [240, 160, 160]], [1, [202, 56, 56]]];
 
   /* Стопы — [позиция, [r,g,b]]; возвращаем интерполированный [r,g,b]. */
   function ramp(stops, t) {
@@ -1067,10 +1101,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return [b.margin + f * b.cell, b.margin + r * b.cell];
   }
 
-  /* Одна метрика на всю доску: только анализируемая сторона. */
+  /* Одна метрика на всю доску: выбранная сторона или перевес белых над чёрными. */
   function singleHeat(b, g) {
     const cell = b.cell, kind = b.heat;
-    const stops = kind === 'white' ? RAMP_W : RAMP_B;
+    const net = kind === 'net';
+    const stops = net ? RAMP_NET : kind === 'white' ? RAMP_W : RAMP_B;
     const xr = kind === 'white' ? xrW : xrB;
     for (let sq = 0; sq < 64; sq++) {
       const v = heatOf(sq, kind);
@@ -1079,7 +1114,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if (t <= 0.001) continue;
       const [x, y] = cellXY(b, sq);
       g.globalAlpha = 0.12 + 0.78 * t;
-      g.fillStyle = rgbStr(ramp(stops, t));
+      g.fillStyle = rgbStr(ramp(stops, net ? (v > 0 ? 0.5 - 0.5 * t : 0.5 + 0.5 * t) : t));
       g.fillRect(x, y, cell, cell);
       g.globalAlpha = 1;
     }
@@ -1093,12 +1128,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         g.font = '600 ' + big + 'px "Segoe UI", Roboto, sans-serif';
         g.textAlign = 'left'; g.textBaseline = 'top';
         g.fillStyle = t > 0.55 ? 'rgba(255,255,255,.95)' : 'rgba(26,32,46,.85)';
-        g.fillText(String(v), x + cell * 0.09, y + cell * 0.07);
+        g.fillText(net ? signed(v) : String(v), x + cell * 0.09, y + cell * 0.07);
       }
     }
 
-    /* Слой «двойное покрытие» живёт отдельно от чисел давления. */
-    if (!ui.showXray) return;
+    /* Слой «двойное покрытие» живёт отдельно от чисел давления и только в режиме стороны. */
+    if (!ui.showXray || net) return;
     const small = Math.max(8, Math.round(cell * 0.155));
     g.font = '600 ' + small + 'px "Segoe UI", Roboto, sans-serif';
     g.textAlign = 'right'; g.textBaseline = 'bottom';
@@ -1250,18 +1285,19 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   let snap = null;
   let drag = null;
 
+  /* Режим карты: «сторона» — давление выбранной стороны, «перевес» — белые − чёрные. */
+  function heatKind() {
+    return ui.view === 'net' ? 'net' : sideKind();
+  }
+
   /* Сторона анализа: белые — снизу и синяя карта, чёрные — доска перевёрнута и красная. */
   function applySide() {
     const white = ui.side > 0;
     boardA.hflip = !white;
-    boardA.heat = white ? 'white' : 'black';
-    $('whoA').className = 'who ' + (white ? 'w' : 'b');
-    $('whoA').textContent = (white ? 'Белые' : 'Чёрные') + ' — снизу';
-    $('hintA').textContent = (white ? 'давление белых' : 'давление чёрных') +
-      (ui.showXray ? ' · +N — двойное покрытие' : '');
     document.querySelectorAll('#sideSeg button').forEach((btn) => {
       btn.classList.toggle('on', (btn.dataset.side === 'w') === white);
     });
+    applyView();
     boardA.bgDirty = true;
     renderAll();
     updatePanel();
@@ -1269,18 +1305,43 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     updateLegend();
   }
 
+  /* Тексты шапки доски и активная кнопка режима. Список/итоги остаются по выбранной стороне. */
+  function applyView() {
+    const white = ui.side > 0;
+    const net = ui.view === 'net';
+    boardA.heat = heatKind();
+    $('whoA').className = 'who ' + (net ? 'n' : white ? 'w' : 'b');
+    $('whoA').textContent = net ? 'Перевес: белые − чёрные' : (white ? 'Белые' : 'Чёрные') + ' — снизу';
+    $('hintA').textContent = net
+      ? 'синий — давят белые, красный — чёрные'
+      : (white ? 'давление белых' : 'давление чёрных') + (ui.showXray ? ' · +N — двойное покрытие' : '');
+    document.querySelectorAll('#viewSeg button').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.view === ui.view);
+    });
+    /* В перевесе слой +N скрыт: иначе «+N» путается с разницей давления. */
+    $('showXray').disabled = net;
+    boardA.bgDirty = true;
+  }
+
+  /* Переключение режима карты: «Сторона» или «Перевес». */
+  function setView(v) {
+    ui.view = v === 'net' ? 'net' : 'side';
+    applySide();
+  }
+
   function updateLegend() {
-    const kind = sideKind();
-    $('rampBox').className = 'ramp ' + (kind === 'white' ? 'w' : 'b');
-    const max = ui.autoMax ? maxCache[kind] : 16;
-    $('legendMax').textContent = String(Math.max(1, max));
+    const kind = heatKind();
+    $('rampBox').className = 'ramp ' + (kind === 'white' ? 'w' : kind === 'black' ? 'b' : 'n');
+    const max = scaleMax(kind);
+    $('legendMin').textContent = kind === 'net' ? '−' + max : '0';
+    $('legendMax').textContent = kind === 'net' ? '+' + max : String(max);
   }
 
   function updatePerf() {
     $('perfTime').textContent = perf.us < 1000 ? perf.us.toFixed(1) + ' µs' : (perf.us / 1000).toFixed(2) + ' мс';
     $('perfOps').textContent = String(perf.ops);
     $('perfMops').textContent = perf.us > 0 ? (perf.ops / perf.us).toFixed(2) + ' M/с' : '—';
-    $('perfMax').textContent = String(Math.max(1, maxCache[sideKind()]));
+    $('perfMax').textContent = String(scaleMax(heatKind()));
   }
 
   function renderAll() {
@@ -1368,6 +1429,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const mine = white ? s.sumW : s.sumB, theirs = white ? s.sumB : s.sumW;
     const d = mine - theirs;
     const parts = [];
+    /* Перевес: те же величины, но как разница «белые − чёрные». */
+    if (ui.view === 'net') {
+      const dn = s.sumW - s.sumB;
+      parts.push('перевес ' + signed(dn) + (dn === 0 ? ' (равенство)' : dn > 0 ? ' в пользу белых' : ' в пользу чёрных'));
+      parts.push('контроль клеток ' + signed(s.ctlW - s.ctlB));
+      parts.push('центр ' + s.ctrW + ' : ' + s.ctrB);
+      const dk = s.king.black.press - s.king.white.press;
+      if (dk) parts.push('давление на королей ' + signed(dk));
+      const hungNet = white ? s.hungW : s.hungB;
+      if (hungNet.length) parts.push('под боем у ' + sideName() + ' ' + hungNet.length);
+      return parts.join(' · ') + '.';
+    }
     parts.push('давление ' + sideName() + ' ' + mine + ' против ' + theirs +
       (d === 0 ? ' (равно)' : ' (' + (d > 0 ? '+' : '') + d + ')'));
     parts.push('контроль клеток ' + (white ? s.ctlW : s.ctlB));
@@ -1394,21 +1467,27 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const s = snap;
     if (!s) return;
     const white = isWhite();
+    const net = ui.view === 'net';
     const king = white ? s.king.black : s.king.white;
-    $('sideName').textContent = sideName();
-    $('sideName').className = 'who ' + (white ? 'w' : 'b');
-    $('sumSide').textContent = String(white ? s.sumW : s.sumB);
-    $('sumSide').className = 'v ' + (white ? 'w' : 'b');
-    $('ctlSide').textContent = String(white ? s.ctlW : s.ctlB);
-    $('ctrSide').textContent = String(white ? s.ctrW : s.ctrB);
-    $('kingSide').textContent = String(king.press);
-    $('kingWho').textContent = king.sq >= 0 ? 'на ' + sqName(king.sq) : '';
+    /* Перевес: карточки — разница белые − чёрные; списки ниже остаются по выбранной стороне. */
+    const dSum = s.sumW - s.sumB, dCtl = s.ctlW - s.ctlB, dCtr = s.ctrW - s.ctrB;
+    const dKing = s.king.black.press - s.king.white.press;
+    $('sideName').textContent = net ? 'перевес (белые − чёрные)' : sideName();
+    $('sideName').className = 'who ' + (net ? 'n' : white ? 'w' : 'b');
+    $('sumSide').textContent = net ? signed(dSum) : String(white ? s.sumW : s.sumB);
+    $('sumSide').className = 'v ' + (net ? (dSum > 0 ? 'w' : dSum < 0 ? 'b' : 'n') : white ? 'w' : 'b');
+    $('ctlSide').textContent = net ? signed(dCtl) : String(white ? s.ctlW : s.ctlB);
+    $('ctlOutOf').textContent = net ? 'белые − чёрные' : 'из 64';
+    $('ctrSide').textContent = net ? signed(dCtr) : String(white ? s.ctrW : s.ctrB);
+    $('kingSide').textContent = net ? signed(dKing) : String(king.press);
+    $('kingWho').textContent = net ? 'белые − чёрные' : king.sq >= 0 ? 'на ' + sqName(king.sq) : '';
     const xr = sideXray();
     let xrCells = 0, xrTotal = 0;
     for (let sq = 0; sq < 64; sq++) if (xr[sq]) { xrCells++; xrTotal += xr[sq]; }
     $('xrayNote').textContent = 'двойное покрытие: ' + xrCells + ' ' + cellWord(xrCells) +
       ', +' + xrTotal +
-      (ui.showXray ? ' (слой включён)' : ' (включите слой в «Вид», чтобы увидеть +N на доске)');
+      (net ? ' (в режиме «Перевес» слой скрыт — вернитесь в «Сторона»)'
+        : ui.showXray ? ' (слой включён)' : ' (включите слой в «Вид», чтобы увидеть +N на доске)');
     $('verdict').textContent = verdictText(s);
     $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
     $('selBox').innerHTML = selHtml(ui.focus);
@@ -1614,6 +1693,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if (!btn) return;
       document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t === btn));
       document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + btn.dataset.tab));
+    });
+
+    $('viewSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-view]');
+      if (!btn) return;
+      setView(btn.dataset.view);
     });
 
     $('sideSeg').addEventListener('click', (e) => {
@@ -2265,7 +2350,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         refresh(false);
         return toFen();
       },
-      view() { return { side: ui.side, focus: ui.focus, showXray: ui.showXray, heat: boardA.heat, hflip: boardA.hflip, turn: ui.turn, lastMove: ui.lastMove ? { from: sqName(ui.lastMove.from), to: sqName(ui.lastMove.to) } : null }; },
+      mode: () => ui.view,
+      setMode(v) { setView(v); return ui.view; },
+      /* Перевес по клеткам: белые − чёрные в текущей метрике. */
+      net: () => { const a = new Array(64); for (let sq = 0; sq < 64; sq++) a[sq] = heatOf(sq, 'net'); return a; },
+      maxes: () => ({ white: maxCache.white, black: maxCache.black, net: maxCache.net, scale: scaleMax(heatKind()) }),
+      view() { return { side: ui.side, view: ui.view, focus: ui.focus, showXray: ui.showXray, heat: boardA.heat, hflip: boardA.hflip, turn: ui.turn, lastMove: ui.lastMove ? { from: sqName(ui.lastMove.from), to: sqName(ui.lastMove.to) } : null }; },
       fen: () => toFen(),
       press: () => ({ w: Array.from(pressW), b: Array.from(pressB) }),
       counts: () => ({ w: Array.from(cntW), b: Array.from(cntB) }),
@@ -2283,7 +2373,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         return { w: Array.from(r.hw), b: Array.from(r.hb), cw: Array.from(r.cw), cb: Array.from(r.cb) };
       },
       options: () => ({
-        side: ui.side, metric: ui.metric, gamma: ui.gamma, autoMax: ui.autoMax,
+        side: ui.side, view: ui.view, metric: ui.metric, gamma: ui.gamma, autoMax: ui.autoMax,
         numbers: ui.numbers, rings: ui.rings, showXray: ui.showXray,
         blockMode: ui.blockMode, skipOrigin: ui.skipOrigin, turn: ui.turn,
       }),
