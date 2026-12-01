@@ -543,24 +543,315 @@
     A.setFen(START);
   }
 
-  /* ================= запуск и отчёт ================= */
-  let fatal = null;
-  try {
-    if (!A) throw new Error('window.__ANALYSIS__ не найден — скрипт страницы не выполнился');
-    run();
-  } catch (err) {
-    fatal = err;
-    fails++;
+  /* ================= 16. LIVE: Lichess (офлайн, сеть подменена) ================= */
+  const idx = (n) => ((8 - Number(n[1])) << 3) | 'abcdefgh'.indexOf(n[0]);
+  const enc = (s) => new TextEncoder().encode(s);
+  const tick = (n) => {
+    let p = Promise.resolve();
+    for (let i = 0; i < (n || 1); i++) p = p.then(() => {});
+    return p;
+  };
+
+  /* Заглушка fetch: отдаёт NDJSON кусками. hang=true — поток не закрывается. */
+  function stubFetch(chunks, opts) {
+    const cfg = opts || {};
+    const orig = window.fetch;
+    window.fetch = function () {
+      if (cfg.status && cfg.status !== 200) {
+        return Promise.resolve({
+          ok: false, status: cfg.status, body: null,
+          text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+        });
+      }
+      let i = 0;
+      return Promise.resolve({
+        ok: true, status: 200,
+        body: {
+          getReader() {
+            return {
+              read() {
+                if (i < chunks.length) return Promise.resolve({ value: enc(chunks[i++]), done: false });
+                if (cfg.hang) return new Promise(() => {});
+                if (i === chunks.length) { i++; return Promise.resolve({ done: true, value: undefined }); }
+                return new Promise(() => {});
+              },
+            };
+          },
+        },
+        text: () => Promise.resolve(chunks.join('')),
+        json: () => Promise.resolve({}),
+      });
+    };
+    return { restore() { window.fetch = orig; } };
   }
 
-  const pre = document.createElement('pre');
-  pre.id = 'TESTLOG';
-  pre.style.cssText = 'white-space:pre-wrap;font:12px monospace;color:#dfe7f3;background:#000;padding:8px';
-  pre.textContent = 'TESTS total=' + log.length + ' fails=' + fails +
-    (fatal ? '\nEXCEPTION: ' + ((fatal && fatal.stack) || fatal) : '') +
-    '\n' + log.join('\n');
-  document.body.appendChild(pre);
-  document.title = fails === 0 ? 'ALL-PASS' : 'FAIL-' + fails;
-  console.log(pre.textContent);
+  /* Заглушка по маршрутам: JSON для REST и «вечный» поток для стрима. */
+  function stubRoutes(map, opts) {
+    const cfg = opts || {};
+    const orig = window.fetch;
+    const calls = [];
+    window.fetch = function (url, init) {
+      const u = String(url);
+      calls.push({
+        method: (init && init.method) || 'GET',
+        url: u,
+        auth: init && init.headers ? init.headers.Authorization || '' : '',
+      });
+      for (const key in map) {
+        if (u.indexOf(key) < 0) continue;
+        if (map[key] === 'stream') {
+          const chunks = cfg.chunks || [];
+          let i = 0;
+          return Promise.resolve({
+            ok: true, status: 200,
+            body: { getReader() { return { read() {
+              if (i < chunks.length) return Promise.resolve({ value: enc(chunks[i++]), done: false });
+              return new Promise(() => {});
+            } }; } },
+            text: () => Promise.resolve(chunks.join('')), json: () => Promise.resolve({}),
+          });
+        }
+        return Promise.resolve({
+          ok: true, status: 200, body: null,
+          text: () => Promise.resolve(JSON.stringify(map[key])),
+          json: () => Promise.resolve(map[key]),
+        });
+      }
+      return Promise.resolve({
+        ok: false, status: 404, body: null,
+        text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+      });
+    };
+    return { calls, restore() { window.fetch = orig; } };
+  }
+
+  const TV_FEED = [
+    { type: 'featured', d: {
+      id: 'AbCdEfGh', orientation: 'white', variant: { key: 'standard' }, speed: 'blitz', perf: 'blitz',
+      players: [{ user: { name: 'AlphaHeads' }, rating: 2150, color: 'white' },
+        { user: { name: 'BetaTester' }, rating: 2100, color: 'black' }],
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    } },
+    { type: 'fen', d: { fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', lm: 'e2e4', wc: 180, bc: 180 } },
+    { type: 'fen', d: { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1', lm: 'e7e5', wc: 175, bc: 177 } },
+    { type: 'fen', d: { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', lm: 'g1f3', wc: 172, bc: 175 } },
+  ].map((e) => JSON.stringify(e)).join('\n') + '\n';
+
+  const AFTER_NF3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b - - 0 1';
+
+  async function runLive() {
+    /* ---------- 16.1 вкладка Live ---------- */
+    const liveTab = document.querySelector('.tab[data-tab="live"]');
+    check('Live: вкладка и панель на месте', !!liveTab && !!$('pane-live') && !!$('liveStatus'));
+    if (liveTab) {
+      liveTab.click();
+      check('Live: вкладка открывает панель', $('pane-live').classList.contains('on'));
+      document.querySelector('.tab[data-tab="analysis"]').click();
+      check('Live: возврат на «Анализ»', $('pane-analysis').classList.contains('on'));
+    }
+
+    /* ---------- 16.2 ходы UCI ---------- */
+    let r = A.applyUci(START, 'e2e4');
+    check('UCI: e2e4 → позиция', r && r.fen === 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', r && r.fen);
+    check('UCI: последний ход e2e4', r && r.last && r.last.from === idx('e2') && r.last.to === idx('e4'),
+      r && JSON.stringify(r.last));
+    r = A.applyUci('r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1', 'e1g1');
+    check('UCI: рокировка e1g1', r && r.fen === 'r3k2r/8/8/8/8/8/8/R4RK1 b - - 0 1', r && r.fen);
+    r = A.applyUci('r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1', 'e1c1');
+    check('UCI: рокировка e1c1', r && r.fen === 'r3k2r/8/8/8/8/8/8/2KR3R b - - 0 1', r && r.fen);
+    r = A.applyUci('r3k2r/8/8/8/8/8/8/R3K2R b - - 0 1', 'e8h8');
+    check('UCI: Chess960-запись e8h8 у чёрных', r && r.fen === 'r4rk1/8/8/8/8/8/8/R3K2R w - - 0 1', r && r.fen);
+    r = A.applyUci('4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1', 'e5d6');
+    check('UCI: взятие на проходе e5d6', r && r.fen === '4k3/8/3P4/8/8/8/8/4K3 b - - 0 1', r && r.fen);
+    r = A.applyUci('4k3/2P5/8/8/8/8/8/4K3 w - - 0 1', 'c7c8q');
+    check('UCI: превращение c7c8q', r && r.fen === '2Q1k3/8/8/8/8/8/8/4K3 b - - 0 1', r && r.fen);
+    check('UCI: ход с пустой клетки отвергнут', A.applyUci(START, 'e4e5') === null);
+    check('UCI: мусор отвергнут', A.applyUci(START, 'zz9') === null);
+    check('UCI: разбор не трогает доску страницы', A.fen() === START, A.fen());
+
+    /* ---------- 16.3 поток TV: куски режутся посреди строки ---------- */
+    A.live.resetBuf();
+    A.live.setRetryBase(1000000);
+    const histBefore = A.historyLen();
+    let stub = stubFetch([TV_FEED.slice(0, 47), TV_FEED.slice(47, 213), TV_FEED.slice(213)], { hang: true });
+    try {
+      setSel('liveMode', 'tv');
+      setSel('liveChannel', 'blitz');
+      A.live.start('tv');
+      await tick(60);
+    } finally { stub.restore(); }
+
+    let st = A.live.state();
+    check('Live TV: соединение активно', st.active === true && st.status === 'open',
+      JSON.stringify({ active: st.active, status: st.status, note: st.note }));
+    check('Live TV: URL — TV-канал blitz', st.url === 'https://lichess.org/api/tv/blitz/feed', st.url);
+    check('Live TV: последний fen применён', A.fen() === AFTER_NF3, A.fen());
+    check('Live TV: последний ход g1f3',
+      !!A.view().lastMove && A.view().lastMove.from === 'g1' && A.view().lastMove.to === 'f3',
+      JSON.stringify(A.view().lastMove));
+    check('Live TV: доска повернулась за стороной', A.view().side === -1 && A.geom('A').hflip === true,
+      A.view().side + '/' + A.geom('A').hflip);
+    check('Live TV: в статусе имена игроков', /TV · blitz · AlphaHeads/.test(st.note) && /BetaTester/.test(st.note), st.note);
+    check('Live TV: позиция не пишется в историю', A.historyLen() === histBefore,
+      histBefore + ' → ' + A.historyLen());
+    check('Live TV: адрес страницы не менялся', String(location.hash).indexOf('RNBQKB1R') < 0, String(location.hash));
+    check('Live TV: события попали в журнал', st.log.length > 0 && st.log[0].indexOf('g1f3') > 0, st.log[0]);
+
+    /* ---------- 16.4 пока идёт поток, доска только для чтения ---------- */
+    const lockedFen = A.fen();
+    pev(idx('d2'), 'pointerdown');
+    pev(idx('d4'), 'pointermove');
+    pev(idx('d4'), 'pointerup');
+    check('Live: перетаскивание не меняет позицию', A.fen() === lockedFen, A.fen());
+    check('Live: перетаскивание не выключает синхронизацию', A.live.state().active === true);
+    $('cvA').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }));
+    check('Live: правый клик не убирает фигуру', A.fen() === lockedFen, A.fen());
+
+    A.live.stop('тест');
+    st = A.live.state();
+    check('Live: «Отключиться» гасит поток', st.active === false && st.status === 'idle', st.status + ' / ' + st.note);
+    check('Live: кнопки вернулись в исходное состояние',
+      $('liveConnect').disabled === false && $('liveStop').disabled === true &&
+      $('liveConnect').textContent === 'Подключиться',
+      $('liveConnect').disabled + '/' + $('liveStop').disabled + '/' + $('liveConnect').textContent);
+    const beforeMove = A.fen();
+    A.move('b1', 'c3');
+    check('Live: после остановки доска снова редактируется',
+      A.fen() !== beforeMove && /2N2N2/.test(A.fen()), A.fen());
+    A.setFen(START);
+
+    /* ---------- 16.5 поток закрылся / 429 / 401 ---------- */
+    A.live.resetBuf();
+    stub = stubFetch([TV_FEED], {});
+    try { await A.live.start('tv'); } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live: закрытый поток уходит в переподключение',
+      st.active === true && st.status === 'wait' && /переподключение/.test(st.note) && st.retries === 1,
+      st.status + ' / ' + st.note + ' / ' + st.retries);
+    A.live.stop('тест');
+
+    stub = stubFetch([], { status: 429 });
+    A.live.setRetryBase(1000000);
+    try { await A.live.start('tv'); } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live: 429 → пауза 60 с и понятное сообщение',
+      st.status === 'wait' && /429/.test(st.note) && /60 с/.test(st.note), st.status + ' / ' + st.note);
+    A.live.stop('тест');
+
+    A.live.setToken('badtoken123');
+    stub = stubFetch([], { status: 401 });
+    try { await A.live.start('game'); } finally { stub.restore(); }
+    st = A.live.state();
+    check('Live: 401 → сообщение о токене, поток не открыт',
+      st.active === false && st.status === 'error' && /401/.test(st.note), st.status + ' / ' + st.note);
+    check('Live: токен не попадает в адрес страницы', String(location.hash).indexOf('badtoken') < 0, String(location.hash));
+    A.live.setToken('');
+
+    /* ---------- 16.6 Board API: gameFull и gameState ---------- */
+    A.live.resetBuf();
+    A.live.feed(JSON.stringify({
+      type: 'gameFull', initialFen: 'startpos', variant: { key: 'standard' },
+      white: { id: 'AlphaHeads', name: 'AlphaHeads' }, black: { id: 'BetaTester', aiLevel: 2 },
+      state: { moves: 'e2e4 e7e5 g1f3 b8c6', status: 'started', wtime: 600000, btime: 595000 },
+    }) + '\n');
+    check('Live: gameFull разыгран по ходам',
+      A.fen() === 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w - - 0 1', A.fen());
+    check('Live: часы попали в статус', /10:00 \/ 9:55/.test(A.live.state().note), A.live.state().note);
+    A.live.feed(JSON.stringify({
+      type: 'gameState', moves: 'e2e4 e7e5 g1f3 b8c6 f1b5', status: 'started',
+      wtime: 590000, btime: 580000, turn: 'black',
+    }) + '\n');
+    check('Live: gameState без fen доигран по ходам',
+      A.fen() === 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b - - 0 1', A.fen());
+    check('Live: в статусе ход чёрных', /ход чёрных/.test(A.live.state().note), A.live.state().note);
+
+    /* ---------- 16.7 вариант не из стандартных шахмат ---------- */
+    A.live.feed(JSON.stringify({
+      type: 'gameFull', initialFen: 'startpos', variant: { key: 'crazyhouse' },
+      state: { moves: '', status: 'started' },
+    }) + '\n');
+    st = A.live.state();
+    check('Live: вариант crazyhouse отвергнут',
+      st.active === false && st.status === 'error' && /crazyhouse/.test(st.note), st.status + ' / ' + st.note);
+
+    /* ---------- 16.8 ручной ввод выключает синхронизацию ---------- */
+    A.live.resetBuf();
+    stub = stubFetch([TV_FEED], { hang: true });
+    try { A.live.start('tv'); await tick(60); } finally { stub.restore(); }
+    check('Live: поток снова активен', A.live.state().active === true);
+    $('fenLoad').click();
+    st = A.live.state();
+    check('Live: загрузка FEN руками выключает синхронизацию',
+      st.active === false && /ручной ввод/.test(st.note), st.status + ' / ' + st.note);
+
+    /* ---------- 16.9 своя партия с компьютером: создание и поток ---------- */
+    A.live.resetBuf();
+    A.live.setToken('tok123');
+    const routes = stubRoutes({
+      '/api/account/playing': { nowPlaying: [] },
+      '/api/account': { username: 'AlphaHeads', id: 'alphaheads' },
+      '/api/challenge/ai': { id: 'AiGaMe12', player: 'white', fen: 'startpos' },
+      '/api/board/game/stream/': 'stream',
+    }, { chunks: [JSON.stringify({
+      type: 'gameFull', initialFen: 'startpos', variant: { key: 'standard' },
+      white: { id: 'alphaheads', name: 'AlphaHeads' }, black: { id: 'stockfish', name: 'Stockfish level 3', aiLevel: 3 },
+      state: { moves: 'e2e4 e7e5', status: 'started', wtime: 600000, btime: 600000 },
+    }) + '\n'] });
+    try {
+      setSel('liveMode', 'ai');
+      setSel('liveAiLevel', '3');
+      setSel('liveColor', 'white');
+      A.live.start('ai');
+      await tick(90);
+    } finally { routes.restore(); }
+    st = A.live.state();
+    check('Live AI: партия создана через challenge/ai', st.gameId === 'AiGaMe12', st.gameId);
+    check('Live AI: цвет из ответа Lichess', st.color === 'white', String(st.color));
+    check('Live AI: аккаунт подтверждён токеном', st.me === 'AlphaHeads', st.me);
+    check('Live AI: поток партии открыт по Board API',
+      st.active === true && st.url === 'https://lichess.org/api/board/game/stream/AiGaMe12' && st.kind === 'board',
+      st.active + ' / ' + st.url + ' / ' + st.kind);
+    check('Live AI: позиция из gameFull', A.fen() === 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w - - 0 1', A.fen());
+    check('Live AI: POST на challenge/ai', routes.calls.some((c) => c.method === 'POST' && c.url.indexOf('/api/challenge/ai') > 0),
+      JSON.stringify(routes.calls.map((c) => c.method + ' ' + c.url)));
+    check('Live AI: токен уходит в Authorization',
+      routes.calls.some((c) => c.auth === 'Bearer tok123'), JSON.stringify(routes.calls.map((c) => c.auth)));
+    A.live.stop('тест');
+    A.live.setToken('');
+    setSel('liveMode', 'tv');
+
+    /* ---------- вернуть страницу в исходное состояние ---------- */
+    A.live.stop('конец теста');
+    A.live.resetBuf();
+    A.setFen(START);
+  }
+
+  /* ================= запуск и отчёт ================= */
+  let fatal = null;
+
+  function report() {
+    const pre = document.createElement('pre');
+    pre.id = 'TESTLOG';
+    pre.style.cssText = 'white-space:pre-wrap;font:12px monospace;color:#dfe7f3;background:#000;padding:8px';
+    pre.textContent = 'TESTS total=' + log.length + ' fails=' + fails +
+      (fatal ? '\nEXCEPTION: ' + ((fatal && fatal.stack) || fatal) : '') +
+      '\n' + log.join('\n');
+    document.body.appendChild(pre);
+    document.title = fails === 0 ? 'ALL-PASS' : 'FAIL-' + fails;
+    console.log(pre.textContent);
+  }
+
+  /* Часть проверок асинхронная (поток fetch), поэтому отчёт строится в .then. */
+  Promise.resolve()
+    .then(() => {
+      if (!A) throw new Error('window.__ANALYSIS__ не найден — скрипт страницы не выполнился');
+      run();
+      return runLive();
+    })
+    .catch((err) => {
+      fatal = err;
+      fails++;
+    })
+    .then(report);
 })();
 

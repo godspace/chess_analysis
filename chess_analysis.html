@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Карта контроля шахматной доски — давление фигур по клеткам</title>
-<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV.">
-<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация">
+<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess: TV-канал и партия с компьютером.">
+<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация, lichess, трансляция шахмат">
 <meta name="author" content="Карта контроля шахматной доски">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="color-scheme" content="dark">
@@ -22,7 +22,7 @@
 <meta property="og:site_name" content="Карта контроля шахматной доски">
 <meta property="og:url" content="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
-<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону. Один HTML-файл, без зависимостей.">
+<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону. Один HTML-файл, без зависимостей; синхронизация с Lichess — по желанию.">
 <meta property="og:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:secure_url" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta property="og:image:type" content="image/png">
@@ -33,7 +33,7 @@
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Карта контроля шахматной доски — давление фигур по клеткам">
-<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, висящие фигуры, слабые поля, двойное покрытие, FEN, CSV.">
+<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, висящие фигуры, слабые поля, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess (TV-канал, партия с компьютером).">
 <meta name="twitter:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
 <meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур">
 
@@ -46,7 +46,7 @@
   "alternateName": "Chess Pressure Heatmap",
   "url": "https://godspace.github.io/chess_analysis/chess_analysis.html",
   "screenshot": "https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png",
-  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону: переворот доски переключает сторону, разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей и сети.",
+  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону: переворот доски переключает сторону, разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей: работает офлайн, а синхронизация с Lichess включается по желанию и говорит только с lichess.org.",
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Шахматы",
   "operatingSystem": "Windows, macOS, Linux, Android, iOS",
@@ -59,6 +59,7 @@
     "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
     "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
+    "Синхронизация с Lichess по желанию: TV-канал и своя партия с компьютером (Board API, токен)",
     "Три модели луча, метрика «вес фигур» или «число атакующих»",
     "Независимая реализация весов K 1 · P 1 · N 3 · B 3 · R 5 · Q 9"
   ],
@@ -139,7 +140,7 @@ h2.sec:first-child{margin-top:2px}
 .empty{color:var(--muted);font-size:12.5px;padding:3px 7px}
 .field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
 .field label{color:#c8d4e6}
-select,input[type=text],textarea{
+select,input[type=text],input[type=password],textarea{
   background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;
   padding:5px 8px;font:inherit;font-size:12.5px;
 }
@@ -165,6 +166,17 @@ input[type=range]{width:130px;accent-color:var(--accent)}
 .perf{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
 .perf .card .v{font-size:15px}
 .note{color:var(--muted);font-size:12px;margin:6px 0 0}
+.note a{color:#9fc0ee}
+/* ---- Live (Lichess) ---- */
+.live-status{margin:10px 0 0;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px;line-height:1.35}
+.live-status.idle{color:var(--muted)}
+.live-status.connecting,.live-status.wait{color:#ffd479;border-color:#5a4a22;background:#2a2418}
+.live-status.open{color:#bfe7c0;border-color:#2f5540;background:#182a20}
+.live-status.error{color:#ffb4b4;border-color:#5a2a2c;background:#2a1a1c}
+#liveLog li{display:block;padding:3px 7px;color:#c8d4e6;font-size:12px;font-variant-numeric:tabular-nums;cursor:default}
+#liveLog li:hover{background:transparent}
+.field.wide{flex-wrap:wrap}
+.field.wide input{flex:1;min-width:120px}
 .foot{margin-top:18px;color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;gap:14px}
 .foot a{color:#9fc0ee}
 details.more{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
@@ -224,6 +236,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <button class="tab on" data-tab="analysis">Анализ</button>
         <button class="tab" data-tab="position">Позиция</button>
         <button class="tab" data-tab="view">Вид</button>
+        <button class="tab" data-tab="live">Live</button>
       </div>
       <div class="pane on" id="pane-analysis">
         <h2 class="sec">Итоги — <span class="who w" id="sideName">белые</span></h2>
@@ -342,6 +355,83 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         <p class="note" id="benchOut">&nbsp;</p>
       </div>
 
+      <div class="pane" id="pane-live">
+        <h2 class="sec">Источник</h2>
+        <div class="field">
+          <label for="liveMode">Откуда брать позицию</label>
+          <select id="liveMode">
+            <option value="tv">TV-канал Lichess</option>
+            <option value="ai">Партия с компьютером</option>
+            <option value="game">Партия по id</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="liveChannel">TV-канал</label>
+          <select id="liveChannel">
+            <option value="bullet">bullet</option>
+            <option value="blitz" selected>blitz</option>
+            <option value="rapid">rapid</option>
+            <option value="classical">classical</option>
+            <option value="ultraBullet">ultraBullet</option>
+            <option value="computer">computer</option>
+            <option value="bot">bot</option>
+            <option value="chess960">chess960</option>
+            <option value="topRated">topRated</option>
+            <option value="best">best</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="liveAiLevel">Уровень ИИ</label>
+          <select id="liveAiLevel">
+            <option value="1">1 — новичок</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8 — максимум</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="liveColor">Мой цвет в новой партии</label>
+          <select id="liveColor">
+            <option value="white" selected>белые</option>
+            <option value="black">чёрные</option>
+            <option value="random">случайно</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="liveGameId">id партии</label>
+          <input type="text" id="liveGameId" spellcheck="false" placeholder="например AbCdEfGh">
+        </div>
+        <div class="field wide">
+          <label for="liveToken">Токен Lichess</label>
+          <input type="password" id="liveToken" spellcheck="false" autocomplete="off"
+                 placeholder="board:play challenge:write">
+        </div>
+        <label class="chk"><input type="checkbox" id="liveRemember" checked> Помнить токен до закрытия вкладки</label>
+        <div class="row">
+          <button class="btn primary" id="liveConnect">Подключиться</button>
+          <button class="btn" id="liveStop" disabled>Отключиться</button>
+          <button class="btn" id="liveForget">Забыть токен</button>
+        </div>
+        <p class="live-status idle" id="liveStatus">нет подключения</p>
+        <p class="note" id="liveWho">&nbsp;</p>
+        <label class="chk"><input type="checkbox" id="liveFollow" checked> Поворачивать доску за своей стороной</label>
+        <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
+
+        <h2 class="sec">События</h2>
+        <ul class="list" id="liveLog"></ul>
+        <p class="note">TV-канал читается без токена. Для партии с компьютером нужен личный токен
+          (<a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">создать</a>)
+          со скоупами <code>board:play</code> и <code>challenge:write</code>: токен живёт в
+          <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. Пока идёт
+          синхронизация, доска работает только на чтение — чтобы править позицию руками, нажмите
+          «Отключиться». Партия с живым соперником не подключается: автоматика включается лишь для
+          TV, партий с компьютером и разбора.</p>
+      </div>
+
     </aside>
   </main>
 
@@ -349,6 +439,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <span>Карта контроля v2 — независимая реализация идеи «давление на клетки» на Canvas 2D.</span>
     <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
     <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
+    <span>Live — по желанию: TV-канал Lichess и своя партия с компьютером; пока идёт поток, доска только для чтения.</span>
   </footer>
 
   <details class="more">
@@ -380,6 +471,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       <li><b>Что даёт анализ.</b> Висящие фигуры (бьют и не защищены либо бьёт более дешёвая),
         слабые поля каждой стороны, давление на короля, контроль центра, рейтинг клеток,
         экспорт матриц в CSV и ссылка с позицией.</li>
+      <li><b>Синхронизация с Lichess — по желанию.</b> Вкладка «Live» умеет читать TV-канал
+        (<code>/api/tv/{channel}/feed</code>) без токена и вести вашу партию с компьютером через
+        Board API: партия создаётся из приложения (<code>/api/challenge/ai</code>), поток
+        <code>/api/board/game/stream/{id}</code> приходит строками NDJSON, каждая позиция
+        пересобирается из списка ходов UCI. Токен лежит только в <code>sessionStorage</code> этой
+        вкладки, в адрес и CSV он не попадает. Пока поток идёт, доска работает только на чтение:
+        ручная правка, отмена и пресеты сначала выключают синхронизацию. Живые партии с людьми
+        не подключаются — автоматика только для TV, партий с компьютером и разбора архива.</li>
     </ul>
   </details>
 </div>
@@ -455,6 +554,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     autoMax: true, numbers: true, rings: true, showXray: false,
     blockMode: 'all', skipOrigin: true,
     focus: -1, hover: -1, turn: 'w',
+    lastMove: null, showLast: true, followTurn: true,
   };
   const perf = { us: 0, ops: 0 };
 
@@ -621,6 +721,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     board.set(tmp);
     ui.turn = parts[1] === 'b' ? 'b' : 'w';
+    ui.lastMove = null;
     return true;
   }
 
@@ -639,6 +740,72 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       rows.push(s);
     }
     return rows.join('/') + ' ' + ui.turn + ' - - 0 1';
+  }
+
+  /* ---------------- ходы UCI: разбор потока Lichess ---------------- */
+  /* Один ход «e2e4» / «e7e8q» / «e1g1» (и Chess960-запись «e1h1») на текущей доске. */
+  function applyUciMove(mv) {
+    const s = String(mv || '');
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(s)) return false;
+    const from = sqIndex(s.slice(0, 2)), to = sqIndex(s.slice(2, 4));
+    const promo = s.length > 4 ? s[4] : '';
+    const p = board[from];
+    if (!p) return false;
+    const white = p > 0, type = white ? p : -p;
+    if (type === K) {
+      const dr = (to >> 3) - (from >> 3), df = (to & 7) - (from & 7);
+      if (dr === 0 && Math.abs(df) > 2) {
+        /* Chess960: ход записан «король берёт свою ладью», король встаёт на g/c. */
+        const rank = from >> 3, kingSide = df > 0;
+        const kTo = (rank << 3) | (kingSide ? 6 : 2), rTo = (rank << 3) | (kingSide ? 5 : 3);
+        if (!board[to]) return false;
+        board[rTo] = board[to]; board[to] = 0;
+        board[kTo] = p; board[from] = 0;
+        ui.turn = white ? 'b' : 'w';
+        return true;
+      }
+      if (dr === 0 && Math.abs(df) === 2) {
+        const rank = from >> 3, kingSide = df > 0;
+        const rookFrom = (rank << 3) | (kingSide ? 7 : 0);
+        const rookTo = (rank << 3) | (kingSide ? 5 : 3);
+        if (!board[rookFrom]) return false;
+        board[rookTo] = board[rookFrom]; board[rookFrom] = 0;
+      }
+    }
+    if (type === P && (to & 7) !== (from & 7) && !board[to]) {
+      board[((from >> 3) << 3) | (to & 7)] = 0;      // взятие на проходе
+    }
+    board[from] = 0;
+    board[to] = promo ? (white ? CHAR_TYPE[promo] : -CHAR_TYPE[promo]) : p;
+    ui.turn = white ? 'b' : 'w';
+    return true;
+  }
+
+  /* Проиграть строку ходов от начальной позиции. Состояние страницы возвращается
+     назад: функция только отвечает «какая позиция получится». */
+  function replayMoves(initialFen, movesText) {
+    const startFen = String(initialFen || PRESETS.start).trim();
+    const saveBoard = Int8Array.from(board), saveTurn = ui.turn, saveLast = ui.lastMove;
+    const out = { fen: null, last: null, turn: null, moves: 0 };
+    try {
+      if (!loadFen(startFen)) return null;
+      const list = String(movesText || '').split(/\s+/).filter(Boolean);
+      for (let i = 0; i < list.length; i++) {
+        if (!applyUciMove(list[i])) return null;
+        out.moves++;
+      }
+      out.fen = toFen();
+      out.turn = ui.turn;
+      if (list.length) {
+        const lm = list[list.length - 1];
+        out.last = { from: sqIndex(lm.slice(0, 2)), to: sqIndex(lm.slice(2, 4)) };
+      }
+      return out;
+    } finally {
+      board.set(saveBoard);
+      ui.turn = saveTurn;
+      ui.lastMove = saveLast;
+    }
   }
   /* ============================================================
      2. АНАЛИТИКА
@@ -998,6 +1165,20 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     ctx.drawImage(b.bg, 0, 0);
     ctx.setTransform(b.dpr, 0, 0, b.dpr, 0, 0);
 
+    /* Последний ход из потока Lichess: две клетки мягкой рамкой под фигурами. */
+    if (ui.showLast && ui.lastMove) {
+      const w = Math.max(2, cell * 0.055);
+      ctx.fillStyle = 'rgba(110,168,254,.2)';
+      ctx.strokeStyle = 'rgba(110,168,254,.85)';
+      ctx.lineWidth = w;
+      [ui.lastMove.from, ui.lastMove.to].forEach((sq) => {
+        if (!(sq >= 0 && sq < 64)) return;
+        const [x, y] = cellXY(b, sq);
+        ctx.fillRect(x, y, cell, cell);
+        ctx.strokeRect(x + w / 2, y + w / 2, cell - w, cell - w);
+      });
+    }
+
     if (ui.rings) {
       for (let sq = 0; sq < 64; sq++) {
         const p = board[sq];
@@ -1265,8 +1446,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     writeHash();
     refresh(false);
   }
-  function undo() { if (histIdx > 0) { histIdx--; applyHist(); } }
-  function redo() { if (histIdx < histStack.length - 1) { histIdx++; applyHist(); } }
+  function undo() { liveGuard(); if (histIdx > 0) { histIdx--; applyHist(); } }
+  function redo() { liveGuard(); if (histIdx < histStack.length - 1) { histIdx++; applyHist(); } }
   function commit() { pushHistory(); writeHash(); refresh(true); }
 
   /* ---------------- ссылка на позицию ---------------- */
@@ -1291,6 +1472,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     cv.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      if (live.active) {                 // идёт поток Lichess: доска только на чтение
+        const s = sqFromPoint(b, e.clientX, e.clientY);
+        if (s >= 0) { ui.focus = s; updatePanel(); renderAll(); }
+        return;
+      }
       const sq = sqFromPoint(b, e.clientX, e.clientY);
       if (sq < 0) return;
       ui.focus = sq;
@@ -1344,6 +1530,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     cv.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (live.active) return;
       const sq = sqFromPoint(b, e.clientX, e.clientY);
       if (sq < 0 || !board[sq]) return;
       board[sq] = 0;
@@ -1364,12 +1551,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   /* Переворот доски = смена анализируемой стороны. */
   function toggleSide() {
     ui.side = -ui.side;
+    liveManualSide();
     applySide();
     resizeAll();
     writeHash();
   }
 
   function loadFromTextarea() {
+    liveGuard();
     if (loadFen($('fen').value)) {
       ui.focus = -1;
       commit();
@@ -1431,6 +1620,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       const btn = e.target.closest('button[data-side]');
       if (!btn) return;
       ui.side = btn.dataset.side === 'b' ? -1 : 1;
+      liveManualSide();
       applySide(); resizeAll(); writeHash();
     });
 
@@ -1463,7 +1653,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('flip2').addEventListener('click', toggleSide);
     $('undo').addEventListener('click', undo);
     $('redo').addEventListener('click', redo);
-    $('turnBtn').addEventListener('click', () => { ui.turn = ui.turn === 'w' ? 'b' : 'w'; commit(); });
+    $('turnBtn').addEventListener('click', () => { liveGuard(); ui.turn = ui.turn === 'w' ? 'b' : 'w'; commit(); });
 
     $('fenLoad').addEventListener('click', loadFromTextarea);
     $('fen').addEventListener('keydown', (e) => {
@@ -1475,6 +1665,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     document.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        liveGuard();
         loadFen(PRESETS[btn.dataset.preset] || PRESETS.start);
         ui.focus = -1;
         commit();
@@ -1483,6 +1674,25 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
     $('benchV2').addEventListener('click', benchV2);
     $('benchBoth').addEventListener('click', benchBoth);
+
+    /* ---- Live (Lichess) ---- */
+    $('liveMode').addEventListener('change', (e) => { live.mode = e.target.value; syncLiveUi(); });
+    $('liveChannel').addEventListener('change', (e) => { live.channel = e.target.value; });
+    $('liveFollow').addEventListener('change', (e) => { live.followTurn = ui.followTurn = e.target.checked; });
+    $('liveLast').addEventListener('change', (e) => { live.showLast = ui.showLast = e.target.checked; renderAll(); });
+    $('liveRemember').addEventListener('change', (e) => { if (!e.target.checked) liveSaveToken(''); });
+    $('liveToken').addEventListener('input', (e) => { live.token = e.target.value.trim(); syncLiveUi(); });
+    $('liveConnect').addEventListener('click', () => { liveGo(); });
+    $('liveStop').addEventListener('click', () => { liveStop('по кнопке'); });
+    $('liveForget').addEventListener('click', () => {
+      liveSaveToken('');
+      $('liveToken').value = '';
+      live.me = '';
+      liveSetStatus('idle', 'токен забыт');
+    });
+    liveRestoreToken();
+    syncLiveUi();
+
     window.addEventListener('keydown', onKey);
   }
   /* ============================================================
@@ -1549,6 +1759,479 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   /* ---------------- API для автотестов ---------------- */
+  /* ============================================================
+     7. LIVE — синхронизация с Lichess
+     Источники: TV-канал (без токена), партия с компьютером через
+     Board API (токен), публичный стрим партии по id. Сеть уходит
+     только на lichess.org и только по нажатию кнопки.
+     ============================================================ */
+  const LICHESS = 'https://lichess.org';
+  const TOKEN_KEY = 'chess_analysis_lichess_token';
+  const live = {
+    active: false, mode: 'tv', kind: 'tv', channel: 'blitz', gameId: '',
+    token: '', me: '', url: '', status: 'idle', note: '', color: null,
+    variant: 'standard', initialFen: '', followTurn: true, showLast: true,
+    tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
+  };
+  let liveBuf = '';
+
+  function liveClock(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function liveLogLine(text) {
+    live.log.unshift(String(text));
+    if (live.log.length > 6) live.log.pop();
+    const el = $('liveLog');
+    if (!el) return;
+    el.innerHTML = '';
+    for (let i = 0; i < live.log.length; i++) {
+      const li = document.createElement('li');
+      li.textContent = live.log[i];
+      el.appendChild(li);
+    }
+  }
+
+  function liveSetStatus(kind, text) {
+    live.status = kind;
+    live.note = text || '';
+    const el = $('liveStatus');
+    if (el) { el.className = 'live-status ' + kind; el.textContent = text || 'нет подключения'; }
+    if (kind === 'error') liveLogLine('✕ ' + (text || 'ошибка'));
+    syncLiveUi();
+  }
+
+  function syncLiveUi() {
+    const on = live.active;
+    const set = (id, prop, val) => { const el = $(id); if (el) el[prop] = val; };
+    set('liveConnect', 'disabled', on);
+    set('liveStop', 'disabled', !on);
+    set('liveConnect', 'textContent', on ? 'Подключено' : 'Подключиться');
+    set('liveChannel', 'disabled', live.mode !== 'tv');
+    set('liveAiLevel', 'disabled', live.mode !== 'ai');
+    set('liveColor', 'disabled', live.mode !== 'ai');
+    set('liveGameId', 'disabled', live.mode === 'tv');
+    const who = $('liveWho');
+    if (who) {
+      who.textContent = live.me
+        ? 'аккаунт: ' + live.me + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '')
+        : '\u00a0';
+    }
+  }
+
+  function liveSaveToken(t) {
+    live.token = String(t || '').trim();
+    try {
+      if (live.token) sessionStorage.setItem(TOKEN_KEY, live.token);
+      else sessionStorage.removeItem(TOKEN_KEY);
+    } catch (e) { /* приватный режим: токен живёт только в памяти */ }
+  }
+  function liveRestoreToken() {
+    try { live.token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { live.token = ''; }
+    const el = $('liveToken');
+    if (el) el.value = live.token;
+    return live.token;
+  }
+
+  /* Ручной ввод не должен спорить с потоком: сначала выключаем синхронизацию. */
+  function liveGuard() { if (live.active) liveStop('ручной ввод'); }
+
+  function liveManualSide() {
+    if (!live.active || !live.followTurn) return;
+    live.followTurn = false;
+    const el = $('liveFollow');
+    if (el) el.checked = false;
+    liveLogLine('доску повернули вручную — автоследование выключено');
+  }
+
+  /* Позиция из потока: без записи в историю и без правки адреса страницы. */
+  function liveApply(fen, lm) {
+    if (!loadFen(fen)) {
+      liveSetStatus('error', 'не разобрал FEN от Lichess: ' + String(fen).slice(0, 42));
+      return false;
+    }
+    ui.lastMove = (lm && /^[a-h][1-8][a-h][1-8]/.test(lm))
+      ? { from: sqIndex(lm.slice(0, 2)), to: sqIndex(lm.slice(2, 4)) }
+      : null;
+    if (live.followTurn) ui.side = ui.turn === 'w' ? 1 : -1;
+    ui.focus = -1;
+    boardA.bgDirty = true;
+    refresh(false);
+    liveLogLine('позиция · ход ' + (ui.turn === 'w' ? 'белых' : 'чёрных') + (lm ? ' · ' + lm : ''));
+    return true;
+  }
+
+  function liveApplyMoves(initialFen, moves) {
+    const st = replayMoves(initialFen || live.initialFen || PRESETS.start, moves || '');
+    if (!st) { liveSetStatus('error', 'не разобрал ходы партии от Lichess'); return false; }
+    return liveApply(st.fen, st.last ? sqName(st.last.from) + sqName(st.last.to) : null);
+  }
+
+  const LIVE_VARIANTS = { standard: 1, chess960: 1, fromPosition: 1 };
+
+  function livePlayerText(p) {
+    if (!p) return '?';
+    const name = p.user && p.user.name ? p.user.name : (p.aiLevel ? 'ИИ ' + p.aiLevel : (p.name || '?'));
+    return name + (p.rating ? ' ' + p.rating : '');
+  }
+
+  const LIVE_ENDINGS = {
+    mate: 'мат', resign: 'сдача', draw: 'ничья', stalemate: 'пат', outoftime: 'время',
+    timeout: 'время', aborted: 'прервана', noStart: 'не началась', cheat: 'закрыта',
+  };
+  function liveStatusText(s) { return LIVE_ENDINGS[s] || String(s); }
+
+  function liveGameText(ev) {
+    const turn = ev && ev.turn ? (ev.turn === 'white' ? 'белых' : 'чёрных') : (ui.turn === 'w' ? 'белых' : 'чёрных');
+    const clock = ev && ev.wtime != null && ev.btime != null
+      ? ' · ' + liveClock(ev.wtime / 1000) + ' / ' + liveClock(ev.btime / 1000)
+      : '';
+    return 'партия' + (live.gameId ? ' ' + live.gameId : '') +
+      (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '') +
+      ' · ход ' + turn + clock;
+  }
+
+  function liveTvText(clock) {
+    return 'TV · ' + live.channel + (live.tvTitle ? ' · ' + live.tvTitle : '') + (clock ? ' · ' + clock : '');
+  }
+
+  function liveEnded(msg, kind) {
+    if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
+    live.job = null;
+    live.active = false;
+    liveBuf = '';
+    liveSetStatus(kind || 'idle', msg || 'нет подключения');
+  }
+
+  /* Одно событие NDJSON. Возвращает true, если событие что-то изменило. */
+  function liveHandle(line) {
+    let ev;
+    try { ev = JSON.parse(line); } catch (e) { return false; }
+    if (!ev || typeof ev !== 'object') return false;
+    const t = ev.type || '';
+    if (ev.variant && ev.variant.key && !LIVE_VARIANTS[ev.variant.key]) {
+      const m = 'вариант «' + ev.variant.key + '» не поддерживается: карта считается для стандартных шахмат';
+      liveLogLine('✕ ' + m);
+      liveEnded(m, 'error');
+      return false;
+    }
+    if (t === 'featured' && ev.d) {
+      const d = ev.d, w = d.players && d.players[0], b = d.players && d.players[1];
+      live.gameId = d.id || live.gameId;
+      live.variant = (d.variant && d.variant.key) || 'standard';
+      live.tvTitle = livePlayerText(w) + ' — ' + livePlayerText(b);
+      liveSetStatus('open', liveTvText(''));
+      if (d.fen) liveApply(d.fen, null);
+      return true;
+    }
+    /* TV: каждый ход приходит готовым FEN плюс последний ход и часы. */
+    if (t === 'fen' && ev.d && ev.d.fen) {
+      liveApply(ev.d.fen, ev.d.lm || null);
+      const clock = ev.d.wc != null && ev.d.bc != null
+        ? liveClock(ev.d.wc) + ' / ' + liveClock(ev.d.bc)
+        : '';
+      liveSetStatus('open', liveTvText(clock));
+      return true;
+    }
+    if (t === 'gameFull') {
+      const st = ev.state || {};
+      live.initialFen = ev.initialFen && ev.initialFen !== 'startpos' ? ev.initialFen : PRESETS.start;
+      live.variant = (ev.variant && ev.variant.key) || 'standard';
+      if (ev.white && live.me && ev.white.id === live.me) live.color = 'white';
+      else if (ev.black && live.me && ev.black.id === live.me) live.color = 'black';
+      liveSetStatus('open', liveGameText(st));
+      liveApplyMoves(live.initialFen, st.moves || '');
+      if (st.status && st.status !== 'started') liveEnded('партия: ' + liveStatusText(st.status));
+      return true;
+    }
+    if (t === 'gameState') {
+      if (ev.fen) liveApply(ev.fen, ev.lm || null);
+      else liveApplyMoves(live.initialFen, ev.moves || '');
+      liveSetStatus('open', liveGameText(ev));
+      if (ev.status && ev.status !== 'started') liveEnded('партия: ' + liveStatusText(ev.status));
+      return true;
+    }
+    if (t === 'gameInit') { liveSetStatus('connecting', 'партия найдена, жду события…'); return true; }
+    if (t === 'gameFinish') { liveEnded('партия закончена'); return true; }
+    if (t === 'opponentGone') { liveLogLine('соперник вышел из партии'); return true; }
+    if (t === 'chatLine') return false;
+    if (ev.fen) { liveApply(ev.fen, ev.lm || null); return true; }
+    return false;
+  }
+
+  /* Разбор NDJSON по мере прихода: недописанная строка остаётся в буфере. */
+  function liveFeedText(text) {
+    liveBuf += String(text == null ? '' : text);
+    const cut = liveBuf.lastIndexOf('\n');
+    if (cut < 0) return 0;
+    const lines = liveBuf.slice(0, cut).split('\n');
+    liveBuf = liveBuf.slice(cut + 1);
+    let n = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      if (!s) continue;
+      liveHandle(s);
+      n++;
+    }
+    return n;
+  }
+  function liveFlush() {
+    const s = liveBuf.trim();
+    liveBuf = '';
+    if (s) liveHandle(s);
+  }
+
+  function liveDescribe(code) {
+    if (code === 401) return 'токен не принят (401) — проверьте его на lichess.org/account/oauth/token';
+    if (code === 403) return 'нет доступа (403) — токену нужны скоупы board:play и challenge:write';
+    if (code === 404) return 'не найдено (404) — канал или партия не существуют';
+    if (code === 429) return 'слишком много запросов (429) — пауза 60 с';
+    if (code === 0) return 'сеть недоступна — проверьте соединение';
+    return 'Lichess ответил кодом ' + code;
+  }
+
+  /* NDJSON-поток через fetch + ReadableStream. Возвращает job{abort, done, closed}. */
+  function openNdjson(url, opt) {
+    const cfg = opt || {};
+    const ctrl = new AbortController();
+    const headers = { Accept: 'application/x-ndjson' };
+    if (cfg.token) headers.Authorization = 'Bearer ' + cfg.token;
+    const job = {
+      url,
+      closed: false,
+      abort() { try { ctrl.abort(); } catch (e) { /* уже закрыт */ } },
+    };
+
+    const onFail = (code) => {
+      job.closed = true;
+      if (code === 429) live.retryBase = 60000;
+      if ((code === 403 || code === 404) && cfg.fallback) {
+        live.kind = 'public';
+        live.url = cfg.fallback;
+        liveSetStatus('wait', 'Board API недоступен (' + code + ') — читаю публичный поток: задержка 3 полухода');
+        live.job = openNdjson(cfg.fallback, {});
+        return;
+      }
+      liveSetStatus('error', liveDescribe(code));
+      if (code === 401 || code === 403 || code === 404) {   // повторять бессмысленно
+        live.active = false;
+        syncLiveUi();
+        return;
+      }
+      liveRetry();
+    };
+
+    job.done = Promise.resolve()
+      .then(() => fetch(url, { headers, signal: ctrl.signal, cache: 'no-store' }))
+      .then((res) => {
+        if (!res || !res.ok) { onFail(res ? res.status : 0); return null; }
+        if (!res.body || typeof res.body.getReader !== 'function') {
+          return res.text().then((txt) => { liveFeedText(txt); liveFlush(); job.closed = true; });
+        }
+        const reader = res.body.getReader();
+        const dec = new TextDecoder('utf-8');
+        const pump = () => reader.read().then((r) => {
+          if (r.done) {
+            job.closed = true;
+            liveFlush();
+            if (live.active) { liveSetStatus('wait', 'поток закрыт — переподключаюсь'); liveRetry(); }
+            return null;
+          }
+          liveFeedText(dec.decode(r.value, { stream: true }));
+          return pump();
+        });
+        return pump();
+      })
+      .catch((err) => {
+        job.closed = true;
+        if (ctrl.signal.aborted || !live.active) return null;
+        liveSetStatus('error', 'сеть: ' + (err && err.message ? err.message : String(err)));
+        liveRetry();
+        return null;
+      });
+
+    return job;
+  }
+
+  function liveRetry() {
+    if (!live.active) return;
+    live.retries++;
+    if (live.retries > 3) {
+      liveSetStatus('error', (live.note ? live.note + ' · ' : '') + 'попытки кончились — нажмите «Подключиться»');
+      live.active = false;
+      syncLiveUi();
+      return;
+    }
+    const wait = Math.max(0, live.retryBase * Math.pow(2, live.retries - 1));
+    const base = live.status === 'error' && live.note ? live.note + ' · ' : '';
+    liveSetStatus('wait', base + 'переподключение через ' + Math.round(wait / 1000) + ' с (попытка ' + live.retries + ' из 3)');
+    setTimeout(() => {
+      if (!live.active || !live.url) return;
+      live.job = openNdjson(live.url, { token: live.kind === 'board' ? live.token : '' });
+    }, wait);
+  }
+
+  function liveUrlFor(kind, o) {
+    const id = encodeURIComponent(o.gameId || '');
+    if (kind === 'tv') return LICHESS + '/api/tv/' + encodeURIComponent(o.channel || 'blitz') + '/feed';
+    if (kind === 'board') return LICHESS + '/api/board/game/stream/' + id;
+    return LICHESS + '/api/stream/game/' + id;
+  }
+
+  function liveStop(reason) {
+    const was = live.active;
+    live.active = false;
+    liveBuf = '';
+    live.retries = 0;
+    if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
+    live.job = null;
+    if (reason !== 'silent') liveSetStatus('idle', reason ? 'синхронизация выключена: ' + reason : 'нет подключения');
+    syncLiveUi();
+    return was;
+  }
+
+  /* ---------------- запросы к Lichess ---------------- */
+  async function liveFetchJson(url, init) {
+    try {
+      const res = await fetch(url, init);
+      if (!res || !res.ok) { liveSetStatus('error', liveDescribe(res ? res.status : 0)); return null; }
+      return await res.json();
+    } catch (err) {
+      liveSetStatus('error', 'сеть: ' + (err && err.message ? err.message : String(err)));
+      return null;
+    }
+  }
+
+  async function liveVerifyToken() {
+    if (!live.token) return false;
+    const acc = await liveFetchJson(LICHESS + '/api/account',
+      { headers: { Authorization: 'Bearer ' + live.token }, cache: 'no-store' });
+    if (!acc) return false;
+    live.me = acc.username || acc.id || '';
+    syncLiveUi();
+    return true;
+  }
+
+  /* Новая партия с компьютером: создаётся через Board API, поэтому её поток
+     гарантированно приходит без задержки. */
+  async function liveCreateAiGame() {
+    const body = new URLSearchParams();
+    body.set('level', String(($('liveAiLevel') || {}).value || '3'));
+    body.set('color', ($('liveColor') || {}).value || 'white');
+    body.set('clock.limit', '600');
+    body.set('clock.increment', '5');
+    const g = await liveFetchJson(LICHESS + '/api/challenge/ai', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + live.token,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    if (!g || !g.id) return null;
+    live.gameId = g.id;
+    live.color = g.player || null;
+    const el = $('liveGameId');
+    if (el) el.value = g.id;
+    liveLogLine('создана партия ' + g.id + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : ''));
+    syncLiveUi();
+    return g;
+  }
+
+  async function liveFindCurrentGame() {
+    const data = await liveFetchJson(LICHESS + '/api/account/playing',
+      { headers: { Authorization: 'Bearer ' + live.token }, cache: 'no-store' });
+    if (!data) return null;
+    const list = (data.nowPlaying || []).filter((g) => g && g.gameId);
+    const vsMachine = list.filter((g) => g.opponent && (g.opponent.ai != null || g.opponent.title === 'BOT'));
+    const g = vsMachine[0];
+    if (!g) {
+      liveSetStatus('error', list.length
+        ? 'идут только партии с людьми: синхронизация разрешена для TV и партий с компьютером'
+        : 'идущих партий нет — создайте партию с компьютером или вставьте её id');
+      return null;
+    }
+    live.gameId = g.gameId;
+    live.color = g.color || null;
+    const el = $('liveGameId');
+    if (el) el.value = g.gameId;
+    syncLiveUi();
+    return g;
+  }
+
+  /* Граница честной игры: живую партию с человеком приложение не ведёт. */
+  async function liveRefuseHumanGame(gameId) {
+    if (!live.token) return false;
+    let data = null;
+    try {
+      const res = await fetch(LICHESS + '/api/account/playing',
+        { headers: { Authorization: 'Bearer ' + live.token }, cache: 'no-store' });
+      if (res && res.ok) data = await res.json();
+    } catch (e) { data = null; }
+    if (!data) return false;                    // сеть молчит — не блокируем разбор
+    const cur = (data.nowPlaying || []).filter((g) => g && g.gameId === gameId)[0];
+    if (!cur) return false;                     // архивная или чужая партия — только чтение
+    const opp = cur.opponent || {};
+    if (opp.ai != null || opp.title === 'BOT') return false;
+    liveSetStatus('error', 'это партия с живым соперником: синхронизация живых партий не поддерживается');
+    return true;
+  }
+
+  /* Кнопка «Подключиться»: TV, партия с компьютером или партия по id. */
+  async function liveGo() {
+    const mode = ($('liveMode') || {}).value || 'tv';
+    live.mode = mode;
+    live.followTurn = !!($('liveFollow') || {}).checked;
+    live.showLast = !!($('liveLast') || {}).checked;
+    ui.showLast = live.showLast;
+    liveSaveToken(($('liveRemember') || {}).checked ? ($('liveToken') || {}).value : '');
+    liveStop('silent');
+    live.retries = 0;
+    live.retryBase = 1000;
+    live.color = null;
+    live.tvTitle = '';
+
+    if (mode === 'tv') {
+      live.kind = 'tv';
+      live.channel = ($('liveChannel') || {}).value || 'blitz';
+      live.gameId = '';
+      live.url = liveUrlFor('tv', live);
+      live.active = true;
+      liveSetStatus('connecting', 'подключаюсь к TV · ' + live.channel + '…');
+      live.job = openNdjson(live.url, {});
+      return live.job.done;
+    }
+
+    if (!live.token) { liveSetStatus('error', 'нужен токен Lichess со скоупом board:play'); return null; }
+    const ok = await liveVerifyToken();
+    if (!ok) return null;
+
+    if (mode === 'ai') {
+      liveSetStatus('connecting', 'создаю партию с компьютером уровня ' + (($('liveAiLevel') || {}).value || '3') + '…');
+      const g = await liveCreateAiGame();
+      if (!g) return null;
+    } else if (!String(($('liveGameId') || {}).value || '').trim()) {
+      liveSetStatus('connecting', 'ищу идущую партию…');
+      const g = await liveFindCurrentGame();
+      if (!g) return null;
+    }
+
+    live.gameId = String((($('liveGameId') || {}).value || '') || live.gameId || '').trim();
+    if (!/^[A-Za-z0-9]{8,12}$/.test(live.gameId)) {
+      liveSetStatus('error', 'id партии — 8 символов из адреса lichess.org/xxxxxxxx');
+      return null;
+    }
+    live.kind = 'board';
+    live.url = liveUrlFor('board', live);
+    live.initialFen = '';
+    if (mode !== 'ai' && await liveRefuseHumanGame(live.gameId)) return null;
+    live.active = true;
+    liveSetStatus('connecting', 'подключаюсь к партии ' + live.gameId + '…');
+    live.job = openNdjson(live.url, { token: live.token, fallback: liveUrlFor('public', live) });
+    return live.job.done;
+  }
+
   function makeApi() {
     const sq = (name) => {
       const v = sqIndex(String(name));
@@ -1582,7 +2265,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         refresh(false);
         return toFen();
       },
-      view() { return { side: ui.side, focus: ui.focus, showXray: ui.showXray, heat: boardA.heat, hflip: boardA.hflip }; },
+      view() { return { side: ui.side, focus: ui.focus, showXray: ui.showXray, heat: boardA.heat, hflip: boardA.hflip, turn: ui.turn, lastMove: ui.lastMove ? { from: sqName(ui.lastMove.from), to: sqName(ui.lastMove.to) } : null }; },
       fen: () => toFen(),
       press: () => ({ w: Array.from(pressW), b: Array.from(pressB) }),
       counts: () => ({ w: Array.from(cntW), b: Array.from(cntB) }),
@@ -1620,6 +2303,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       move(from, to) { board[sq(to)] = board[sq(from)]; board[sq(from)] = 0; commit(); },
       remove(name) { board[sq(name)] = 0; commit(); },
       undo, redo,
+      /* Разбор строки ходов UCI: возвращает позицию, не меняя страницу. */
+      applyUci: (fen, moves) => replayMoves(fen, moves),
+      historyLen: () => histStack.length,
+      /* Синхронизация с Lichess: состояние, разбор NDJSON без сети, стоп. */
+      live: {
+        state: () => ({
+          active: live.active, mode: live.mode, kind: live.kind, status: live.status, note: live.note,
+          url: live.url, gameId: live.gameId, channel: live.channel, retries: live.retries,
+          color: live.color, me: live.me, log: live.log.slice(),
+        }),
+        feed(text) { liveFeedText(text); return live.status; },
+        flush() { liveFlush(); return live.status; },
+        resetBuf() { liveBuf = ''; return 0; },
+        start(mode) {
+          const el = $('liveMode');
+          if (el && mode) el.value = mode;
+          return liveGo();
+        },
+        stop(reason) { return liveStop(reason); },
+        setRetryBase(ms) { live.retryBase = Number(ms) || 0; return live.retryBase; },
+        setToken(t) { liveSaveToken(t); const el = $('liveToken'); if (el) el.value = live.token; return live.token.length; },
+      },
       setSide(v) { ui.side = v < 0 ? -1 : 1; applySide(); resizeAll(); writeHash(); return ui.side; },
       /* Отражение по вертикали с обменом цветов: позиция противника. */
       mirror() {
@@ -1645,6 +2350,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('blockMode').value = ui.blockMode;
     $('skipOrigin').checked = ui.skipOrigin;
     $('showXray').checked = ui.showXray;
+    $('liveMode').value = live.mode;
+    $('liveChannel').value = live.channel;
+    $('liveFollow').checked = ui.followTurn;
+    $('liveLast').checked = ui.showLast;
 
     bindUi();
     if (!readHash()) loadFen(PRESETS.start);
