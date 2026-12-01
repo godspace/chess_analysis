@@ -918,7 +918,7 @@
     check('Live TV: позиция не пишется в историю', A.historyLen() === histBefore,
       histBefore + ' → ' + A.historyLen());
     check('Live TV: адрес страницы не менялся', String(location.hash).indexOf('RNBQKB1R') < 0, String(location.hash));
-    check('Live TV: события попали в журнал', st.log.length > 0 && st.log[0].indexOf('g1f3') > 0, st.log[0]);
+    check('Live TV: события попали в журнал', st.log.length > 0 && /g1→f3/.test(st.log[0]), st.log[0]);
 
     /* ---------- 16.3b режим «Перевес» во время потока ---------- */
     A.setMode('net');
@@ -1227,6 +1227,72 @@
       netBad === false && st.status === 'error' && /связи нет/.test(st.note) &&
       /lichess\.org не ответил/.test(st.note), netBad + ' / ' + st.note);
     check('Live: причина сбоя запоминается', /lichess\.org не ответил/.test(A.live.net()), A.live.net());
+
+    /* ---------- 16.11 последний ход виден и не пролетает ---------- */
+    A.live.stop('тест');
+    A.live.resetBuf();
+    A.live.setPace(0);
+    check('Live: селектор темпа на месте с тремя вариантами',
+      !!$('livePace') && $('livePace').options.length === 3,
+      String(!!$('livePace')) + ' / ' + (($('livePace') || {}).options || []).length);
+    check('Live: по умолчанию темп «как приходит»', A.live.pace() === 0, String(A.live.pace()));
+    setSel('livePace', '900');
+    check('Live: селектор переключает темп', A.live.pace() === 900, String(A.live.pace()));
+    setSel('livePace', '0');
+    check('Live: темп возвращается к потоку', A.live.pace() === 0, String(A.live.pace()));
+
+    /* рисование последнего хода: две рамки (откуда и куда) и стрелка поверх фигур */
+    const proto2 = CanvasRenderingContext2D.prototype;
+    const origRect2 = proto2.strokeRect, origLine2 = proto2.lineTo;
+    const P1 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1';
+    const P2 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w - - 0 1';
+    const P3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b - - 0 1';
+    const tvMove = (fen, lm) => JSON.stringify({ t: 'fen', d: { fen: fen, lm: lm, wc: 60, bc: 55 } }) + '\n';
+    const countDraw = (fn) => {
+      const n = { rect: 0, line: 0 };
+      proto2.strokeRect = function () { n.rect++; return origRect2.apply(this, arguments); };
+      proto2.lineTo = function () { n.line++; return origLine2.apply(this, arguments); };
+      try { fn(); } finally { proto2.strokeRect = origRect2; proto2.lineTo = origLine2; }
+      return n;
+    };
+    const onDraw = countDraw(() => { A.live.feed(tvMove(P1, 'e2e4')); });
+    check('Live: последний ход рисуется двумя клетками', onDraw.rect >= 2, JSON.stringify(onDraw));
+    check('Live: откуда и куда соединены стрелкой', onDraw.line >= 2, JSON.stringify(onDraw));
+    check('Live: подсветка знает стрелку e2→e4',
+      A.view().lastMove.from === 'e2' && A.view().lastMove.to === 'e4', JSON.stringify(A.view().lastMove));
+    check('Live: журнал пишет ход стрелкой', /e2→e4/.test(A.live.state().log[0]), A.live.state().log[0]);
+
+    const offDraw = countDraw(() => { setChk('liveLast', false); });
+    check('Live: галочка «Подсвечивать последний ход» выключает слой',
+      offDraw.line === 0 && offDraw.rect <= onDraw.rect - 2,
+      JSON.stringify(offDraw) + ' против ' + JSON.stringify(onDraw));
+    setChk('liveLast', true);
+    check('Live: подсветка не мешает модели', A.view().lastMove.to === 'e4', JSON.stringify(A.view().lastMove));
+
+    /* темп: первая позиция сразу, следующие ждут и показывается самая свежая */
+    A.live.setPace(120);
+    A.live.feed(tvMove(P1, 'e2e4'));
+    check('Live: первый ход при темпе показывается сразу', A.fen() === P1, A.fen());
+    A.live.feed(tvMove(P2, 'e7e5'));
+    A.live.feed(tvMove(P3, 'g1f3'));
+    check('Live: быстрые ходы встают в очередь',
+      A.fen() === P1 && A.live.hold() === 2, A.fen() + ' · очередь ' + A.live.hold());
+    await new Promise((res) => setTimeout(res, 220));
+    check('Live: доска догоняет поток самым свежим ходом',
+      A.fen() === P3 && A.live.hold() === 0, A.fen() + ' · очередь ' + A.live.hold());
+    check('Live: подсвечен последний ход из очереди',
+      A.view().lastMove.from === 'g1' && A.view().lastMove.to === 'f3', JSON.stringify(A.view().lastMove));
+    A.live.setPace(0);
+    A.live.feed(tvMove(P1, 'e2e4'));
+    check('Live: без темпа ход применяется сразу', A.fen() === P1, A.fen());
+
+    A.live.setPace(120);
+    A.live.feed(tvMove(P2, 'e7e5'));
+    A.live.feed(tvMove(P3, 'g1f3'));
+    A.live.stop('тест');
+    check('Live: остановка чистит очередь темпа',
+      A.live.hold() === 0 && A.live.state().active === false, 'очередь ' + A.live.hold());
+    A.live.setPace(0);
 
     /* ---------- вернуть страницу в исходное состояние ---------- */
     A.live.stop('конец теста');
