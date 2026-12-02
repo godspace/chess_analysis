@@ -59,10 +59,10 @@ foreach ($engine in $Engines) {
   try {
     $res = Invoke-WebRequest -UseBasicParsing -Method Post -Uri $engine -Body $payload `
       -ContentType 'application/json; charset=utf-8' -TimeoutSec 30
-    Write-Host ("{0} → {1} {2}" -f $engine, [int]$res.StatusCode, $res.StatusDescription)
+    Write-Host ("{0} -> {1} {2}" -f $engine, [int]$res.StatusCode, $res.StatusDescription)
   } catch {
     $code = 0
     if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
-    Write-Host ("{0} → ошибка {1}: {2}" -f $engine, $code, $_.Exception.Message)
+    Write-Host ("{0} -> ошибка {1}: {2}" -f $engine, $code, $_.Exception.Message)
   }
 }
