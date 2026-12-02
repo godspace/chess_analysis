@@ -8,8 +8,9 @@
   const A = window.__ANALYSIS__;
   const log = [];
   let fails = 0;
-  /* Снимок настроек страницы до всех проверок: режим карты по умолчанию и автоследование Live. */
+  /* Снимок настроек страницы до всех проверок: режим карты по умолчанию и параметры трансляции. */
   let bootMode = '', bootBtn = 'нет', bootFollow = null;
+  let bootChannel = '', bootPace = '', bootAuto = null, bootPaceValue = '';
 
   function check(name, ok, detail) {
     if (!ok) fails++;
@@ -223,11 +224,59 @@
     check('панель: время пересчёта заполнено', /\d/.test($('perfTime').textContent), $('perfTime').textContent);
     check('панель: число обращений > 0', Number($('perfOps').textContent) > 0, $('perfOps').textContent);
 
+    /* ---------- 1b. SEO, иконки, превью и счётчик ---------- */
+    const head = document.head;
+    const canon = head.querySelector('link[rel="canonical"]');
+    check('SEO: canonical на боевой адрес',
+      !!canon && canon.href === 'https://godspace.github.io/chess_analysis/chess_analysis.html',
+      canon && canon.href);
+    const descMeta = head.querySelector('meta[name="description"]');
+    const keyMeta = head.querySelector('meta[name="keywords"]');
+    check('SEO: описание 120+ символов и ключевые слова',
+      !!descMeta && descMeta.content.length > 120 && !!keyMeta && keyMeta.content.length > 40,
+      descMeta ? descMeta.content.length + ' символов описания' : 'нет');
+    const og = (p) => { const m = head.querySelector('meta[property="' + p + '"]'); return m ? m.content : ''; };
+    check('SEO: og:image — своё превью 1200×630 в png',
+      /og-preview\.png$/.test(og('og:image')) && og('og:image:width') === '1200' &&
+      og('og:image:height') === '630' && og('og:image:type') === 'image/png', og('og:image'));
+    const twCard = head.querySelector('meta[name="twitter:card"]');
+    const twImg = head.querySelector('meta[name="twitter:image"]');
+    check('SEO: Twitter — summary_large_image с тем же превью',
+      !!twCard && twCard.content === 'summary_large_image' && !!twImg && /og-preview\.png$/.test(twImg.content),
+      twCard && twCard.content);
+    check('SEO: hreflang ru и x-default',
+      !!head.querySelector('link[hreflang="ru"]') && !!head.querySelector('link[hreflang="x-default"]'));
+    check('SEO: иконки ico/png/svg, apple-touch и манифест',
+      !!head.querySelector('link[rel="icon"][href="favicon.ico"]') &&
+      !!head.querySelector('link[rel="icon"][href="favicon-32.png"]') &&
+      !!head.querySelector('link[rel="icon"][href="favicon.svg"]') &&
+      !!head.querySelector('link[rel="apple-touch-icon"]') &&
+      !!head.querySelector('link[rel="manifest"][href="site.webmanifest"]'));
+    let ld = null;
+    try { ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); } catch (e) { ld = null; }
+    check('SEO: JSON-LD разбирается и это WebApplication',
+      !!ld && ld['@type'] === 'WebApplication' && /Карта контроля/.test(ld.name) &&
+      Array.isArray(ld.featureList) && ld.featureList.length >= 10,
+      ld ? ld['@type'] + ' · возможностей ' + (ld.featureList || []).length : 'не разобрался');
+    const ymScript = Array.prototype.slice.call(document.scripts)
+      .filter((s) => /mc\.yandex\.ru\/metrika/.test(s.src || ''))[0];
+    check('Метрика: счётчик 114827735 подключён',
+      !!ymScript && /id=114827735/.test(ymScript.src) && typeof window.ym === 'function',
+      ymScript ? ymScript.src : 'нет тега');
+    const noScriptText = Array.prototype.map.call(document.querySelectorAll('noscript'),
+      (n) => n.textContent || '').join('\n');
+    check('Метрика: пиксель-фолбэк для браузера без JS',
+      /mc\.yandex\.ru\/watch\/114827735/.test(noScriptText), noScriptText ? 'в noscript' : 'нет');
+
     /* Режим по умолчанию — «Перевес» (проверка в разделе 17), автоследование — выключено.
        Снимок берём до всех действий, дальше набор идёт в «Стороне», как писались старые проверки. */
     bootMode = A.mode() + ' / ' + A.view().view + ' / ' + A.geom('A').heat;
     bootBtn = (document.querySelector('#viewSeg button.on') || { dataset: {} }).dataset.view || 'нет';
     bootFollow = !!$('liveFollow').checked;
+    bootChannel = $('liveChannel').value;
+    bootPace = A.live.pace();
+    bootPaceValue = $('livePace').value;
+    bootAuto = { checked: !!$('liveAuto').checked, ...A.live.auto() };
     A.setMode('side');
 
     /* ---------- 2. начальная позиция ---------- */
@@ -1229,6 +1278,26 @@
       bootFollow === false && A.live.state().follow === false,
       bootFollow + ' / ' + A.live.state().follow);
 
+    /* ---------- 16.1a трансляция при открытии: настройки по умолчанию ---------- */
+    check('Live: канал по умолчанию — rapid',
+      bootChannel === 'rapid' && bootAuto.channel === 'rapid', bootChannel);
+    check('Live: темп по умолчанию «не спеша» 0.9 с',
+      bootPace === 900 && bootPaceValue === '900', bootPace + ' / ' + bootPaceValue);
+    check('Live: галочка «включать при открытии» включена',
+      bootAuto.checked === true && bootAuto.pref === true,
+      String(bootAuto.checked) + ' / ' + String(bootAuto.pref));
+    check('Live: в самотесте автозапуск выключен флагом страницы',
+      bootAuto.want === false && /флаг/.test(bootAuto.why), bootAuto.why);
+    check('Live: баннер трансляции в разметке есть и скрыт',
+      !!$('onboard') && $('onboard').hidden === true && !!$('onboardNow') && !!$('onboardChan'),
+      String(!!$('onboard')));
+    check('Live: кнопки баннера на месте',
+      !!$('onboardKeep') && !!$('onboardLive') && !!$('liveAuto'));
+    /* Дальше темп держим нулевым: иначе ходы копятся в очереди показа и
+       проверки «позиция применилась сразу» смотрят на старый кадр. */
+    setSel('livePace', '0');
+    A.live.setPace(0);
+
     /* ---------- 16.2 ходы UCI ---------- */
     let r = A.applyUci(START, 'e2e4');
     check('UCI: e2e4 → позиция', r && r.fen === 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b - - 0 1', r && r.fen);
@@ -1357,7 +1426,46 @@
       JSON.stringify(A.view().lastMove));
     A.live.stop('тест');
 
-    /* ---------- 16.5 поток закрылся / 429 / 401 ---------- */
+    /* ---------- 16.4c пустой канал: 404 → следующий канал, а не ошибка ---------- */
+    A.live.resetBuf();
+    const origFetch404 = window.fetch;
+    const tvCalls = [];
+    window.fetch = function (url) {
+      tvCalls.push(String(url));
+      if (tvCalls.length === 1) {                  // первый запрос — пустой rapid
+        return Promise.resolve({
+          ok: false, status: 404, body: null,
+          text: () => Promise.resolve(''), json: () => Promise.resolve({}),
+        });
+      }
+      let k = 0;
+      return Promise.resolve({
+        ok: true, status: 200,
+        body: { getReader() { return { read() {
+          if (k === 0) { k++; return Promise.resolve({ value: enc(TV_FEED), done: false }); }
+          return new Promise(() => {});
+        } }; } },
+        text: () => Promise.resolve(TV_FEED), json: () => Promise.resolve({}),
+      });
+    };
+    try {
+      setSel('liveMode', 'tv');
+      setSel('liveChannel', 'rapid');
+      A.live.start('tv');
+      await tick(80);
+    } finally { window.fetch = origFetch404; }
+    st = A.live.state();
+    check('Live TV: 404 в канале → берётся следующий канал',
+      tvCalls.length >= 2 && /tv\/rapid\/feed$/.test(tvCalls[0]) && /tv\/classical\/feed$/.test(tvCalls[1]),
+      tvCalls.join(' → '));
+    check('Live TV: после смены канала поток открыт',
+      st.active === true && st.channel === 'classical' && st.status === 'open',
+      st.channel + ' / ' + st.status + ' / ' + st.note);
+    check('Live TV: баннер показывает канал, с которого идёт поток',
+      $('onboard').hidden === false && $('onboardChan').textContent === 'classical',
+      $('onboardChan').textContent);
+    A.live.stop('тест');
+
     A.live.resetBuf();
     stub = stubFetch([TV_FEED], {});
     try { await A.live.start('tv'); } finally { stub.restore(); }
@@ -1778,7 +1886,7 @@
     check('Live: селектор темпа на месте с тремя вариантами',
       !!$('livePace') && $('livePace').options.length === 3,
       String(!!$('livePace')) + ' / ' + (($('livePace') || {}).options || []).length);
-    check('Live: по умолчанию темп «как приходит»', A.live.pace() === 0, String(A.live.pace()));
+    check('Live: темп можно вернуть к «как приходит»', A.live.pace() === 0, String(A.live.pace()));
     setSel('livePace', '900');
     check('Live: селектор переключает темп', A.live.pace() === 900, String(A.live.pace()));
     setSel('livePace', '0');
@@ -1836,6 +1944,55 @@
     check('Live: остановка чистит очередь темпа',
       A.live.hold() === 0 && A.live.state().active === false, 'очередь ' + A.live.hold());
     A.live.setPace(0);
+
+    /* ---------- 16.10 трансляция при открытии: решение и запуск ---------- */
+    const autoSave = { flag: window.__CHESS_NO_AUTOLIVE__, paceValue: $('livePace').value };
+    window.__CHESS_NO_AUTOLIVE__ = false;
+    /* Адрес за прогон успел получить позицию (#…~w) — а она отменяет автозапуск
+       по делу. Для проверки самого автозапуска адрес должен быть чистым. */
+    location.hash = '';
+    A.live.setAuto(true);                 // галочка и запрет вкладки — в исходное
+    A.live.stop('тест');
+    let autoStub = stubFetch([TV_FEED], { hang: true });
+    try {
+      A.live.autoStart();
+      await tick(60);
+    } finally { autoStub.restore(); }
+    st = A.live.state();
+    check('Автотрансляция: поток TV-канала rapid',
+      st.active === true && st.channel === 'rapid' && st.url === 'https://lichess.org/api/tv/rapid/feed',
+      st.url);
+    check('Автотрансляция: темп 0.9 с применён', A.live.pace() === 900, String(A.live.pace()));
+    check('Автотрансляция: баннер показан и подписан',
+      A.live.auto().banner === true && $('onboard').hidden === false &&
+      $('onboardChan').textContent === 'rapid' && /AlphaHeads/.test($('onboardNow').textContent),
+      $('onboardNow').textContent);
+    const posBeforeKeep = A.fen();
+    $('onboardKeep').click();
+    st = A.live.state();
+    check('«Разбирать самому»: поток выключен, баннер скрыт',
+      st.active === false && $('onboard').hidden === true, st.status);
+    check('«Разбирать самому»: позиция осталась на доске', A.fen() === posBeforeKeep, A.fen());
+    check('«Разбирать самому»: открыт разбор', $('pane-analysis').classList.contains('on'));
+    check('«Разбирать самому»: в этой вкладке трансляция больше не включается',
+      A.live.auto().want === false && A.live.auto().tabOff === true, A.live.auto().why);
+    A.live.setAuto(true);
+    check('Галочка «при открытии» снимает запрет вкладки',
+      A.live.auto().tabOff === false && A.live.auto().want === true, A.live.auto().why);
+    A.live.setAuto(false);
+    check('Снятая галочка отменяет трансляцию',
+      A.live.auto().want === false && /галочка/.test(A.live.auto().why), A.live.auto().why);
+    A.live.setAuto(true);
+    check('Ссылка с позицией отменяет трансляцию', (function () {
+      location.hash = '#8_8_8_8_3Q4_8_8_4K2k~b';
+      const off = A.live.auto().want === false && /позиция/.test(A.live.auto().why);
+      location.hash = '';
+      return off && A.live.auto().want === true;
+    })(), A.live.auto().why);
+    window.__CHESS_NO_AUTOLIVE__ = autoSave.flag;
+    $('livePace').value = autoSave.paceValue;
+    A.live.setPace(0);
+    setSel('livePace', '0');
 
     /* ---------- вернуть страницу в исходное состояние ---------- */
     A.live.stop('конец теста');

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Карта контроля шахматной доски">
+  <title>Карта контроля шахматной доски</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2740"/>
+      <stop offset="1" stop-color="#0f1420"/>
+    </linearGradient>
+    <!-- Сетка 8x8: шахматная подложка и «давление» от синего к красному. -->
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <g transform="translate(8 8)">
+    <rect width="48" height="48" fill="#1a2433"/>
+    <g>
+      <rect x="0"  y="0"  width="6" height="6" fill="#6aa8ff" opacity="0.55"/>
+      <rect x="12" y="0"  width="6" height="6" fill="#6aa8ff" opacity="0.45"/>
+      <rect x="24" y="0"  width="6" height="6" fill="#8fa0d8" opacity="0.40"/>
+      <rect x="36" y="0"  width="6" height="6" fill="#c98a94" opacity="0.38"/>
+      <rect x="6"  y="6"  width="6" height="6" fill="#6aa8ff" opacity="0.48"/>
+      <rect x="18" y="6"  width="6" height="6" fill="#7fa2ee" opacity="0.42"/>
+      <rect x="30" y="6"  width="6" height="6" fill="#b48fa8" opacity="0.38"/>
+      <rect x="42" y="6"  width="6" height="6" fill="#e26f6c" opacity="0.36"/>
+      <rect x="0"  y="12" width="6" height="6" fill="#6aa8ff" opacity="0.42"/>
+      <rect x="12" y="12" width="6" height="6" fill="#8ea6e2" opacity="0.38"/>
+      <rect x="24" y="12" width="6" height="6" fill="#c090a0" opacity="0.36"/>
+      <rect x="36" y="12" width="6" height="6" fill="#e8786f" opacity="0.34"/>
+      <rect x="6"  y="18" width="6" height="6" fill="#84a5ec" opacity="0.36"/>
+      <rect x="18" y="18" width="6" height="6" fill="#b095ad" opacity="0.34"/>
+      <rect x="30" y="18" width="6" height="6" fill="#dd8078" opacity="0.34"/>
+      <rect x="42" y="18" width="6" height="6" fill="#ff7b72" opacity="0.32"/>
+      <rect x="0"  y="24" width="6" height="6" fill="#8ea6e2" opacity="0.32"/>
+      <rect x="12" y="24" width="6" height="6" fill="#c090a0" opacity="0.32"/>
+      <rect x="24" y="24" width="6" height="6" fill="#e8786f" opacity="0.30"/>
+      <rect x="36" y="24" width="6" height="6" fill="#ff7b72" opacity="0.30"/>
+      <rect x="6"  y="30" width="6" height="6" fill="#b095ad" opacity="0.30"/>
+      <rect x="18" y="30" width="6" height="6" fill="#dd8078" opacity="0.30"/>
+      <rect x="30" y="30" width="6" height="6" fill="#ff8478" opacity="0.30"/>
+      <rect x="42" y="30" width="6" height="6" fill="#ff7b72" opacity="0.28"/>
+      <rect x="0"  y="36" width="6" height="6" fill="#b095ad" opacity="0.28"/>
+      <rect x="12" y="36" width="6" height="6" fill="#dd8078" opacity="0.28"/>
+      <rect x="24" y="36" width="6" height="6" fill="#ff8478" opacity="0.28"/>
+      <rect x="36" y="36" width="6" height="6" fill="#ff7b72" opacity="0.26"/>
+      <rect x="6"  y="42" width="6" height="6" fill="#e8786f" opacity="0.26"/>
+      <rect x="18" y="42" width="6" height="6" fill="#ff8478" opacity="0.26"/>
+      <rect x="30" y="42" width="6" height="6" fill="#ff7b72" opacity="0.24"/>
+      <rect x="42" y="42" width="6" height="6" fill="#ff7b72" opacity="0.24"/>
+    </g>
+  </g>
+  <!-- Ладья: те же точки, что и в растровых иконках (_make_assets.ps1). -->
+  <path fill="#0a0e16" opacity="0.55" transform="translate(0 1)"
+        d="M22 50h20v-5h-2V33h2v-7h-4v3h-4v-3h-4v3h-4v-3h-4v7h2v12h-2z"/>
+  <path fill="#ffffff"
+        d="M22 50h20v-5h-2V33h2v-7h-4v3h-4v-3h-4v3h-4v-3h-4v7h2v12h-2z"/>
+</svg>

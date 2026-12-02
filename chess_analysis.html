@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Карта контроля шахматной доски — давление фигур по клеткам</title>
-<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления одной выбранной стороны на каждую клетку, переворот доски меняет сторону, режим «Перевес» показывает разницу давления белых и чёрных. Висящие фигуры, слабые поля, контроль центра, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess: TV-канал и партия с компьютером.">
-<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, слабые поля, контроль центра, шахматная доска, FEN, визуализация, lichess, трансляция шахмат">
+<meta name="description" content="Интерактивный анализ шахматной позиции: тепловая карта давления фигур на каждую клетку, висящие фигуры с оценкой потери разменом (SEE), связки, слабые поля, контроль центра, двойное покрытие, FEN, CSV. По умолчанию открывается спокойная трансляция Lichess TV (rapid): ходы идут по 0.9 с, карта пересчитывается на глазах. Своя позиция и партия с компьютером — в один клик.">
+<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, связки, оценка размена, SEE, слабые поля, контроль центра, шахматная доска, FEN, визуализация, lichess, трансляция шахмат, шахматы онлайн">
 <meta name="author" content="Карта контроля шахматной доски">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="color-scheme" content="dark">
@@ -13,8 +13,17 @@
 <meta name="application-name" content="Карта контроля шахматной доски">
 <meta name="apple-mobile-web-app-title" content="Карта контроля">
 <meta name="format-detection" content="telephone=no">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1420'/%3E%3Cpath d='M6 58 L58 6 L58 58 Z' fill='%23ff7b72'/%3E%3Cpath d='M6 58 L6 6 L58 6 Z' fill='%236aa8ff'/%3E%3C/svg%3E">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<link rel="alternate" hreflang="ru" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<link rel="alternate" hreflang="x-default" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="msapplication-TileColor" content="#0f1420">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
@@ -22,20 +31,20 @@
 <meta property="og:site_name" content="Карта контроля шахматной доски">
 <meta property="og:url" content="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
-<meta property="og:description" content="Тепловая карта давления одной выбранной стороны на каждую клетку: висящие фигуры, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону, режим «Перевес» показывает разницу давления белых и чёрных на одной доске. Один HTML-файл, без зависимостей; синхронизация с Lichess — по желанию.">
-<meta property="og:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
-<meta property="og:image:secure_url" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
+<meta property="og:description" content="Тепловая карта давления фигур на каждую клетку: висящие фигуры с оценкой потери разменом (SEE), связки, слабые поля, контроль центра, двойное покрытие, загрузка FEN и экспорт CSV. Переворот доски переключает сторону, режим «Перевес» показывает разницу давления белых и чёрных. По умолчанию сразу идёт спокойная трансляция Lichess TV (rapid, 0.9 с на ход), «Разбирать самому» возвращает правку. Один HTML-файл, без зависимостей.">
+<meta property="og:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
+<meta property="og:image:secure_url" content="https://godspace.github.io/chess_analysis/og-preview.png">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1400">
-<meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="Тепловая карта давления фигур выбранной стороны по клеткам доски">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Тепловая карта давления фигур выбранной стороны по клеткам доски, висящие фигуры и связки">
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Карта контроля шахматной доски — давление фигур по клеткам">
-<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур одной выбранной стороны на все 64 клетки, режим «Перевес» (белые − чёрные), висящие фигуры, слабые поля, двойное покрытие, FEN, CSV. По желанию — синхронизация с Lichess (TV-канал, партия с компьютером).">
-<meta name="twitter:image" content="https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png">
-<meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур">
+<meta name="twitter:description" content="Анализ шахматной позиции тепловой картой: давление фигур на все 64 клетки, режим «Перевес» (белые − чёрные), висящие фигуры с оценкой размена, связки, слабые поля, FEN, CSV. При открытии — спокойная трансляция Lichess TV (rapid, 0.9 с на ход).">
+<meta name="twitter:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
+<meta name="twitter:image:alt" content="Тепловая карта давления шахматных фигур с висящими фигурами и связками">
 
 <!-- Структурированные данные для поиска -->
 <script type="application/ld+json">
@@ -45,8 +54,8 @@
   "name": "Карта контроля шахматной доски",
   "alternateName": "Chess Pressure Heatmap",
   "url": "https://godspace.github.io/chess_analysis/chess_analysis.html",
-  "screenshot": "https://godspace.github.io/chess_analysis/chess-pressure-heatmap-preview.png",
-  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону (переворот доски переключает сторону) и режим «Перевес» — разница давления белых и чёрных на одной доске. Разбор висящих фигур, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. Один HTML-файл на Canvas 2D, без зависимостей: работает офлайн, а синхронизация с Lichess включается по желанию и говорит только с lichess.org.",
+  "screenshot": "https://godspace.github.io/chess_analysis/og-preview.png",
+  "description": "Интерактивная тепловая карта давления шахматных фигур на каждую клетку доски за одну выбранную сторону (переворот доски переключает сторону) и режим «Перевес» — разница давления белых и чёрных на одной доске. Разбор висящих фигур с оценкой потери разменом (SEE-lite), связок, слабых полей и контроля центра, слой двойного покрытия, загрузка FEN и экспорт матриц в CSV. При открытии страница сама подключается к трансляции Lichess TV (канал rapid) в спокойном темпе — 0.9 с на ход, так что видно, как меняется карта; кнопка «Разбирать самому» оставляет последнюю позицию и возвращает правку. Один HTML-файл на Canvas 2D, без зависимостей: работает офлайн, а сеть нужна только для трансляции и своей партии с компьютером (lichess.org).",
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Шахматы",
   "operatingSystem": "Windows, macOS, Linux, Android, iOS",
@@ -55,15 +64,17 @@
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
   "featureList": [
+    "При открытии сразу идёт спокойная трансляция Lichess TV (канал rapid): 0.9 с на ход, карта пересчитывается на глазах; «Разбирать самому» оставляет позицию и возвращает правку",
     "Тепловая карта давления фигур на 64 клетки за выбранную сторону; переворот доски переключает сторону",
     "Режим «Перевес» включён по умолчанию: разница давления белых и чёрных (синий — белые, красный — чёрные) со знаковыми итогами",
-    "Висящие фигуры, слабые поля, давление на короля соперника, контроль центра",
-    "Фигуры под боем обведены цветом атакующей стороны: синее кольцо — бьют белые, красное — чёрные, толстое — висит; от каждой висящей фигуры идёт пунктирная стрелка от того, кто её бьёт, а наведение показывает всех атакующих",
+    "Висящие фигуры с оценкой потери разменом (SEE-lite), слабые поля, давление на короля соперника, контроль центра",
+    "Связки: пунктирная рамка у связанной фигуры и линия к связывающей; список «Связки» с парой «фигура · связка»",
+    "Фигуры под боем обведены цветом атакующей стороны: синее кольцо — бьют белые, красное — чёрные, толстое — висит; от каждой висящей фигуры идёт пунктирная стрелка от того, кто её бьёт",
     "Слой «двойное покрытие»: прострел на одно поле, которое прикрывает сам блокер",
-    "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV",
-    "Синхронизация с Lichess по желанию: TV-канал и своя партия с компьютером (Board API, токен)",
-    "Живая позиция не теряется при обрыве: поток переподключается, а TV-канал продолжает идти опросом с кнопкой «Проверить связь»",
-    "Последний ход виден сразу: янтарная клетка «куда», пунктир «откуда» и стрелка поверх фигур; темп показа не даёт ходам пролетать",
+    "Загрузка и копирование FEN, ссылка на позицию, экспорт матриц в CSV (включая pinned, pin_by, see_loss)",
+    "Своя партия с компьютером по токену Lichess: ходы перетаскиванием прямо на доске",
+    "Живая позиция не теряется при обрыве: поток переподключается, TV-канал продолжает идти опросом с кнопкой «Проверить связь»",
+    "Последний ход виден сразу: янтарная клетка «куда», пунктир «откуда» и стрелка поверх фигур",
     "Три модели луча, метрика «вес фигур» или «число атакующих»",
     "Независимая реализация весов K 1 · P 1 · N 3 · B 3 · R 5 · Q 9"
   ],
@@ -191,6 +202,24 @@ details.more li{color:var(--muted);font-size:12.5px;margin:5px 0}
 details.more b{color:var(--text)}
 code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#cfe0ff;font-size:12px}
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
+/* Баннер трансляции: объясняет, что видно на карте, и даёт выход в ручной разбор. */
+.onboard{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-start;justify-content:space-between;
+  margin:0 0 12px;padding:12px 14px;border:1px solid #34455f;border-radius:var(--radius);
+  background:linear-gradient(180deg,#1a2740,#141c2b);box-shadow:0 18px 40px -30px #000}
+.onboard[hidden]{display:none}
+.onboard .ob-main{flex:1 1 520px;min-width:0}
+.onboard .ob-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#fff}
+.onboard .ob-dot{width:9px;height:9px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 4px rgba(255,176,32,.16);flex:none}
+.onboard .ob-now{color:#a9bad2;font-size:12.5px;margin-top:3px}
+.onboard ul{margin:8px 0 0;padding-left:18px;color:#c3d0e2;font-size:12.5px;line-height:1.45;
+  columns:2;column-gap:26px}
+.onboard li{margin:2px 0;break-inside:avoid}
+.onboard .ob-actions{display:flex;flex-wrap:wrap;gap:8px;align-self:center}
+.onboard .ob-foot{flex-basis:100%;margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+@media (max-width:820px){
+  .onboard ul{columns:1}
+  .onboard .ob-main{flex-basis:100%}
+}
 @media (max-width:1080px){
   .app{grid-template-columns:minmax(0,1fr)}
 }
@@ -212,7 +241,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 <div class="wrap">
   <header class="top">
     <h1>Карта контроля шахматной доски: давление фигур выбранной стороны
-      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Режим «Перевес» показывает разницу давления (белые − чёрные) на одной доске. Клик по клетке — разбор, перетаскивание — ход.</small>
+      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Режим «Перевес» показывает разницу давления (белые − чёрные) на одной доске. Клик по клетке — разбор, перетаскивание — ход. По умолчанию сразу идёт спокойная трансляция Lichess TV: кнопка «Разбирать самому» оставляет позицию и возвращает правку.</small>
     </h1>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <div class="seg" id="viewSeg">
@@ -228,6 +257,25 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       <button class="btn" id="flip2" title="Перевернуть доску и сменить анализируемую сторону (F)">⟲ Перевернуть</button>
     </div>
   </header>
+
+  <div class="onboard" id="onboard" hidden>
+    <div class="ob-main">
+      <div class="ob-title"><span class="ob-dot" aria-hidden="true"></span>Идёт трансляция Lichess TV · <span id="onboardChan">rapid</span></div>
+      <div class="ob-now" id="onboardNow" role="status" aria-live="polite">подключаюсь…</div>
+      <ul>
+        <li><b>Цвет клетки</b> — давление: синий сильнее у белых, красный у чёрных, серый — равенство.</li>
+        <li><b>Кольцо</b> на фигуре — её бьют; толстое кольцо и пунктирная стрелка — фигура висит под боем.</li>
+        <li><b>Пунктирная рамка</b> — связка, а <b>−4</b> в списке «Висят под боем» — столько соперник выигрывает разменом.</li>
+        <li><b>Янтарная клетка</b> — только что сделанный ход; ходы идут по 0.9 с, чтобы карта не мелькала.</li>
+      </ul>
+    </div>
+    <div class="ob-actions">
+      <button class="btn primary" id="onboardKeep" title="Выключить трансляцию и разбирать позицию вручную">Разбирать самому</button>
+      <button class="btn" id="onboardLive">Другой канал</button>
+    </div>
+    <p class="ob-foot">Пока идёт трансляция, доска только для чтения. «Разбирать самому» оставляет последнюю позицию
+      и возвращает правку; ссылка с позицией в адресе и параметр <code>?nolive</code> тоже открывают страницу без трансляции.</p>
+  </div>
 
   <main class="app">
     <section class="boards" id="boards" aria-label="Шахматная доска с картой контроля">
@@ -395,8 +443,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <label for="liveChannel">TV-канал</label>
           <select id="liveChannel">
             <option value="bullet">bullet</option>
-            <option value="blitz" selected>blitz</option>
-            <option value="rapid">rapid</option>
+            <option value="blitz">blitz</option>
+            <option value="rapid" selected>rapid — спокойный темп (по умолчанию)</option>
             <option value="classical">classical</option>
             <option value="ultraBullet">ultraBullet</option>
             <option value="computer">computer</option>
@@ -455,18 +503,24 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         </p>
         <label class="chk"><input type="checkbox" id="liveFollow"> Поворачивать доску за своей стороной</label>
         <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
+        <label class="chk"><input type="checkbox" id="liveAuto" checked> Включать трансляцию при открытии страницы</label>
         <div class="field">
           <label for="livePace">Показ ходов</label>
           <select id="livePace">
-            <option value="0" selected>как приходит (без задержки)</option>
-            <option value="900">не спеша — 0.9 с на ход</option>
+            <option value="0">как приходит (без задержки)</option>
+            <option value="900" selected>не спеша — 0.9 с на ход (по умолчанию)</option>
             <option value="1600">спокойно — 1.6 с на ход</option>
           </select>
         </div>
 
         <h2 class="sec">События</h2>
         <ul class="list" id="liveLog"></ul>
-        <p class="note">TV-канал читается без токена. Для партии с компьютером нужен личный токен
+        <p class="note">TV-канал читается без токена: страница открывается трансляцией канала
+          <b>rapid</b> (партии 10+0 — ход раз в несколько секунд, видно, как меняется карта).
+          Кнопка «Разбирать самому» в баннере над доской оставляет последнюю позицию и возвращает
+          правку, галочка «Включать трансляцию при открытии» выключает автозапуск навсегда,
+          а <code>?nolive</code> в адресе и ссылка с позицией открывают страницу без потока.
+          Для партии с компьютером нужен личный токен
           (<a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">создать</a>)
           со скоупами <code>board:play</code> и <code>challenge:write</code>: токен живёт в
           <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. В партии с
@@ -491,9 +545,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           и в статусе это написано.</p>
         <p class="note">Последний ход показан янтарным: «куда» — плотная клетка со стрелкой,
           «откуда» — бледная клетка в пунктирной рамке и полупрозрачная фигура, которая оттуда
-          ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — выберите «Показ
-          ходов» → «не спеша»: каждая позиция держится не меньше 0.9 с, а если ходы всё равно
-          обгоняют, показывается самый свежий (доска не отстаёт от партии больше чем на ход).</p>
+          ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — «Показ ходов» →
+          «не спеша» включён по умолчанию: каждая позиция держится не меньше 0.9 с, а если ходы
+          всё равно обгоняют, показывается самый свежий (доска не отстаёт от партии больше чем
+          на ход).</p>
         <p class="note">Если долгий поток не открывается (обрыв, прокси, блокировщик рекламы),
           TV-канал обновляется опросом: каждые 3 с — короткий запрос того же потока, первый пакет
           и сразу закрытие. Позиция, имена игроков и последний ход приходят те же, что и при
@@ -509,7 +564,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
     <span>Режим «Перевес» — разница давления белые − чёрные на одной доске.</span>
     <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
-    <span>Live — по желанию: TV-канал Lichess и своя партия с компьютером; в ней можно ходить прямо на доске, TV и партии с людьми — только чтение.</span>
+    <span>Live — по умолчанию: спокойная трансляция Lichess TV (rapid, ход раз в 0.9 с); «Разбирать самому» оставляет позицию и возвращает правку. Своя партия с компьютером — по токену; TV и партии с людьми — только чтение.</span>
   </footer>
 
   <details class="more">
@@ -569,6 +624,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       <li><b>Что даёт анализ.</b> Висящие фигуры (бьют и не защищены либо бьёт более дешёвая),
         слабые поля каждой стороны, давление на короля, контроль центра, рейтинг клеток,
         экспорт матриц в CSV и ссылка с позицией.</li>
+      <li><b>Трансляция при открытии.</b> Вместо пустой доски страница сразу подключается к
+        TV-каналу Lichess <code>rapid</code> без токена — это партии 10+0: ход раз в несколько
+        секунд, каждое решение успевает отразиться на карте. «Показ ходов» по умолчанию
+        «не спеша» (0.9 с на ход), поэтому даже быстрый ответ не мелькает, а доска не отстаёт
+        от партии больше чем на ход. Блиц выбран не был: там ходы обгоняют глаз, а classical
+        может стоять без движения. Трансляция не навязывается: «Разбирать самому» в баннере
+        оставляет последнюю позицию и возвращает правку, «Отключиться» выключает поток,
+        галочка «Включать трансляцию при открытии» снимается навсегда (настройка в
+        <code>localStorage</code>), а ссылка с позицией в адресе и параметр <code>?nolive</code>
+        открывают страницу без трансляции вовсе. Если в канале в этот момент нет партии
+        (Lichess отвечает <code>404</code>), поток берёт следующий канал из списка
+        rapid → classical → best → blitz и пишет об этом в «События».</li>
       <li><b>Синхронизация с Lichess — по желанию.</b> Вкладка «Live» умеет читать TV-канал
         (<code>/api/tv/{channel}/feed</code>) без токена и вести вашу партию с компьютером через
         Board API: партия создаётся из приложения (<code>/api/challenge/ai</code>), поток
@@ -2306,7 +2373,32 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       });
     }
     $('liveConnect').addEventListener('click', () => { liveGo(); });
-    $('liveStop').addEventListener('click', () => { liveStop('по кнопке'); });
+    $('liveStop').addEventListener('click', () => { autoLiveStop('по кнопке'); });
+    /* Галочка «Включать трансляцию при открытии»: снятая — страница открывается
+       с ручного разбора; включённая заново снимает запрет этой вкладки. */
+    $('liveAuto').addEventListener('change', (e) => {
+      setAutoLivePref(e.target.checked);
+      if (e.target.checked) autoLiveClearOff();
+      liveLogLine(e.target.checked
+        ? 'трансляция при открытии включена'
+        : 'трансляция при открытии выключена');
+    });
+    /* Баннер трансляции: «Разбирать самому» оставляет позицию и возвращает правку. */
+    const onboardKeep = $('onboardKeep');
+    if (onboardKeep) {
+      onboardKeep.addEventListener('click', () => {
+        autoLiveStop('разбор вручную');
+        const tab = document.querySelector('.tab[data-tab="analysis"]');
+        if (tab) tab.click();
+      });
+    }
+    const onboardLive = $('onboardLive');
+    if (onboardLive) {
+      onboardLive.addEventListener('click', () => {
+        const tab = document.querySelector('.tab[data-tab="live"]');
+        if (tab) tab.click();
+      });
+    }
     $('livePing').addEventListener('click', () => { liveCheckNet(); });
     $('liveForget').addEventListener('click', () => {
       liveSaveToken('');
@@ -2390,18 +2482,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   /* ============================================================
      7. LIVE — синхронизация с Lichess
      Источники: TV-канал (без токена), партия с компьютером через
-     Board API (токен), публичный стрим партии по id. Сеть уходит
-     только на lichess.org и только по нажатию кнопки.
+     Board API (токен), публичный стрим партии по id.
+     При открытии страница сама берёт TV-канал rapid (спокойный темп);
+     остальные источники — только по кнопке «Подключиться». Кроме
+     lichess.org страница обращается лишь к mc.yandex.ru — это счётчик.
      ============================================================ */
   const LICHESS = 'https://lichess.org';
   const TOKEN_KEY = 'chess_analysis_lichess_token';
+  /* Трансляция при открытии: канал и темп по умолчанию. */
+  const AUTO_CHANNEL = 'rapid';
+  const AUTO_PACE = 900;
+  /* В канале может не быть партии прямо сейчас (Lichess отвечает 404 на пустой
+     канал) — тогда берём следующий по списку: от спокойного к самому людному. */
+  const TV_FALLBACK = ['rapid', 'classical', 'best', 'blitz'];
+  const AUTO_KEY = 'chess_analysis_auto_live';            // localStorage: 1/0 — настройка
+  const AUTO_TAB_KEY = 'chess_analysis_auto_live_off';    // sessionStorage: выключили в этой вкладке
   const live = {
-    active: false, mode: 'tv', kind: 'tv', channel: 'blitz', gameId: '',
+    active: false, mode: 'tv', kind: 'tv', channel: AUTO_CHANNEL, gameId: '',
     token: '', me: '', url: '', status: 'idle', note: '', color: null,
     variant: 'standard', initialFen: '', followTurn: false, showLast: true,
     tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
     polling: false, pollTimer: 0, lastNet: '',
-    pace: 0,                      // минимальное время показа позиции, мс (0 — как приходит)
+    pace: AUTO_PACE,              // минимальное время показа позиции, мс (0 — как приходит)
+    auto: true,                   // трансляция при открытии страницы (галочка в «Live»)
     vsMachine: false,             // соперник — компьютер: такой партией можно управлять отсюда
     moveBusy: false,              // ход отправлен, ждём подтверждения потоком
     promo: null,                  // {from, to} — ждём выбора фигуры превращения
@@ -2504,6 +2607,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         : '\u00a0';
     }
     liveSyncGameLink();
+    syncOnboard();
   }
 
   /* Сбои fetch приходят по-английски («Failed to fetch»): переводим их в
@@ -2552,6 +2656,97 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const el = $('liveToken');
     if (el) el.value = live.token;
     return live.token;
+  }
+
+  /* ---------------- трансляция при открытии ----------------
+     Страница открывается не пустой доской, а живой партией: так видно, как
+     карта меняется от хода к ходу, — но в спокойном темпе. Канал rapid выбран
+     потому, что в блице ходы обгоняют глаз, а в classical партия может стоять
+     без ходов; rapid — это 10+0: ход каждые несколько секунд, и каждое решение
+     успевает отразиться на карте. Показ 0.9 с держит позицию на экране, так что
+     даже ответ в две секунды не мелькает.
+     Трансляция не навязывается: сохранённая позиция в адресе, ?nolive, снятая
+     галочка или кнопка «Отключиться» в этой вкладке её отменяют. */
+  function autoLivePref() {
+    try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch (e) { return live.auto !== false; }
+  }
+  function setAutoLivePref(on) {
+    live.auto = !!on;
+    const el = $('liveAuto');
+    if (el) el.checked = live.auto;
+    try { localStorage.setItem(AUTO_KEY, live.auto ? '1' : '0'); } catch (e) { /* приватный режим */ }
+    if (live.auto) autoLiveClearOff();     // включили снова — запрет вкладки снят
+    return live.auto;
+  }
+  function autoLiveTabOff() {
+    try { return sessionStorage.getItem(AUTO_TAB_KEY) === '1'; } catch (e) { return false; }
+  }
+  function autoLiveMarkOff() {
+    try { sessionStorage.setItem(AUTO_TAB_KEY, '1'); } catch (e) { /* приватный режим */ }
+  }
+  function autoLiveClearOff() {
+    try { sessionStorage.removeItem(AUTO_TAB_KEY); } catch (e) { /* приватный режим */ }
+  }
+  function autoLiveQueryOff() {
+    return /(^|[?&])nolive(=1|=true)?(&|$)/i.test(String(location.search || ''));
+  }
+
+  /* Почему трансляция не включается: одна причина, и каждая — по делу. */
+  function autoLiveWhy() {
+    if (typeof window !== 'undefined' && window.__CHESS_NO_AUTOLIVE__) return 'флаг страницы «без трансляции»';
+    if (!autoLivePref()) return 'галочка «Включать трансляцию при открытии» снята';
+    if (autoLiveTabOff()) return 'трансляцию выключили в этой вкладке';
+    if (autoLiveQueryOff()) return 'в адресе стоит ?nolive';
+    if ((location.hash || '').indexOf('~') >= 0) return 'в адресе сохранённая позиция';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'браузер считает, что сети нет';
+    return '';
+  }
+  function autoLiveWant() { return !autoLiveWhy(); }
+
+  /* Что именно видит пользователь через секунду после открытия страницы. */
+  function syncOnboard() {
+    const box = $('onboard');
+    if (!box) return false;
+    const tv = live.active && live.mode === 'tv';
+    box.hidden = !tv;
+    if (!tv) return false;
+    const ch = $('onboardChan');
+    if (ch) ch.textContent = live.channel || AUTO_CHANNEL;
+    const now = $('onboardNow');
+    if (now) {
+      /* Статус начинается с «TV · rapid · …» — в баннере канал уже в заголовке,
+         поэтому оставляем игроков, часы и темп. */
+      let txt = live.note || 'подключаюсь…';
+      const prefix = 'TV · ' + (live.channel || AUTO_CHANNEL);
+      if (txt.indexOf(prefix) === 0) txt = txt.slice(prefix.length).replace(/^\s*·\s*/, '');
+      now.textContent = txt || 'подключаюсь…';
+    }
+    return true;
+  }
+
+  function autoLiveStart() {
+    if (!autoLiveWant()) { live.auto = false; syncOnboard(); return false; }
+    live.auto = true;
+    live.mode = 'tv';
+    live.channel = AUTO_CHANNEL;
+    const mode = $('liveMode'), ch = $('liveChannel'), pace = $('livePace');
+    if (mode) mode.value = 'tv';
+    if (ch) ch.value = AUTO_CHANNEL;
+    if (pace) pace.value = String(AUTO_PACE);
+    liveSetPace(AUTO_PACE);
+    const p = liveGo();                    // сбой потока уже показан в статусе
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    return true;
+  }
+
+  /* «Разбирать самому» и «Отключиться»: трансляция выключается, позиция остаётся. */
+  function autoLiveStop(reason) {
+    autoLiveMarkOff();
+    live.auto = false;
+    const was = liveStop(reason || 'карта для разбора');
+    if (was) liveLogLine('✕ трансляция выключена — доска снова редактируется');
+    syncOnboard();
+    return was;
   }
 
   /* Ручной ввод не должен спорить с потоком: сначала выключаем синхронизацию. */
@@ -2849,6 +3044,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         live.job = openNdjson(cfg.fallback, {});
         return;
       }
+      /* TV: пустой канал — это 404, и он лечится сменой канала, а не ошибкой. */
+      if (code === 404 && !cfg.fallback && liveTvFallback()) return;
       liveSetStatus('error', liveDescribe(code));
       if (code === 401 || code === 403 || code === 404) {   // повторять бессмысленно
         live.active = false;
@@ -3009,6 +3206,24 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (kind === 'tv') return LICHESS + '/api/tv/' + encodeURIComponent(o.channel || 'blitz') + '/feed';
     if (kind === 'board') return LICHESS + '/api/board/game/stream/' + id;
     return LICHESS + '/api/stream/game/' + id;
+  }
+
+  /* Пустой TV-канал: Lichess отдаёт 404 на /api/tv/{channel}/feed, если в нём
+     нет партии. Вместо ошибки берём следующий канал из TV_FALLBACK — только
+     для каналов из списка, выбор пользователя вне списка не трогаем. */
+  function liveTvFallback() {
+    const i = TV_FALLBACK.indexOf(live.channel);
+    if (i < 0 || i + 1 >= TV_FALLBACK.length) return false;
+    const next = TV_FALLBACK[i + 1];
+    const empty = live.channel;
+    live.channel = next;
+    const sel = $('liveChannel');
+    if (sel) sel.value = next;
+    live.url = liveUrlFor('tv', live);
+    liveLogLine('в канале «' + empty + '» нет партии — беру «' + next + '»');
+    liveSetStatus('wait', 'в канале «' + empty + '» нет партии — переключаюсь на «' + next + '»');
+    live.job = openNdjson(live.url, {});
+    return true;
   }
 
   function liveStop(reason) {
@@ -3329,6 +3544,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         setPace: (ms) => liveSetPace(ms),
         hold: () => liveHold.length,
         holdClear: () => liveHoldClear(),
+        /* Трансляция при открытии: решение, настройка и запуск без сети. */
+        auto() {
+          return {
+            want: autoLiveWant(), why: autoLiveWhy(), pref: autoLivePref(), tabOff: autoLiveTabOff(),
+            channel: AUTO_CHANNEL, pace: AUTO_PACE, on: !!live.auto,
+            banner: !!($('onboard') && !$('onboard').hidden),
+            bannerText: ($('onboardNow') || {}).textContent || '',
+          };
+        },
+        setAuto: (v) => setAutoLivePref(v),
+        autoStart: () => autoLiveStart(),
+        autoStop: (why) => autoLiveStop(why),
         /* Ход из приложения: только в партии с компьютером и только своей фигурой. */
         canMove: () => liveCanMove(),
         vsMachine: () => live.vsMachine,
@@ -3367,6 +3594,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('showXray').checked = ui.showXray;
     $('liveMode').value = live.mode;
     $('liveChannel').value = live.channel;
+    $('livePace').value = String(live.pace);
+    $('liveAuto').checked = autoLivePref();
     $('liveFollow').checked = ui.followTurn;
     $('liveLast').checked = ui.showLast;
 
@@ -3388,6 +3617,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       ro.observe(boardsEl);
       ro.observe(boardA.card);
     }
+
+    /* Страница открывается живой трансляцией: сначала карта, потом кнопки.
+       Отменяется галочкой «Включать трансляцию при открытии», параметром
+       ?nolive, ссылкой с позицией в адресе и кнопкой «Отключиться». */
+    autoLiveStart();
   }
 
   const scope = typeof window !== 'undefined' ? window : globalThis;
@@ -3395,5 +3629,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   init();
 })();
 </script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114827735', 'ym');
+
+    ym(114827735, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114827735" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
 </body>
 </html>

@@ -56,7 +56,11 @@ $js   = [System.IO.File]::ReadAllText("$dir\_selftest_v2.js", [System.Text.Encod
 $reportPath = Join-Path $dir '_selftest_v2_report.txt'
 
 # ---------------- стадия 1: песочница с тестами ----------------
-$page = $html.Replace('</body>', "<script>`r`n$js`r`n</script>`r`n</body>")
+# Флаг __CHESS_NO_AUTOLIVE__ выключает автозапуск трансляции: тесты не должны
+# ходить в сеть за TV-каналом, пока проверяют движок и Live на заглушках.
+$noAuto = '<script>window.__CHESS_NO_AUTOLIVE__=true;</script>'
+$page = $html.Replace('<head>', '<head>' + $noAuto)
+$page = $page.Replace('</body>', "<script>`r`n$js`r`n</script>`r`n</body>")
 $pagePath = Join-Path $tmp 'chess_analysis_selftest.html'
 $domPath  = Join-Path $tmp 'chess_analysis_selftest_dom.txt'
 $errPath  = Join-Path $tmp 'chess_analysis_selftest_err.txt'
@@ -75,13 +79,27 @@ $suite = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim()
 # ---------------- стадия 2: холодный старт по ссылке #fen~ход ----------------
 $hashFen  = '8/8/8/8/3Q4/8/8/4K2k b - - 0 1'
 $hashCode = '8_8_8_8_3Q4_8_8_4K2k~b'
+# Флага «без трансляции» здесь нет: страница должна сама понять, что в адресе
+# позиция, и не подключаться к TV. Иначе позицию из ссылки затрёт поток.
 $probeJs = "<script>(function(){var q=document.getElementById('fen');var p=document.createElement('pre');" +
-  "p.id='PROBE';p.textContent='fen='+q.value+'~sum='+document.getElementById('sumSide').textContent;" +
+  "var a=(window.__ANALYSIS__&&window.__ANALYSIS__.live)?window.__ANALYSIS__.live.auto():null;" +
+  "p.id='PROBE';p.textContent='fen='+q.value+'~sum='+document.getElementById('sumSide').textContent+" +
+  "'~want='+(a&&a.want?1:0)+'~banner='+(a&&a.banner?1:0);" +
   "document.body.appendChild(p);})();</script>`r`n</body>"
 $probePath = Join-Path $tmp 'chess_analysis_hashprobe.html'
 [System.IO.File]::WriteAllText($probePath, $html.Replace('</body>', $probeJs), $utf8)
 $probeDom = Invoke-Browser (([System.Uri]$probePath).AbsoluteUri + '#' + $hashCode) `
   (Join-Path $tmp 'chess_analysis_hashprobe_dom.txt') (Join-Path $tmp 'chess_analysis_hashprobe_err.txt') 60000
+
+# ---------------- стадия 3: ?nolive — страница без трансляции ----------------
+$plainJs = "<script>(function(){var q=document.getElementById('fen');var p=document.createElement('pre');" +
+  "var a=(window.__ANALYSIS__&&window.__ANALYSIS__.live)?window.__ANALYSIS__.live.auto():null;" +
+  "p.id='PROBE';p.textContent='fen='+q.value+'~want='+(a&&a.want?1:0)+'~banner='+(a&&a.banner?1:0);" +
+  "document.body.appendChild(p);})();</script>`r`n</body>"
+$plainPath = Join-Path $tmp 'chess_analysis_noliveprobe.html'
+[System.IO.File]::WriteAllText($plainPath, $html.Replace('</body>', $plainJs), $utf8)
+$plainDom = Invoke-Browser (([System.Uri]$plainPath).AbsoluteUri + '?nolive=1') `
+  (Join-Path $tmp 'chess_analysis_noliveprobe_dom.txt') (Join-Path $tmp 'chess_analysis_noliveprobe_err.txt') 60000
 
 $cold = New-Object System.Collections.Generic.List[string]
 $coldFails = 0
@@ -101,6 +119,18 @@ if (-not $probe) {
     [void][int]::TryParse($pp[1].Replace('sum=', ''), [ref]$sw)
   }
   Cold-Check 'холодный старт по ссылке: пересчёт не пустой' ($sw -gt 0) "давление $sw"
+  Cold-Check 'холодный старт по ссылке: трансляция не включается' ($pp.Length -ge 3 -and $pp[2] -eq 'want=0') $pp[2]
+  Cold-Check 'холодный старт по ссылке: баннер трансляции скрыт' ($pp.Length -ge 4 -and $pp[3] -eq 'banner=0') $pp[3]
+}
+
+$plain = Text-Of $plainDom 'PROBE'
+if (-not $plain) {
+  Cold-Check '?nolive: проба отработала' $false 'блок PROBE не найден'
+} else {
+  $pn = $plain.Split('~')
+  Cold-Check '?nolive: страница без трансляции' ($pn.Length -ge 2 -and $pn[1] -eq 'want=0') $pn[1]
+  Cold-Check '?nolive: баннер трансляции скрыт' ($pn.Length -ge 3 -and $pn[2] -eq 'banner=0') $pn[2]
+  Cold-Check '?nolive: на доске начальная позиция' ($pn[0] -eq 'fen=rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1') $pn[0]
 }
 
 # ---------------- отчёт ----------------

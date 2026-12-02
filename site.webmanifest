@@ -1,0 +1,20 @@
+{
+  "name": "Карта контроля шахматной доски",
+  "short_name": "Карта контроля",
+  "description": "Тепловая карта давления шахматных фигур: висящие фигуры, связки, оценка размена, контроль центра. По умолчанию — спокойная трансляция Lichess TV.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./chess_analysis.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "categories": ["games", "education", "utilities"],
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
