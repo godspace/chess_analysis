@@ -37,6 +37,37 @@
     return b;
   }
 
+  /* Связки: ближайшая своя фигура на луче от короля, а за ней — слайдер
+     соперника, бьющий вдоль того же луча. Ключ — клетка связанной фигуры. */
+  function refPins(board) {
+    const pin = new Array(64).fill(null);
+    const slider = (t, dr, df) =>
+      (dr !== 0 && df !== 0 && (t === 3 || t === 5)) ||
+      ((dr === 0) !== (df === 0) && (t === 4 || t === 5));
+    for (let k = 0; k < 64; k++) {
+      const kp = board[k];
+      if (!kp || Math.abs(kp) !== 6) continue;
+      const white = kp > 0;
+      for (const d of REF_ALL) {
+        let r = (k >> 3) + d[0], f = (k & 7) + d[1], blocker = -1;
+        while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+          if (board[r * 8 + f]) { blocker = r * 8 + f; break; }
+          r += d[0]; f += d[1];
+        }
+        if (blocker < 0 || (board[blocker] > 0) !== white) continue;
+        let r2 = r + d[0], f2 = f + d[1], pinner = -1;
+        while (r2 >= 0 && r2 < 8 && f2 >= 0 && f2 < 8) {
+          if (board[r2 * 8 + f2]) { pinner = r2 * 8 + f2; break; }
+          r2 += d[0]; f2 += d[1];
+        }
+        if (pinner < 0 || (board[pinner] > 0) === white) continue;
+        if (!slider(Math.abs(board[pinner]), d[0], d[1])) continue;
+        pin[blocker] = { dr: d[0], df: d[1], by: pinner };
+      }
+    }
+    return pin;
+  }
+
   function refModel(board, blockMode, countOrigin) {
     const acc = {
       w: new Array(64).fill(0), b: new Array(64).fill(0),
@@ -51,27 +82,32 @@
       if (blockMode === 'own') return (occ > 0) !== white;
       return false;                                  // 'all': любая фигура останавливает луч
     }
+    const pin = refPins(board);
     for (let r = 0; r < 8; r++) {
       for (let f = 0; f < 8; f++) {
         const p = board[r * 8 + f];
         if (!p) continue;
         const white = p > 0, type = Math.abs(p), w = REF_W[type];
+        const pn = pin[r * 8 + f];                   // связка: атаки только вдоль луча
         if (type === 1) {
           const rr = r + (white ? -1 : 1);
           if (rr >= 0 && rr < 8) {
-            if (f > 0) add(rr, f - 1, white, w);
-            if (f < 7) add(rr, f + 1, white, w);
+            if (f > 0 && (!pn || pn.by === rr * 8 + (f - 1))) add(rr, f - 1, white, w);
+            if (f < 7 && (!pn || pn.by === rr * 8 + (f + 1))) add(rr, f + 1, white, w);
           }
-        } else if (type === 2 || type === 6) {
-          for (const d of (type === 2 ? REF_KN : REF_ALL)) add(r + d[0], f + d[1], white, w);
+        } else if (type === 2) {
+          if (!pn) for (const d of REF_KN) add(r + d[0], f + d[1], white, w);
+        } else if (type === 6) {
+          for (const d of REF_ALL) add(r + d[0], f + d[1], white, w);
         } else {
           const dirs = type === 3 ? REF_DIAG : type === 4 ? REF_ORTH : REF_ALL;
           for (const d of dirs) {
+            if (pn && d[0] * pn.df - d[1] * pn.dr !== 0) continue;   // не вдоль линии связки
             let rr = r + d[0], ff = f + d[1];
             while (add(rr, ff, white, w)) { rr += d[0]; ff += d[1]; }
           }
         }
-        if (countOrigin) {
+        if (countOrigin && !pn) {
           const t = r * 8 + f;
           if (white) { acc.w[t] += w; acc.cw[t]++; } else { acc.b[t] += w; acc.cb[t]++; }
         }
@@ -920,6 +956,136 @@
       $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
       setChk('rings', true);
       setChk('numbers', true);
+      A.setFen(START);
+    }
+
+    /* ---------- 19. связки и оценка размена (SEE-lite) ---------- */
+    {
+      A.setMode('side');
+      A.setSide(1);
+      A.setOptions({ blockMode: 'all', skipOrigin: true, metric: 'weight' });
+      /* Перехват рамок: слой связок рисует strokeRect, кольца — дуги. */
+      const rects = (fn) => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const o = proto.strokeRect;
+        const out = [];
+        proto.strokeRect = function (x, y, w, h) {
+          out.push({ x: x, y: y, w: w, h: h, color: rgbKey(this.strokeStyle) });
+          return o.apply(this, arguments);
+        };
+        try { fn(); } finally { proto.strokeRect = o; }
+        return out;
+      };
+      const VIOLET = '178,140,255';
+
+      /* Конь e2 — единственный блокер между королём e1 и ладьёй e8. */
+      const PIN_N = 'k3r3/8/8/8/8/8/4N3/4K3 w - - 0 1';
+      A.setFen(PIN_N);
+      const pins = A.pinned();
+      check('связки: конь e2 связан ладьёй e8',
+        pins.length === 1 && pins[0].sq === 'e2' && pins[0].by === 'e8', JSON.stringify(pins));
+      check('связки: атаки связанного коня не считаются',
+        A.at('c3').w === 0 && A.at('d4').w === 0 && A.at('g3').w === 0 && A.at('f4').w === 0,
+        [A.at('c3').w, A.at('d4').w, A.at('g3').w, A.at('f4').w].join('/'));
+      cmpAll('связки: конь e2 совпадает с эталоном', PIN_N, 'all', false);
+
+      setChk('rings', true);
+      const pr = rects(() => A.setFen(PIN_N));
+      const frames = pr.filter((d) => d.color === VIOLET);
+      check('связки: на доске пунктирная рамка вокруг связанного коня',
+        frames.length === 1 && cellOfPoint(frames[0].x + frames[0].w / 2, frames[0].y + frames[0].h / 2,
+          A.geom('A')) === SQ('e2'),
+        JSON.stringify(frames) + ' ожидали клетку e2');
+      const pinText = $('pinned').textContent.replace(/\s+/g, ' ');
+      check('связки: список «Связки» называет связывающую фигуру',
+        /e2/.test(pinText) && /e8/.test(pinText) && /связка/.test(pinText), pinText);
+
+      /* Связанная ладья бьёт только вдоль линии связки. */
+      const PIN_R = 'k2r4/8/8/8/8/8/3R4/3K4 w - - 0 1';
+      A.setFen(PIN_R);
+      check('связки: связанная ладья бьёт только вдоль линии связки',
+        A.at('d5').w === 5 && A.at('d1').w === 5 && A.at('h2').w === 0 && A.at('a2').w === 0,
+        [A.at('d5').w, A.at('d1').w, A.at('h2').w, A.at('a2').w].join('/'));
+      cmpAll('связки: связанная ладья совпадает с эталоном', PIN_R, 'all', false);
+
+      /* Защита связанной фигурой не считается: слон c3 остаётся без защиты. */
+      const PIN_DEF = 'k3r3/8/8/8/1p6/2B5/4N3/4K3 w - - 0 1';
+      A.setFen(PIN_DEF);
+      check('связки: связанный конь не защищает слона c3',
+        A.attackers('c3').white.length === 0, JSON.stringify(A.attackers('c3')));
+      check('связки: слон c3 висит — защиты от связанного коня нет',
+        A.hanging('c3') === true && A.seeLoss('c3') === 3,
+        A.hanging('c3') + ' / −' + A.seeLoss('c3'));
+
+      /* Король не «дешёвый атакующий»: прикрытый королём конь не висит. */
+      A.setFen('8/8/8/4k3/3N4/4K3/8/8 w - - 0 1');
+      check('размен: прикрытый королём конь не висит от чужого короля',
+        A.hanging('d4') === false && A.seeLoss('d4') === 0,
+        A.hanging('d4') + ' / ' + A.seeLoss('d4'));
+
+      /* Размен в два хода: ладью бьют пешкой, пешку отыгрывают — теряем 4, не 5. */
+      A.setFen('k7/8/4p3/3p4/4R3/5P2/8/7K w - - 0 1');
+      check('размен: ладья e4 под пешкой d5 теряет 4, а не всю ладью',
+        A.hanging('e4') === true && A.seeLoss('e4') === 4, '−' + A.seeLoss('e4'));
+      const seeText = $('hung').textContent.replace(/\s+/g, ' ');
+      check('размен: список «Висят под боем» показывает величину потери',
+        /−4/.test(seeText) && /e4/.test(seeText), seeText);
+
+      /* Равный размен висящим не считается: 1 − 1 = 0. */
+      A.setFen('k7/8/8/3p4/4P3/5P2/8/7K w - - 0 1');
+      check('размен: равный размен (пешка за пешку) не висит',
+        A.hanging('e4') === false && A.seeLoss('e4') === 0, '−' + A.seeLoss('e4'));
+      check('размен: удар по незащищённой пешке по-прежнему виден',
+        A.hanging('d5') === true && A.seeLoss('d5') === 1, '−' + A.seeLoss('d5'));
+
+      /* Случайные позиции (детерминированный ГПСЧ). Движок и эталонная модель
+         обязаны совпасть по всем 64 клеткам: именно это ловит расхождение
+         в правилах связок — руками все комбинации лучей не перебрать. */
+      const LET = ['', 'p', 'n', 'b', 'r', 'q', 'k'];
+      const fenOf = (b) => {
+        let s = '';
+        for (let r = 0; r < 8; r++) {
+          let gap = 0;
+          for (let f = 0; f < 8; f++) {
+            const p = b[(r << 3) | f];
+            if (!p) { gap++; continue; }
+            if (gap) { s += gap; gap = 0; }
+            s += p > 0 ? LET[p].toUpperCase() : LET[-p];
+          }
+          if (gap) s += gap;
+          if (r < 7) s += '/';
+        }
+        return s + ' w - - 0 1';
+      };
+      let seed = 20241207;
+      const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+      const badRnd = [];
+      for (let it = 0; it < 40; it++) {
+        const b = new Array(64).fill(0);
+        b[rnd(64)] = 6;                                   // белый король
+        let kb = rnd(64);
+        while (b[kb]) kb = rnd(64);
+        b[kb] = -6;                                       // чёрный король
+        const pieces = 4 + rnd(7);
+        for (let i = 0; i < pieces; i++) {
+          const to = rnd(64);
+          if (b[to]) continue;
+          const t = 1 + rnd(5);
+          b[to] = rnd(2) ? t : -t;
+        }
+        const fen = fenOf(b);
+        A.setFen(fen);
+        const R = refModel(parseFen(fen), 'all', false);
+        const got = A.press();
+        for (let sq2 = 0; sq2 < 64; sq2++) {
+          if (got.w[sq2] !== R.w[sq2] || got.b[sq2] !== R.b[sq2]) {
+            badRnd.push(fen + ' ' + sqn(sq2) + ': ' + got.w[sq2] + '/' + got.b[sq2] + ' vs ' + R.w[sq2] + '/' + R.b[sq2]);
+          }
+        }
+      }
+      check('связки: 40 случайных позиций сходятся с эталоном', badRnd.length === 0, badRnd.slice(0, 3).join(' | '));
+
+      A.setOptions({ blockMode: 'all', skipOrigin: true });
       A.setFen(START);
     }
   }

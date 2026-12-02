@@ -203,7 +203,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     считает давление фигур на все 64 клетки за одну выбранную сторону (переворот доски переключает
     сторону) либо разницу давления «белые − чёрные» в режиме «Перевес». Карта показывает сумму весов
     атакующих фигур (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9),
-    находит висящие фигуры, слабые поля и давление на короля соперника, отдельным слоем считает
+    находит висящие фигуры с оценкой потери разменом (SEE-lite), связанные фигуры, слабые поля
+    и давление на короля соперника, отдельным слоем считает
     двойное покрытие (прострел на поле, которое прикрывает сам блокер), поддерживает загрузку FEN
     и экспорт матриц в CSV.
   </p>
@@ -269,6 +270,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
         <h2 class="sec">Висят под боем</h2>
         <ul class="list" id="hung"></ul>
+
+        <h2 class="sec">Связки</h2>
+        <ul class="list" id="pinned"></ul>
+        <p class="note">Связанная фигура стоит на линии «король — чужая фигура» и уйти с неё
+          не может. Её атаки вне этой линии в давление не идут — и защитой она тоже не
+          считается, поэтому прикрытая только связкой фигура попадает в список выше.</p>
 
         <h2 class="sec">Слабые поля (бьёт соперник, не защищены)</h2>
         <ul class="list" id="weak"></ul>
@@ -340,8 +347,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           толстое — фигура висит (защиты нет или бьёт более дешёвая), тонкое — бьют, но размен
           не в минус. От каждой висящей фигуры идёт пунктирная стрелка от тех, кто её бьёт, —
           видно, не наводя мышь. Наведение или клик по любой фигуре покажет всех её атакующих.
-          Всплывающая табличка с числами у курсора по умолчанию скрыта — она закрывает поле;
-          включить её можно галочкой «Подсказка клетки за курсором».</p>
+          Та же галочка включает слой связок: пунктирная рамка вокруг связанной фигуры и тонкая
+          линия к связывающей фигуре. Всплывающая табличка с числами у курсора по умолчанию
+          скрыта — она закрывает поле; включить её можно галочкой «Подсказка клетки за курсором».</p>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
 
         <h2 class="sec">Модель атак</h2>
@@ -532,6 +540,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         поэтому им можно смотреть партию со стороны. Наведение или выбор клетки добавляет
         такие же линии от всех атакующих, включая прикрытую фигуру. Галочка «Обводить фигуры
         под боем» в «Вид» убирает слой целиком.</li>
+      <li><b>Связки.</b> Фигура, стоящая единственным своим блокером между королём и слайдером
+        соперника (ладья, слон, ферзь) вдоль одной линии, помечается пунктирной рамкой, а к
+        связывающей фигуре идёт тонкая линия. Ходить с линии она не может, поэтому её атаки вне
+        линии связки в давление не идут, и защитником она не считается: прикрытая только связкой
+        фигура попадает в «Висят под боем». Связанная ладья или ферзь продолжают держать саму
+        линию (в обе стороны), связанный конь не бьёт ничего, связанная пешка — только
+        связывающую фигуру. Список «Связки» называет пару: `♘e2 · связка ♜ e8`.</li>
+      <li><b>Оценка размена.</b> У каждой висящей фигуры в списке стоит величина потери: `−4`
+        значит «соперник выигрывает 4 единицы». Это упрощённый SEE: стороны бьют по очереди
+        самой дешёвой фигурой и вправе отказаться, король в цепочке ходит только туда, где
+        сопернику нечем отыграть. Поэтому «ладья под пешкой, которую отыгрывают» даёт −4, а не
+        −5, а прикрытый своим королём конь не «висит» от чужого короля.</li>
       <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
         если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
         блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
@@ -641,6 +661,52 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   };
   const perf = { us: 0, ops: 0 };
 
+  /* ---------------- связки ----------------
+     Связанная фигура — единственная своя фигура на луче от короля, а за ней
+     стоит слайдер соперника, бьющий вдоль того же луча. Уйти с луча такая
+     фигура не может, поэтому её атаки вне линии связки в давление не идут:
+     иначе связанный конь «защищает» всё вокруг, хотя брать не может.
+     pinDir — направление от короля к фигуре (−1 — не связана),
+     pinBy  — клетка связывающей фигуры (−1 — нет). */
+  const pinDir = new Int8Array(64), pinBy = new Int8Array(64);
+  /* Параллельность направлений: связанному слайдеру остаются только лучи вдоль
+     линии связки (в обе стороны), остальное отбрасывается. */
+  const PAR = DIRS.map((a) => DIRS.map((b) => a[0] * b[1] - a[1] * b[0] === 0));
+
+  function scanPins() {
+    pinDir.fill(-1); pinBy.fill(-1);
+    for (let k = 0; k < 64; k++) {
+      const kp = board[k];
+      if (!kp || (kp > 0 ? kp : -kp) !== K) continue;
+      const white = kp > 0;
+      for (let d = 0; d < 8; d++) {
+        const dr = DIRS[d][0], df = DIRS[d][1];
+        let r = (k >> 3) + dr, f = (k & 7) + df, blocker = -1;
+        while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+          const t = (r << 3) | f;
+          if (board[t]) { blocker = t; break; }
+          r += dr; f += df;
+        }
+        if (blocker < 0) continue;
+        if ((board[blocker] > 0) !== white) continue;   // первый на луче чужой — свои за ним не связаны
+        /* За своим блокером ищем ближайшую фигуру: связать может только она. */
+        let r2 = r + dr, f2 = f + df, pinner = -1;
+        while (r2 >= 0 && r2 < 8 && f2 >= 0 && f2 < 8) {
+          const t2 = (r2 << 3) | f2;
+          if (board[t2]) { pinner = t2; break; }
+          r2 += dr; f2 += df;
+        }
+        if (pinner < 0) continue;
+        const pp = board[pinner];
+        if ((pp > 0) === white) continue;
+        const pt = pp > 0 ? pp : -pp;
+        if (pt !== B && pt !== R && pt !== Q) continue;  // связывает только слайдер
+        if (!covers(pp, -dr, -df)) continue;             // и только вдоль этого луча
+        pinDir[blocker] = d; pinBy[blocker] = pinner;
+      }
+    }
+  }
+
   /* Полный пересчёт: O(фигуры × длина лучей), без колбэков и аллокаций. */
   function analyze(measure) {
     const t0 = measure ? performance.now() : 0;
@@ -653,12 +719,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const skip = ui.skipOrigin;
     let wLo = 0, wHi = 0, bLo = 0, bHi = 0, ops = 0;
 
+    scanPins();
+
     for (let sq = 0; sq < 64; sq++) {
       const p = board[sq];
       if (p === 0) continue;
       const white = p > 0;
       const type = white ? p : -p;
       const w = WT[type];
+      /* Связанная фигура: атаки считаем только вдоль линии связки (pinDir),
+         и только на клетку связывающей фигуры из прыжковых фигур (pinBy). */
+      const axis = pinDir[sq], pinned = axis >= 0, pinner = pinBy[sq];
       const pw = white ? pressW : pressB;
       const pc = white ? cntW : cntB;
       let mLo = 0, mHi = 0;
@@ -667,12 +738,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         const list = type === N ? KN[sq] : type === K ? KG[sq] : PAWN[white ? 0 : 1][sq];
         for (let i = 0; i < list.length; i++) {
           const t = list[i];
+          if (pinned && t !== pinner) continue;
           pw[t] += w; pc[t]++; ops++;
           if (t < 32) mLo |= 1 << t; else mHi |= 1 << (t - 32);
         }
       } else {
         const dirs = type === B ? DIAGS : type === R ? ORTHS : ALLDIRS;
         for (let k = 0; k < dirs.length; k++) {
+          if (pinned && !PAR[axis][dirs[k]]) continue;
           const dr = DIRS[dirs[k]][0], df = DIRS[dirs[k]][1];
           const line = RAY[dirs[k]][sq];
           for (let i = 0; i < line.length; i++) {
@@ -697,7 +770,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         }
       }
 
-      if (!skip) {
+      /* Клетку под самой фигурой связанная фигура тоже не «держит»: она её не
+         защищает, а стоит на ней. */
+      if (!skip && !pinned) {
         pw[sq] += w; pc[sq]++; ops++;
         if (sq < 32) mLo |= 1 << sq; else mHi |= 1 << (sq - 32);
       }
@@ -718,23 +793,30 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const cw = new Int32Array(64), cb = new Int32Array(64);
     const bm = ui.blockMode, sk = ui.skipOrigin;
 
+    scanPins();                       // та же модель связок, что и в v2
+
     function eachTarget(sq, cb2) {
       const piece = board[sq];
       if (!piece) return;
       const white = piece > 0, type = piece < 0 ? -piece : piece;
       const r0 = sq >> 3, f0 = sq & 7;
+      const axis = pinDir[sq], pinned = axis >= 0, pinner = pinBy[sq];
       if (type === P) {
         const r = r0 + (white ? -1 : 1);
         if (r >= 0 && r < 8) {
-          if (f0 > 0) cb2((r << 3) | (f0 - 1));
-          if (f0 < 7) cb2((r << 3) | (f0 + 1));
+          /* Связанная пешка бьёт только связывающую фигуру — если та стоит
+             прямо по диагонали хода. */
+          if (f0 > 0) { const t = (r << 3) | (f0 - 1); if (!pinned || t === pinner) cb2(t); }
+          if (f0 < 7) { const t = (r << 3) | (f0 + 1); if (!pinned || t === pinner) cb2(t); }
         }
       } else if (type === N || type === K) {
+        if (pinned) return;                       // связанный конь не бьёт ничего
         const offs = type === N ? KN[sq] : KG[sq];
         for (let i = 0; i < offs.length; i++) cb2(offs[i]);
       } else {
         const dirs = type === B ? DIAGS : type === R ? ORTHS : ALLDIRS;
         for (let k = 0; k < dirs.length; k++) {
+          if (pinned && !PAR[axis][dirs[k]]) continue;
           const dr = DIRS[dirs[k]][0], df = DIRS[dirs[k]][1];
           let r = r0 + dr, f = f0 + df;
           while (r >= 0 && r < 8 && f >= 0 && f < 8) {
@@ -754,7 +836,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       eachTarget(sq, (t) => {
         if (white) { hw[t] += w; cw[t]++; } else { hb[t] += w; cb[t]++; }
       });
-      if (!sk) {
+      if (!sk && pinDir[sq] < 0) {
         if (white) { hw[sq] += w; cw[sq]++; } else { hb[sq] += w; cb[sq]++; }
       }
     }
@@ -947,13 +1029,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   /* Самый дешёвый атакующий и его клетка: значение нужно для «висит / размен
-     не в минус», клетка — чтобы в списке назвать конкретную фигуру. */
+     не в минус», клетка — чтобы в списке назвать конкретную фигуру.
+     Король атакующим не считается: прикрытую фигуру он взять не может, а если
+     фигура без защиты, это и так видно по флагу `defended`. */
   function cheapestAttackerSq(sq, white) {
     let best = 99, from = -1;
     for (let i = 0; i < 64; i++) {
       const p = board[i];
       if (p === 0 || (p > 0) !== white || !pieceAttacks(i, sq)) continue;
-      const w = WT[p > 0 ? p : -p];
+      const t = p > 0 ? p : -p;
+      if (t === K) continue;
+      const w = WT[t];
       if (w < best) { best = w; from = i; }
     }
     return { sq: from, w: best };
@@ -962,17 +1048,66 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return cheapestAttackerSq(sq, white).w;
   }
 
+  /* ---------------- размен на клетке (SEE-lite) ----------------
+     Стороны бьют по очереди, каждая — самой дешёвой фигурой, и вправе
+     отказаться от взятия. Возвращает чистый выигрыш материала (в весах) для
+     стороны, начинающей взятие. Король оценивается «бесконечной» ценой: иначе
+     он был бы самым дешёвым атакующим, и любая прикрытая фигура «висела» бы
+     из-за веса K = 1. */
+  const SEE_KING = 1000;
+
+  function seeAttackers(sq, white) {
+    const out = [];
+    for (let from = 0; from < 64; from++) {
+      const p = board[from];
+      if (p === 0 || (p > 0) !== white || !pieceAttacks(from, sq)) continue;
+      const t = p > 0 ? p : -p;
+      out.push(t === K ? SEE_KING : WT[t]);
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  function seeSwing(sq, white) {
+    const p = board[sq];
+    if (!p) return 0;
+    const W = seeAttackers(sq, true), B = seeAttackers(sq, false);
+    /* rec(occ, чей ход, сколько потрачено у белых, у чёрных) — выигрыш стороны,
+       которой принадлежит ход, если на клетке стоит фигура ценой occ.
+       Король бьёт только там, где сопернику больше нечем отыграть: иначе он
+       «съел» бы прикрытую фигуру на бумаге. */
+    const rec = (occ, byWhite, iw, ib) => {
+      const list = byWhite ? W : B, i = byWhite ? iw : ib;
+      const other = byWhite ? B : W, j = byWhite ? ib : iw;
+      if (i >= list.length) return 0;                 // бить больше нечем
+      const v = list[i];
+      if (v === SEE_KING && j < other.length) return 0;
+      return Math.max(0, occ - rec(v, !byWhite, byWhite ? iw + 1 : iw, byWhite ? ib : ib + 1));
+    };
+    return rec(WT[p > 0 ? p : -p], white, 0, 0);
+  }
+
   /* Признак «висит» — один и тот же для колец, стрелок и списков: фигуру бьют
      и либо защиты нет, либо бьёт более дешёвая фигура (размен в минус).
-     Возвращает вес жертвы или -1, если висящей её назвать нельзя. */
-  function hangingVal(sq) {
+     loss — сколько на этом реально выигрывает соперник: считается цепочкой
+     разменов, поэтому «ладья под пешкой» даёт −4, а не −5. */
+  function hangingInfo(sq) {
     const p = board[sq];
-    if (!p) return -1;
+    if (!p) return null;
     const white = p > 0, type = white ? p : -p, val = WT[type];
-    if (type === K) return -1;                     // короля «висящим» не зовём
-    if (!isAttacked(sq, !white)) return -1;        // никто не бьёт — обводить нечего
-    if (!isAttacked(sq, white)) return val;        // не прикрыта
-    return cheapestAttackerSq(sq, !white).w < val ? val : -1;
+    if (type === K) return null;                     // короля «висящим» не зовём
+    if (!isAttacked(sq, !white)) return null;        // никто не бьёт — обводить нечего
+    const defended = isAttacked(sq, white);          // защиты от связанной фигуры тут уже нет
+    const cap = cheapestAttackerSq(sq, !white);
+    if (defended && !(cap.sq >= 0 && cap.w < val)) return null;
+    const see = seeSwing(sq, !white);
+    const loss = see > 0 ? see : Math.max(1, val - cap.w);
+    return { sq, type, white, val, loss, cheap: cap.w, cheapSq: cap.sq, defended };
+  }
+
+  /* Вес жертвы или −1 — для колец и стрелок, которым нужен только признак. */
+  function hangingVal(sq) {
+    const h = hangingInfo(sq);
+    return h ? h.val : -1;
   }
   /* Сводка по позиции — один раз на пересчёт. */
   function snapshot() {
@@ -983,6 +1118,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         black: { sq: -1, press: 0, atk: 0 },
       },
       hungW: [], hungB: [], weakW: [], weakB: [], bestW: [], bestB: [],
+      pinnedW: [], pinnedB: [],
       net: new Array(64),
     };
 
@@ -1017,22 +1153,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         continue;
       }
 
+      /* Связанные фигуры — отдельный список: их атаки уже не идут в давление. */
+      if (pinBy[sq] >= 0) {
+        const pinner = pinBy[sq], pp = board[pinner];
+        const entry = { sq, type, white, val, bySq: pinner, byType: pp > 0 ? pp : -pp };
+        if (white) s.pinnedW.push(entry); else s.pinnedB.push(entry);
+      }
+
       if (white && atkB && !atkW) s.weakW.push(sq);
       if (!white && atkW && !atkB) s.weakB.push(sq);
 
-      const attacked = white ? atkB : atkW;
-      if (!attacked) continue;
-      const defended = white ? atkW : atkB;
-      const cap = cheapestAttackerSq(sq, !white);
-      const cheap = cap.w;
-      if (!defended || cheap < val) {
-        const entry = { sq, type, white, val, cheap, cheapSq: cap.sq, defended };
+      /* «Висит» — тот же признак, что у кольца и стрелок (размен выгоден). */
+      const h = hangingInfo(sq);
+      if (h) {
+        const entry = { sq, type, white, val: h.val, loss: h.loss, cheap: h.cheap, cheapSq: h.cheapSq, defended: h.defended };
         if (white) s.hungW.push(entry); else s.hungB.push(entry);
       }
     }
 
-    s.hungW.sort((a, b) => b.val - a.val || a.sq - b.sq);
-    s.hungB.sort((a, b) => b.val - a.val || a.sq - b.sq);
+    s.hungW.sort((a, b) => b.loss - a.loss || b.val - a.val || a.sq - b.sq);
+    s.hungB.sort((a, b) => b.loss - a.loss || b.val - a.val || a.sq - b.sq);
+    s.pinnedW.sort((a, b) => b.val - a.val || a.sq - b.sq);
+    s.pinnedB.sort((a, b) => b.val - a.val || a.sq - b.sq);
     s.weakW.sort((a, b) => pressB[b] - pressB[a] || a - b);
     s.weakB.sort((a, b) => pressW[b] - pressW[a] || a - b);
 
@@ -1129,6 +1271,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       const def = isAttacked(sq, own), atk = isAttacked(sq, !own);
       rows.push('<div class="row"><span class="muted">' + PIECE_NAME[Math.abs(p)] + '</span>' +
         '<span class="muted">' + (atk ? (def ? 'под боем, защищена' : 'висит') : (def ? 'защищена' : 'без защиты')) + '</span></div>');
+      if (pinBy[sq] >= 0) {
+        const pinner = board[pinBy[sq]];
+        rows.push('<div class="row"><span class="muted">связана</span><span class="muted">' +
+          glyphOf(pinner) + '&nbsp;' + sqName(pinBy[sq]) + ' — атаки вне линии не в счёт</span></div>');
+      }
+      const h = hangingInfo(sq);
+      if (h) {
+        rows.push('<div class="row"><span class="muted">размен выгоден сопернику</span>' +
+          '<span class="val">−' + h.loss + '</span></div>');
+      }
     }
     return rows.join('');
   }
@@ -1297,6 +1449,54 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       ctx.arc(x + cell / 2, y + cell / 2, cell * (hanging ? 0.4 : 0.44), 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+
+  /* Связки: пунктирная рамка вокруг связанной фигуры и тонкая линия
+     «король — связывающая фигура». Прямоугольник, а не кольцо: кольца уже
+     заняты «под боем», и путать эти два слоя нельзя. */
+  const PIN_COLOR = 'rgba(178,140,255,.95)';
+
+  function drawPins(b) {
+    let any = false;
+    for (let sq = 0; sq < 64; sq++) if (pinBy[sq] >= 0) { any = true; break; }
+    if (!any) return;
+    const ctx = b.ctx, cell = b.cell;
+    const w = Math.max(1.6, cell * 0.032);
+    const pad = Math.max(2, cell * 0.055);
+    ctx.save();
+    ctx.strokeStyle = PIN_COLOR;
+    ctx.lineWidth = w;
+    ctx.setLineDash([Math.max(3, cell * 0.11), Math.max(3, cell * 0.09)]);
+    for (let sq = 0; sq < 64; sq++) {
+      if (pinBy[sq] < 0) continue;
+      const [x, y] = cellXY(b, sq);
+      ctx.strokeRect(x + pad, y + pad, cell - pad * 2, cell - pad * 2);
+    }
+    ctx.setLineDash([]);
+    /* Линия связки — тонкая, чтобы не спорить со стрелками угроз. */
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = Math.max(1, cell * 0.02);
+    for (let sq = 0; sq < 64; sq++) {
+      const by = pinBy[sq];
+      if (by < 0) continue;
+      const kp = kingSq(board[sq] > 0);
+      if (kp < 0) continue;
+      const [kx, ky] = cellXY(b, kp), [px, py] = cellXY(b, by);
+      ctx.beginPath();
+      ctx.moveTo(kx + cell / 2, ky + cell / 2);
+      ctx.lineTo(px + cell / 2, py + cell / 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Клетка короля нужной стороны: связка всегда считается от него. */
+  function kingSq(white) {
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (p && (p > 0) === white && (p > 0 ? p : -p) === K) return i;
+    }
+    return -1;
   }
 
   /* Кто бьёт выбранную или наведённую клетку: пунктир от каждой атакующей
@@ -1508,6 +1708,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     if (drag && drag.board === b) drawPiece(ctx, drag.piece, drag.x - cell / 2, drag.y - cell / 2, cell);
 
+    /* Связки — поверх фигур: рамка и линия связки не должны прятаться под ними. */
+    if (ui.rings) drawPins(b);
+
     if (ui.showLast && ui.lastMove) drawLastArrow(b);
 
     /* Постоянный слой для пассивного просмотра: кто бьёт висящие фигуры. */
@@ -1684,13 +1887,22 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       listItem(e.sq, glyphOf(board[e.sq]), hungRight(e))).join('');
   }
 
-  /* Кто бьёт висящую фигуру: не защищена — так и пишем, иначе называем
-     конкретного самого дешёвого атакующего (глиф + клетка + вес). */
+  /* Кто бьёт висящую фигуру и сколько на этом выигрывает: «−6 · бьёт ♞ c6·3».
+     Величина потери — из размена (SEE), а не просто «дешевле/дороже». */
   function hungRight(e) {
-    if (!e.defended) return 'не защищена';
+    const head = '−' + e.loss + ' · ';
+    if (!e.defended) return head + 'не защищена';
     const p = e.cheapSq >= 0 ? board[e.cheapSq] : 0;
-    if (!p) return 'бьёт ' + e.cheap;
-    return 'бьёт ' + glyphOf(p) + '&thinsp;' + sqName(e.cheapSq) + '·' + e.cheap;
+    if (!p) return head + 'бьёт ' + e.cheap;
+    return head + 'бьёт ' + glyphOf(p) + '&thinsp;' + sqName(e.cheapSq) + '·' + e.cheap;
+  }
+
+  /* Связанные фигуры: чем именно связаны — иначе список читается как «магия». */
+  function fillPinned(el, entries) {
+    if (!entries.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
+    el.innerHTML = entries.slice(0, 12).map((e) =>
+      listItem(e.sq, glyphOf(board[e.sq]),
+        'связка ' + glyphOf(board[e.bySq]) + '&thinsp;' + sqName(e.bySq))).join('');
   }
 
   function fillWeak(el, list, press) {
@@ -1727,6 +1939,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if (dk) parts.push('давление на королей ' + signed(dk));
       const hungNet = white ? s.hungW : s.hungB;
       if (hungNet.length) parts.push('под боем у ' + sideName() + ' ' + hungNet.length);
+      const pinNet = white ? s.pinnedW : s.pinnedB;
+      if (pinNet.length) parts.push('связано ' + pinNet.length);
       return parts.join(' · ') + '.';
     }
     parts.push('давление ' + sideName() + ' ' + mine + ' против ' + theirs +
@@ -1738,6 +1952,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (king.atk) parts.push('на короля соперника бьют ' + king.atk);
     const hung = white ? s.hungW : s.hungB;
     if (hung.length) parts.push('под боем ' + hung.length);
+    const pin = white ? s.pinnedW : s.pinnedB;
+    if (pin.length) parts.push('связано ' + pin.length);
     return parts.join(' · ') + '.';
   }
 
@@ -1780,6 +1996,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
     $('selBox').innerHTML = selHtml(ui.focus);
     fillHung($('hung'), white ? s.hungW : s.hungB);
+    fillPinned($('pinned'), white ? s.pinnedW : s.pinnedB);
     fillWeak($('weak'), white ? s.weakW : s.weakB, white ? pressB : pressW);
     fillBest($('best'), white ? s.bestW : s.bestB);
     fillXray($('xray'), xr);
@@ -2107,14 +2324,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
      ============================================================ */
   function exportCsv() {
     const rows = ['square,piece,attackers_white,attackers_black,pressure_white,pressure_black,' +
-      'xray_white,xray_black,net'];
+      'xray_white,xray_black,net,pinned,pin_by,see_loss'];
     for (let r = 0; r < 8; r++) {
       for (let f = 0; f < 8; f++) {
         const sq = (r << 3) | f;
         const p = board[sq];
         const piece = p === 0 ? '' : (p > 0 ? TYPE_CHAR[p].toUpperCase() : TYPE_CHAR[-p]);
+        const h = hangingInfo(sq);
         rows.push([sqName(sq), piece, cntW[sq], cntB[sq], pressW[sq], pressB[sq],
-          xrW[sq], xrB[sq], pressW[sq] - pressB[sq]].join(','));
+          xrW[sq], xrB[sq], pressW[sq] - pressB[sq],
+          pinBy[sq] >= 0 ? 1 : 0, pinBy[sq] >= 0 ? sqName(pinBy[sq]) : '',
+          h ? h.loss : 0].join(','));
       }
     }
     const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -2124,7 +2344,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    $('fenMsg').textContent = 'CSV: 64 строки, давление, число атакующих и двойное покрытие по каждой клетке.';
+    $('fenMsg').textContent = 'CSV: 64 строки, давление, число атакующих, двойное покрытие, ' +
+      'связка и оценка размена по каждой клетке.';
   }
 
   function benchV2() {
@@ -3030,6 +3251,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       },
       /* Висит ли фигура (тот же признак, что у толстого кольца) и стрелки угроз. */
       hanging: (name) => hangingVal(sq(name)) >= 0,
+      /* Сколько соперник выигрывает разменом на клетке (SEE-lite). */
+      seeLoss: (name) => { const h = hangingInfo(sq(name)); return h ? h.loss : 0; },
+      /* Чистый выигрыш стороны, которая начинает взятие на клетке. */
+      see: (name, white) => seeSwing(sq(name), white === undefined ? true : !!white),
+      pinned: () => {
+        const out = [];
+        for (let i = 0; i < 64; i++) if (pinBy[i] >= 0) out.push({ sq: sqName(i), by: sqName(pinBy[i]), white: board[i] > 0 });
+        return out;
+      },
+      pinnedInfo: (name) => (pinBy[sq(name)] >= 0 ? { by: sqName(pinBy[sq(name)]) } : null),
       threats: () => threatList().map((t) => ({ from: sqName(t.from), to: sqName(t.to), side: t.side })),
       legacy() {
         const r = analyzeLegacy();
@@ -3048,6 +3279,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           kingWhite: { ...s.king.white }, kingBlack: { ...s.king.black },
           hungW: s.hungW.map((e) => sqName(e.sq)),
           hungB: s.hungB.map((e) => sqName(e.sq)),
+          hungLoss: s.hungW.concat(s.hungB).reduce((m, e) => { m[sqName(e.sq)] = e.loss; return m; }, {}),
+          pinnedW: s.pinnedW.map((e) => sqName(e.sq)),
+          pinnedB: s.pinnedB.map((e) => sqName(e.sq)),
           weakW: s.weakW.map(sqName),
           weakB: s.weakB.map(sqName),
         };
