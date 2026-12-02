@@ -2002,6 +2002,15 @@
 
   /* ================= 17. интерфейс: язык, справка, легенда ================= */
   const CYR = /[А-Яа-яЁё]/;
+  const APP_CANON = 'https://godspace.github.io/chess_analysis/chess_analysis.html';
+  const canonical = () => {
+    const el = document.querySelector('link[rel="canonical"]');
+    return el ? el.getAttribute('href') : '';
+  };
+  const ogUrl = () => {
+    const el = document.querySelector('meta[property="og:url"]');
+    return el ? el.getAttribute('content') : '';
+  };
   const txt = (id) => { const el = $(id); return el ? el.textContent : ''; };
   const tabText = (t) => {
     const el = document.querySelector('.tab[data-tab="' + t + '"]');
@@ -2020,12 +2029,16 @@
       tabText('analysis') + ' / ' + tabText('position'));
     check('Язык: <html lang> становится en', document.documentElement.lang === 'en', document.documentElement.lang);
     check('Язык: заголовок страницы переведён', /control map/i.test(document.title), document.title);
+    check('Язык: canonical следует за языком', canonical() === APP_CANON + '?lang=en', canonical());
+    check('Язык: og:url следует за языком', ogUrl() === APP_CANON + '?lang=en', ogUrl());
     check('Язык: вердикт без кириллицы', !CYR.test(txt('verdict')), txt('verdict').slice(0, 60));
     check('Язык: шапка доски переведена', !CYR.test(txt('whoA')) && /(White|Net)/i.test(txt('whoA')), txt('whoA'));
     check('Язык: пустая клетка подписана по-английски', /Click a square/.test(txt('selBox')), txt('selBox').slice(0, 40));
     A.setLang('ru');
     check('Язык: возврат на русский', tabText('analysis') === ruTab && document.documentElement.lang === 'ru',
       tabText('analysis'));
+    check('Язык: canonical возвращается на базовый адрес', canonical() === APP_CANON, canonical());
+    check('Язык: og:url возвращается на базовый адрес', ogUrl() === APP_CANON, ogUrl());
     check('Язык: русский текст вернулся', CYR.test(txt('verdict')) && /(Белые|Перевес)/.test(txt('whoA')), txt('whoA'));
 
     check('Справка: диалог есть и закрыт', !!$('helpDlg') && $('helpDlg').open === false);

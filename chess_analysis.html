@@ -661,6 +661,9 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
 
   const LANG_KEY = 'chess_analysis_lang';
   const TITLE_RU = 'Карта контроля шахматной доски — давление фигур по клеткам';
+  /* Боевой адрес приложения: canonical и og:url всегда абсолютные, чтобы
+     страница не «размножалась» в индексе по адресу открытия. */
+  const APP_CANON = 'https://godspace.github.io/chess_analysis/chess_analysis.html';
   let lang = 'ru';
 
   /* Одна и та же фраза на двух языках: выбор делается в момент вызова. */
@@ -704,11 +707,24 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     }
   }
 
+  /* canonical и og:url следуют за языком интерфейса. Без этого Google видел бы
+     у ?lang=en тот же canonical, что у русского адреса, и склеил бы английскую
+     версию с базовой («Страница является копией»). hreflang-пары в разметке
+     статичны: они описывают языки страницы, а не текущий выбор в шапке. */
+  function syncSeoLang() {
+    const href = lang === 'en' ? APP_CANON + '?lang=en' : APP_CANON;
+    const canon = document.querySelector('link[rel="canonical"]');
+    if (canon) canon.setAttribute('href', href);
+    const og = document.querySelector('meta[property="og:url"]');
+    if (og) og.setAttribute('content', href);
+  }
+
   /* setLang('en') — переводит разметку и пересобирает всё, что рисует скрипт. */
   function setLang(code, save) {
     lang = code === 'en' ? 'en' : 'ru';
     document.documentElement.lang = lang;
     document.title = lang === 'en' ? (EN['doc.title'] || TITLE_RU) : TITLE_RU;
+    syncSeoLang();
     applyI18n();
     const seg = document.getElementById('langSeg');
     if (seg) {

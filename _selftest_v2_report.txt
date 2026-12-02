@@ -1,7 +1,7 @@
-TESTS total=333 fails=0
+TESTS total=337 fails=0
 PASS api версии 2 :: 2
 PASS канвас A получил размер :: 760x760
-PASS панель: время пересчёта заполнено :: 200.0 µs
+PASS панель: время пересчёта заполнено :: 100.0 µs
 PASS панель: число обращений > 0 :: 90
 PASS SEO: canonical на боевой адрес :: https://godspace.github.io/chess_analysis/chess_analysis.html
 PASS SEO: описание 120+ символов и ключевые слова :: 371 символов описания
@@ -83,9 +83,9 @@ PASS слой +N рисуется при выключенных числах д�
 PASS при выключенных числах в клетках нет цифр давления :: []
 PASS подсказка доски без слоя +N :: давление белых
 PASS CSV: сообщение в панели :: CSV: 64 строки, давление, число атакующих, двойное покрытие, связка и оценка размена по каждой клетке.
-PASS v1 против v2: есть ускорение :: v1 0.0033 мс → v2 0.0013 мс · ускорение ×2.58 · расхождений на 64 клетках: 0
-PASS v1 против v2: расхождений нет :: v1 0.0033 мс → v2 0.0013 мс · ускорение ×2.58 · расхождений на 64 клетках: 0
-PASS стресс-тест v2 отработал :: v2: 20000 пересчётов за 21 мс · 0.0010 мс/пересчёт (970874 в секунду) · 90 обращений к клеткам за проход
+PASS v1 против v2: есть ускорение :: v1 0.0032 мс → v2 0.0012 мс · ускорение ×2.74 · расхождений на 64 клетках: 0
+PASS v1 против v2: расхождений нет :: v1 0.0032 мс → v2 0.0012 мс · ускорение ×2.74 · расхождений на 64 клетках: 0
+PASS стресс-тест v2 отработал :: v2: 20000 пересчётов за 21 мс · 0.0010 мс/пересчёт (975610 в секунду) · 90 обращений к клеткам за проход
 PASS плохой FEN: сообщение :: Не разобрал FEN: нужно 8 рядов через «/» и по сумме 8 полей в каждом.
 PASS плохой FEN: позиция не изменилась :: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1
 PASS переключатель хода :: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - - 0 1
@@ -320,10 +320,14 @@ PASS Язык: разметка размечена для перевода (кл
 PASS Язык: вкладки переключаются на английский :: Analysis / Position
 PASS Язык: <html lang> становится en :: en
 PASS Язык: заголовок страницы переведён :: Chess board control map — piece pressure on every square
+PASS Язык: canonical следует за языком :: https://godspace.github.io/chess_analysis/chess_analysis.html?lang=en
+PASS Язык: og:url следует за языком :: https://godspace.github.io/chess_analysis/chess_analysis.html?lang=en
 PASS Язык: вердикт без кириллицы :: White pressure 114 vs 114 (level) · squares 22 · centre 0 : 
 PASS Язык: шапка доски переведена :: White at the bottom
 PASS Язык: пустая клетка подписана по-английски :: Click a square on the board (or an item 
 PASS Язык: возврат на русский :: Анализ
+PASS Язык: canonical возвращается на базовый адрес :: https://godspace.github.io/chess_analysis/chess_analysis.html
+PASS Язык: og:url возвращается на базовый адрес :: https://godspace.github.io/chess_analysis/chess_analysis.html
 PASS Язык: русский текст вернулся :: Белые — снизу
 PASS Справка: диалог есть и закрыт
 PASS Справка: открывается

@@ -37,6 +37,8 @@
 | `_selftest.js` | Самотест v1 |
 | `_run_selftest_v2.ps1` | Запуск v2 в headless Chrome: набор в странице, холодный старт по ссылке `#fen~ход` (трансляция не должна включаться), `?nolive`, стартовые страницы RU/EN, встроенное окно `?embed=1`, английский интерфейс без русского текста и ссылка `?src=game` |
 | `_run_selftest.ps1` | Запуск набора v1 |
+| `_indexnow.ps1` | Отправка адресов на переобход через IndexNow (Яндекс, Bing, Seznam, Naver): берёт список из `sitemap.xml` или из `-Urls`, ключ — из файла `<ключ>.txt` в корне, есть `-DryRun` |
+| `<ключ>.txt` | Ключ IndexNow `41c73bda27be4f549a1a7739853f6bdc` (имя файла = содержимое): публикуется вместе с сайтом, поисковик скачивает его по `keyLocation` перед приёмом адресов |
 | `robots.txt`, `sitemap.xml` | корень | в карте сайта стартовые страницы RU/EN (с `xhtml:link` hreflang) и приложение; версии открыты для обхода, редиректа с `noindex` больше нет |
 | `project.json`, `*.svg`, `*.wav` | Исходные ресурсы оригинального проекта |
 
@@ -321,13 +323,13 @@ h5–g6–f7–e8 и связана ферзём h5, поэтому её ата�
 | Что | Где | Зачем |
 | --- | --- | --- |
 | `title`, `description`, `keywords` | `<head>` | заголовок с сутью («давление фигур по клеткам»), описание — 300 символов о карте, висящих фигурах, связках, SEE и трансляции по умолчанию |
-| `canonical` + `hreflang` (`ru`, `en`, `x-default`) | `<head>` приложения и обеих стартовых страниц | один адрес без дублей: пара «стартовая RU ↔ стартовая EN» размечена взаимными `hreflang`, у приложения `hreflang="en"` указывает на `?lang=en` |
+| `canonical` + `hreflang` (`ru`, `en`, `x-default`) | `<head>` приложения и обеих стартовых страниц | один адрес без дублей: пара «стартовая RU ↔ стартовая EN» размечена взаимными `hreflang`, у приложения `hreflang="en"` указывает на `?lang=en`; `canonical` и `og:url` приложения переписываются скриптом при смене языка, поэтому английский интерфейс канонизируется на `?lang=en`, а не на базовый адрес |
 | Open Graph | `og:type`, `og:title`, `og:description`, `og:image` 1200×630, `og:image:alt` | превью в Telegram, VK, WhatsApp, Slack: заголовок и настоящая доска с позицией из README |
 | Twitter Card | `summary_large_image` | то же превью, но широкой карточкой |
 | JSON-LD | `WebApplication` | тип, категория, ОС, бесплатность, `featureList` из 13 пунктов, `screenshot` — поисковик знает, что это за приложение |
 | иконки | `favicon.ico` (48 px), `favicon-16/32.png`, `favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png` | вкладка, закладки, ярлык на iOS/Android; `.ico` и PNG кратны 48 px — требование Google к значку в выдаче, `favicon.svg` остаётся чётким на любом экране |
 | `site.webmanifest` | `<link rel="manifest">` | имя, цвета, иконки, `start_url` — «Добавить на главный экран» даёт нормальный ярлык |
-| `robots.txt`, `sitemap.xml` | корень | обе страницы открыты для обхода, `lastmod` обновляется вместе с релизом |
+| `robots.txt`, `sitemap.xml` | корень | обе страницы открыты для обхода, в карте четыре адреса; `lastmod` поднимается только у тех страниц, что реально менялись в релизе — иначе поле перестаёт быть подсказкой для краулера |
 | Яндекс.Метрика | перед `</body>` | счётчик `114827735` (`webvisor`, `clickmap`, `accurateTrackBounce`); `noscript`-пиксель остаётся для браузеров без JS |
 
 Иконки и превью не рисуются руками: `_make_assets.ps1` собирает их заново — сетку 8×8
@@ -341,6 +343,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\_make_assets.ps1
 
 Метрика — единственный внешний скрипт на странице: она грузится с `mc.yandex.ru`
 асинхронно, на работу карты не влияет, а без сети просто не выполняется.
+
+## Переобход после релиза
+
+На переобход отправляются только те адреса, которые реально изменились. Список совпадает
+с `sitemap.xml`, его и берёт скрипт:
+
+1. **IndexNow** — общий механизм Яндекса, Bing, Seznam и Naver, работает без аккаунта:
+   в корне лежит файл `<ключ>.txt` (внутри — тот же ключ, 32 шестнадцатеричных символа),
+   а `_indexnow.ps1` отправляет адреса из `sitemap.xml` в `api.indexnow.org`, `yandex.com/indexnow`
+   и `www.bing.com/indexnow`. Ответ `200`/`202` — принято, `403` — ключ не скачался по `keyLocation`.
+2. **Google** — IndexNow не поддерживает: в Search Console «Проверка URL → Запросить
+   индексирование» по одному адресу и «Файлы Sitemap» с переотправкой карты;
+   `google.com/ping?sitemap=` с 2023 года отключён.
+3. **Яндекс.Вебмастер** — дополнительно «Индексирование → Переобход страниц» (у него
+   своя очередь и лимит), «Файлы Sitemap» — та же карта сайта.
+
+```powershell
+# что уйдёт в поисковики (ничего не отправляет)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\_indexnow.ps1 -DryRun
+# отправка всего списка из sitemap.xml
+powershell -NoProfile -ExecutionPolicy Bypass -File .\_indexnow.ps1
+# точечно — например, только изменившиеся адреса и английскую версию приложения
+powershell -NoProfile -ExecutionPolicy Bypass -File .\_indexnow.ps1 -Urls @(
+  'https://godspace.github.io/chess_analysis/',
+  'https://godspace.github.io/chess_analysis/en/',
+  'https://godspace.github.io/chess_analysis/chess_analysis.html',
+  'https://godspace.github.io/chess_analysis/chess_analysis.html?lang=en'
+)
+```
+
+Параметры (`?embed=1`, `?src=game`, `?src=ai`, `?nolive`) и ссылки с `#позицией` не
+отправляются: это тот же документ, а фрагмент адреса поисковики не индексируют вообще.
+Первая версия `chess_heatmap.html` не меняется — её `lastmod` в карте остаётся датой
+последней правки файла.
 
 ## Тесты
 
