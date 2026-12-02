@@ -16,6 +16,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <link rel="alternate" hreflang="ru" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<link rel="alternate" hreflang="en" href="https://godspace.github.io/chess_analysis/chess_analysis.html?lang=en">
 <link rel="alternate" hreflang="x-default" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -96,10 +97,21 @@ body{
   font:14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:1440px;margin:0 auto;padding:16px 16px 34px}
-header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:12px}
-h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.2px}
-h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:3px;letter-spacing:0}
+.wrap{max-width:1440px;margin:0 auto;padding:14px 16px 34px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px;line-height:1.25}
+/* Шапка: знак, название, короткая строка-подзаголовок и переключатели. */
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .logo{flex:none;display:block;border-radius:9px;box-shadow:0 10px 24px -14px #000}
+.tagline{margin:2px 0 0;color:var(--muted);font-size:12.5px;line-height:1.35}
+.top-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.langSeg{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px}
+.langSeg button{
+  background:transparent;border:0;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;
+  letter-spacing:.06em;padding:4px 8px;border-radius:6px;cursor:pointer;
+}
+.langSeg button:hover{color:#dfe7f3}
+.langSeg button.on{background:#26344e;color:#fff}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
 .seg .lab{color:var(--muted);font-size:12px;padding:5px 6px 5px 8px;align-self:center}
 .seg button{
@@ -140,6 +152,8 @@ h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margi
 .pane.on{display:block}
 h2.sec{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:14px 0 8px;font-weight:600}
 h2.sec:first-child{margin-top:2px}
+/* Значение рядом с заголовком — обычным регистром: «Итоги — перевес (белые − чёрные)». */
+h2.sec .who,h2.sec #selName{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
 .card .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
@@ -202,24 +216,63 @@ details.more li{color:var(--muted);font-size:12.5px;margin:5px 0}
 details.more b{color:var(--text)}
 code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#cfe0ff;font-size:12px}
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:inherit;font-size:12px}
-/* Баннер трансляции: объясняет, что видно на карте, и даёт выход в ручной разбор. */
-.onboard{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-start;justify-content:space-between;
-  margin:0 0 12px;padding:12px 14px;border:1px solid #34455f;border-radius:var(--radius);
+/* Баннер трансляции: одна строка статуса и два действия — без простыни текста. */
+.onboard{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;
+  margin:0 0 10px;padding:10px 13px;border:1px solid #34455f;border-radius:var(--radius);
   background:linear-gradient(180deg,#1a2740,#141c2b);box-shadow:0 18px 40px -30px #000}
 .onboard[hidden]{display:none}
-.onboard .ob-main{flex:1 1 520px;min-width:0}
-.onboard .ob-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#fff}
+.onboard .ob-main{flex:1 1 340px;min-width:0}
+.onboard .ob-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#fff}
 .onboard .ob-dot{width:9px;height:9px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 4px rgba(255,176,32,.16);flex:none}
-.onboard .ob-now{color:#a9bad2;font-size:12.5px;margin-top:3px}
-.onboard ul{margin:8px 0 0;padding-left:18px;color:#c3d0e2;font-size:12.5px;line-height:1.45;
-  columns:2;column-gap:26px}
-.onboard li{margin:2px 0;break-inside:avoid}
-.onboard .ob-actions{display:flex;flex-wrap:wrap;gap:8px;align-self:center}
-.onboard .ob-foot{flex-basis:100%;margin:0;color:var(--muted);font-size:12px;line-height:1.4}
-@media (max-width:820px){
-  .onboard ul{columns:1}
-  .onboard .ob-main{flex-basis:100%}
+.onboard .ob-now{color:#a9bad2;font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onboard .ob-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:600px){ .onboard .ob-now{white-space:normal} }
+/* Строка-легенда под доской: четыре чипа вместо абзаца объяснений. */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 2px 0;font-size:12px;color:#c3d0e2}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:999px;padding:3px 10px 3px 8px;cursor:default}
+.chip .g{font-style:normal;font-weight:700;font-size:11.5px;color:#e8eefb;line-height:1}
+.chip .g.sw{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#2e68d2,#9aa0a6 52%,#ca3838)}
+.chip button{all:unset;cursor:pointer;color:#9fc0ee;padding:0}
+.chip button:hover{text-decoration:underline}
+/* Компактная врезка внутри панели: подробности по требованию. */
+details.hint{margin:9px 0 0;border-left:2px solid #2c3a52;padding-left:10px}
+details.hint summary{cursor:pointer;color:#b9c8dd;font-size:12px;line-height:1.4}
+details.hint summary:hover{color:#dfe7f3}
+details.hint p{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+details.hint b{color:var(--text)}
+.btn.icon{padding:5px 9px;font-weight:700;line-height:1.2}
+.btn.ghost{background:transparent}
+/* Диалог «Как читать карту»: сюда уехали абзацы, которые раньше лежали в шапке и панелях. */
+dialog.help{
+  width:min(660px,93vw);max-height:86vh;overflow:auto;padding:0;border:1px solid #35425a;border-radius:14px;
+  background:linear-gradient(180deg,#182134,#121926);color:var(--text);box-shadow:0 40px 90px -30px #000;
 }
+dialog.help::backdrop{background:rgba(6,10,18,.66)}
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;background:#182134}
+.help-head b{font-size:14px}
+.help-body{padding:10px 16px 18px}
+.help-body h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:14px 0 4px}
+.help-body h3:first-child{margin-top:4px}
+.help-body dl{margin:0}
+.help-body dt{font-weight:600;font-size:13px;margin-top:9px}
+.help-body dd{margin:2px 0 0;color:#c3d0e2;font-size:12.5px;line-height:1.5}
+.help-body p{margin:6px 0 0;color:#c3d0e2;font-size:12.5px;line-height:1.5}
+.help-body code{font-size:11.5px}
+/* Встроенное окно для стартовой страницы: только доска и тонкая полоса. */
+.embed-bar{display:none}
+body.embed .top,body.embed .onboard,body.embed aside.panel,body.embed footer.foot,
+body.embed details.more,body.embed #legendChips{display:none!important}
+body.embed .wrap{padding:6px}
+body.embed .app{grid-template-columns:minmax(0,1fr);gap:0}
+body.embed .boards{gap:0}
+body.embed .board-card{padding:6px;border-radius:10px;box-shadow:none}
+body.embed .bd-head{display:none}
+body.embed .embed-bar{display:flex;align-items:center;gap:8px;padding:2px 4px 7px;font-size:12px;color:#a9bad2;min-width:0}
+body.embed .embed-bar .ob-dot{width:8px;height:8px;border-radius:50%;background:#ffb020;flex:none}
+body.embed .embed-bar .em-who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dfe7f3}
+body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
 @media (max-width:1080px){
   .app{grid-template-columns:minmax(0,1fr)}
 }
@@ -227,59 +280,74 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 </head>
 <body>
 <noscript>
-  <p style="max-width:900px;margin:16px auto;padding:0 16px;color:#8d9bb1;font-size:13.5px;line-height:1.5">
-    Для интерактивной карты контроля нужен JavaScript: при каждом изменении позиции страница заново
-    считает давление фигур на все 64 клетки за одну выбранную сторону (переворот доски переключает
-    сторону) либо разницу давления «белые − чёрные» в режиме «Перевес». Карта показывает сумму весов
-    атакующих фигур (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9),
-    находит висящие фигуры с оценкой потери разменом (SEE-lite), связанные фигуры, слабые поля
-    и давление на короля соперника, отдельным слоем считает
-    двойное покрытие (прострел на поле, которое прикрывает сам блокер), поддерживает загрузку FEN
-    и экспорт матриц в CSV.
+  <p style="max-width:760px;margin:16px auto;padding:0 16px;color:#8d9bb1;font-size:13.5px;line-height:1.5">
+    Для интерактивной карты контроля нужен JavaScript: страница считает давление фигур на все 64 клетки
+    за выбранную сторону (или разницу «белые − чёрные» в режиме «Перевес»), находит висящие фигуры
+    с оценкой потери разменом, связки и слабые поля, поддерживает FEN и экспорт CSV.
   </p>
 </noscript>
 <div class="wrap">
   <header class="top">
-    <h1>Карта контроля шахматной доски: давление фигур выбранной стороны
-      <small>Одна сторона за раз: синий — белые, красный — чёрные. Переворот доски переключает сторону. Режим «Перевес» показывает разницу давления (белые − чёрные) на одной доске. Клик по клетке — разбор, перетаскивание — ход. По умолчанию сразу идёт спокойная трансляция Lichess TV: кнопка «Разбирать самому» оставляет позицию и возвращает правку.</small>
-    </h1>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <div class="brand">
+      <svg class="logo" width="34" height="34" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <rect width="64" height="64" rx="14" fill="#1b2740"></rect>
+        <rect x="0" y="56" width="64" height="8" rx="2" fill="url(#lot)"></rect>
+        <defs>
+          <linearGradient id="lot" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#2e68d2"></stop>
+            <stop offset=".5" stop-color="#8fb4e8"></stop>
+            <stop offset="1" stop-color="#ca3838"></stop>
+          </linearGradient>
+        </defs>
+        <polygon fill="#ffffff" points="22,50 42,50 42,45 40,45 40,33 42,33 42,26 38,26 38,29 34,29 34,26 30,26 30,29 26,29 26,26 22,26 22,33 24,33 24,45 22,45"></polygon>
+      </svg>
+      <div>
+        <h1 data-i18n="h1">Карта контроля шахматной доски</h1>
+        <p class="tagline" data-i18n="tagline">Давление фигур на каждую клетку — и что из этого следует.</p>
+      </div>
+    </div>
+    <div class="top-actions">
       <div class="seg" id="viewSeg">
-        <span class="lab">Что показывать</span>
-        <button data-view="side">Сторона</button>
-        <button data-view="net" class="on" title="Перевес — режим по умолчанию: синий — сильнее белые, красный — сильнее чёрные">Перевес</button>
+        <button data-view="side" data-i18n="seg.side" title="Давление выбранной стороны">Сторона</button>
+        <button data-view="net" class="on" data-i18n="seg.net"
+                title="Перевес — режим по умолчанию: синий — сильнее белые, красный — сильнее чёрные">Перевес</button>
       </div>
       <div class="seg" id="sideSeg">
-        <span class="lab">Чья сторона</span>
-        <button data-side="w" class="on">Белые</button>
-        <button data-side="b">Чёрные</button>
+        <button data-side="w" class="on" data-i18n="seg.white" title="Анализировать давление белых">Белые</button>
+        <button data-side="b" data-i18n="seg.black" title="Анализировать давление чёрных">Чёрные</button>
       </div>
-      <button class="btn" id="flip2" title="Перевернуть доску и сменить анализируемую сторону (F)">⟲ Перевернуть</button>
+      <button class="btn" id="flip2" data-i18n="btn.flip" data-i18n-title="tip.flip"
+              title="Перевернуть доску и сменить анализируемую сторону (F)">⟲ Перевернуть</button>
+      <div class="langSeg" id="langSeg" role="group" aria-label="Язык интерфейса / Interface language">
+        <button data-lang="ru" class="on" title="Русский интерфейс">RU</button>
+        <button data-lang="en" title="English interface">EN</button>
+      </div>
+      <button class="btn icon" id="helpBtn" data-i18n-title="tip.help" data-i18n-aria="tip.help"
+              title="Как читать карту" aria-label="Как читать карту">?</button>
     </div>
   </header>
 
   <div class="onboard" id="onboard" hidden>
     <div class="ob-main">
-      <div class="ob-title"><span class="ob-dot" aria-hidden="true"></span>Идёт трансляция Lichess TV · <span id="onboardChan">rapid</span></div>
+      <div class="ob-title"><span class="ob-dot" aria-hidden="true"></span><span data-i18n="ob.title">Идёт трансляция Lichess TV</span>
+        · <span id="onboardChan">rapid</span></div>
       <div class="ob-now" id="onboardNow" role="status" aria-live="polite">подключаюсь…</div>
-      <ul>
-        <li><b>Цвет клетки</b> — давление: синий сильнее у белых, красный у чёрных, серый — равенство.</li>
-        <li><b>Кольцо</b> на фигуре — её бьют; толстое кольцо и пунктирная стрелка — фигура висит под боем.</li>
-        <li><b>Пунктирная рамка</b> — связка, а <b>−4</b> в списке «Висят под боем» — столько соперник выигрывает разменом.</li>
-        <li><b>Янтарная клетка</b> — только что сделанный ход; ходы идут по 0.9 с, чтобы карта не мелькала.</li>
-      </ul>
     </div>
     <div class="ob-actions">
-      <button class="btn primary" id="onboardKeep" title="Выключить трансляцию и разбирать позицию вручную">Разбирать самому</button>
-      <button class="btn" id="onboardLive">Другой канал</button>
+      <button class="btn primary" id="onboardKeep" data-i18n="ob.keep" data-i18n-title="tip.keep"
+              title="Выключить трансляцию и разбирать позицию вручную">Разбирать самому</button>
+      <button class="btn" id="onboardLive" data-i18n="ob.other">Другой канал</button>
     </div>
-    <p class="ob-foot">Пока идёт трансляция, доска только для чтения. «Разбирать самому» оставляет последнюю позицию
-      и возвращает правку; ссылка с позицией в адресе и параметр <code>?nolive</code> тоже открывают страницу без трансляции.</p>
   </div>
 
   <main class="app">
     <section class="boards" id="boards" aria-label="Шахматная доска с картой контроля">
       <div class="board-card" id="cardA">
+        <div class="embed-bar" id="embedBar">
+          <span class="ob-dot" aria-hidden="true"></span>
+          <span class="em-who" id="embedWho">Lichess TV · rapid</span>
+          <a class="btn primary" id="embedOpen" href="chess_analysis.html" target="_top" data-i18n="embed.open">Разобрать</a>
+        </div>
         <div class="bd-head">
           <span class="who n" id="whoA">Перевес: белые − чёрные</span>
           <span class="hint" id="hintA">синий — давят белые, красный — чёрные</span>
@@ -289,162 +357,163 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           <div class="tip" id="tipA"></div>
         </div>
       </div>
+      <div class="chips" id="legendChips">
+        <span class="chip"><i class="g sw" aria-hidden="true"></i><span data-i18n="chip.cell">цвет клетки — давление</span></span>
+        <span class="chip"><i class="g" aria-hidden="true">◎</i><span data-i18n="chip.ring">кольцо — фигуру бьют</span></span>
+        <span class="chip"><i class="g" aria-hidden="true">⌐</i><span data-i18n="chip.pin">рамка — связка</span></span>
+        <span class="chip"><i class="g" aria-hidden="true">−N</i><span data-i18n="chip.see">потеря разменом</span></span>
+        <span class="chip"><button type="button" id="helpBtn2" data-i18n="chip.help">как читать</button></span>
+      </div>
     </section>
 
     <aside class="panel" aria-label="Панель анализа и настроек">
       <div class="tabs" id="tabs">
-        <button class="tab on" data-tab="analysis">Анализ</button>
-        <button class="tab" data-tab="position">Позиция</button>
-        <button class="tab" data-tab="view">Вид</button>
-        <button class="tab" data-tab="live">Live</button>
+        <button class="tab on" data-tab="analysis" data-i18n="tab.analysis">Анализ</button>
+        <button class="tab" data-tab="position" data-i18n="tab.position">Позиция</button>
+        <button class="tab" data-tab="view" data-i18n="tab.view">Вид</button>
+        <button class="tab" data-tab="live" data-i18n="tab.live">Live</button>
       </div>
       <div class="pane on" id="pane-analysis">
-        <h2 class="sec">Итоги — <span class="who w" id="sideName">белые</span></h2>
+        <h2 class="sec"><span data-i18n="sec.sum">Итоги</span> — <span class="who w" id="sideName">белые</span></h2>
         <div class="grid2">
-          <div class="card"><div class="k">давление</div>
+          <div class="card"><div class="k" data-i18n="k.press">давление</div>
             <div class="v"><span class="v w" id="sumSide">0</span></div></div>
-          <div class="card"><div class="k">контроль клеток</div>
+          <div class="card"><div class="k" data-i18n="k.cells">контроль клеток</div>
             <div class="v"><span id="ctlSide">0</span> <small id="ctlOutOf">из 64</small></div></div>
-          <div class="card"><div class="k">центр d4·e4·d5·e5</div>
+          <div class="card"><div class="k" data-i18n="k.center">центр d4·e4·d5·e5</div>
             <div class="v"><span id="ctrSide">0</span></div></div>
-          <div class="card"><div class="k">давление на короля</div>
+          <div class="card"><div class="k" data-i18n="k.king">давление на короля</div>
             <div class="v"><span id="kingSide">0</span> <small id="kingWho"></small></div></div>
         </div>
         <p class="note" id="xrayNote">—</p>
         <p class="note" id="verdict">—</p>
 
-        <h2 class="sec">Клетка <span id="selName" style="color:var(--accent)">—</span></h2>
+        <h2 class="sec"><span data-i18n="sec.cell">Клетка</span> <span id="selName" style="color:var(--accent)">—</span></h2>
         <div class="card" id="selBox"><span class="empty">Кликните по клетке на доске (или на список ниже).</span></div>
 
-        <h2 class="sec">Висят под боем</h2>
+        <h2 class="sec" data-i18n="sec.hung">Висят под боем</h2>
         <ul class="list" id="hung"></ul>
 
-        <h2 class="sec">Связки</h2>
+        <h2 class="sec" data-i18n="sec.pins">Связки</h2>
         <ul class="list" id="pinned"></ul>
-        <p class="note">Связанная фигура стоит на линии «король — чужая фигура» и уйти с неё
-          не может. Её атаки вне этой линии в давление не идут — и защитой она тоже не
-          считается, поэтому прикрытая только связкой фигура попадает в список выше.</p>
 
-        <h2 class="sec">Слабые поля (бьёт соперник, не защищены)</h2>
+        <h2 class="sec" data-i18n="sec.weak">Слабые поля</h2>
         <ul class="list" id="weak"></ul>
 
-        <h2 class="sec">Сильнейшие клетки</h2>
+        <h2 class="sec" data-i18n="sec.best">Сильнейшие клетки</h2>
         <ul class="list" id="best"></ul>
 
-        <h2 class="sec">Двойное покрытие</h2>
+        <h2 class="sec" data-i18n="sec.xray">Двойное покрытие</h2>
         <ul class="list" id="xray"></ul>
-        <p class="note">Прострел засчитывается только на то поле, которое прикрывает сам блокер:
-          ферзь d1 через свою пешку e2 «накрывает» f3 (пешка e2 бьёт f3), но не g4 и не h5.</p>
+
+        <details class="hint">
+          <summary data-i18n="hint.an.sum">Что здесь важно</summary>
+          <p data-i18n="hint.an.body">Связанная фигура не может уйти с линии «король — чужая фигура», поэтому её атаки вне линии в давление не идут, а защитой она не считается — прикрытая только связкой фигура попадает в «Висят под боем». «Двойное покрытие» — прострел лишь на поле, которое прикрывает сам блокер: ферзь d1 через свою пешку e2 накрывает f3, но не g4.</p>
+        </details>
       </div>
       <div class="pane" id="pane-position">
-        <h2 class="sec">FEN</h2>
+        <h2 class="sec" data-i18n="sec.fen">Позиция в FEN</h2>
         <textarea id="fen" spellcheck="false" aria-label="FEN позиции"></textarea>
         <div class="row">
-          <button class="btn primary" id="fenLoad">Загрузить</button>
-          <button class="btn" id="fenCopy">Копировать</button>
-          <button class="btn" id="shareBtn">Ссылка</button>
-          <button class="btn" id="csvBtn">CSV</button>
+          <button class="btn primary" id="fenLoad" data-i18n="btn.load">Загрузить</button>
+          <button class="btn" id="fenCopy" data-i18n="btn.copy">Копировать</button>
+          <button class="btn" id="shareBtn" data-i18n="btn.share">Ссылка</button>
+          <button class="btn" id="csvBtn" data-i18n="btn.csv">CSV</button>
         </div>
         <p class="note" id="fenMsg">&nbsp;</p>
 
-        <h2 class="sec">Чей ход</h2>
+        <h2 class="sec" data-i18n="sec.turn">Чей ход</h2>
         <div class="row"><button class="btn" id="turnBtn">Ход: белые</button></div>
-        <p class="note">Ход влияет на порядок разбора: сторона с инициативой рассматривается первой.</p>
 
-        <h2 class="sec">Позиции</h2>
+        <h2 class="sec" data-i18n="sec.presets">Пресеты</h2>
         <div class="row">
-          <button class="btn" data-preset="start">Начальная</button>
-          <button class="btn" data-preset="middle">Миддлгейм</button>
-          <button class="btn" data-preset="endgame">Эндшпиль</button>
-          <button class="btn" data-preset="attack">Атака на короля</button>
-          <button class="btn" data-preset="hanging">Висящие фигуры</button>
-          <button class="btn" data-preset="empty">Очистить</button>
+          <button class="btn" data-preset="start" data-i18n="preset.start">Начальная</button>
+          <button class="btn" data-preset="middle" data-i18n="preset.middle">Миддлгейм</button>
+          <button class="btn" data-preset="endgame" data-i18n="preset.endgame">Эндшпиль</button>
+          <button class="btn" data-preset="attack" data-i18n="preset.attack">Атака на короля</button>
+          <button class="btn" data-preset="hanging" data-i18n="preset.hanging">Висящие фигуры</button>
+          <button class="btn" data-preset="empty" data-i18n="preset.empty">Очистить</button>
         </div>
 
-        <h2 class="sec">История и вид</h2>
+        <h2 class="sec" data-i18n="sec.history">История</h2>
         <div class="row">
-          <button class="btn" id="undo">← Отменить</button>
-          <button class="btn" id="redo">Вернуть →</button>
-          <button class="btn" id="flip">Перевернуть</button>
+          <button class="btn" id="undo" data-i18n="btn.undo">← Отменить</button>
+          <button class="btn" id="redo" data-i18n="btn.redo">Вернуть →</button>
+          <button class="btn" id="flip" data-i18n="btn.flip">Перевернуть</button>
         </div>
-        <p class="note">
-          <kbd>F</kbd> или <kbd>S</kbd> — перевернуть доску и сменить сторону, <kbd>Z</kbd> отмена,
-          <kbd>Esc</kbd> снять выделение. Правый клик по фигуре — убрать её с доски.
-        </p>
+        <p class="note" data-i18n-html="note.keys"><kbd>F</kbd> — перевернуть доску и сменить сторону, <kbd>Z</kbd> — отмена, <kbd>Esc</kbd> — снять выделение, правый клик по фигуре — убрать её с доски.</p>
       </div>
 
       <div class="pane" id="pane-view">
-        <h2 class="sec">Отображение</h2>
+        <h2 class="sec" data-i18n="sec.display">Отображение</h2>
         <div class="field">
-          <label for="metric">Метрика</label>
+          <label for="metric" data-i18n="lbl.metric">Метрика</label>
           <select id="metric">
-            <option value="weight">Вес фигур (1/3/3/5/9/1)</option>
-            <option value="count">Число атакующих</option>
+            <option value="weight" data-i18n="opt.weight">Вес фигур</option>
+            <option value="count" data-i18n="opt.count">Число атакующих</option>
           </select>
         </div>
         <div class="field">
-          <label for="gamma">Контраст (γ)</label>
+          <label for="gamma" data-i18n="lbl.gamma">Контраст (γ)</label>
           <input type="range" id="gamma" min="0.35" max="2" step="0.05" value="1">
         </div>
-        <label class="chk"><input type="checkbox" id="autoMax" checked> Нормировать по максимуму</label>
-        <label class="chk"><input type="checkbox" id="numbers" checked> Числа в клетках</label>
-        <label class="chk"><input type="checkbox" id="showXray"> Слой «двойное покрытие»</label>
-        <label class="chk"><input type="checkbox" id="rings" checked> Обводить фигуры под боем</label>
-        <label class="chk"><input type="checkbox" id="tipFollow"> Подсказка клетки за курсором</label>
-        <p class="note">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные;
-          толстое — фигура висит (защиты нет или бьёт более дешёвая), тонкое — бьют, но размен
-          не в минус. От каждой висящей фигуры идёт пунктирная стрелка от тех, кто её бьёт, —
-          видно, не наводя мышь. Наведение или клик по любой фигуре покажет всех её атакующих.
-          Та же галочка включает слой связок: пунктирная рамка вокруг связанной фигуры и тонкая
-          линия к связывающей фигуре. Всплывающая табличка с числами у курсора по умолчанию
-          скрыта — она закрывает поле; включить её можно галочкой «Подсказка клетки за курсором».</p>
+        <label class="chk"><input type="checkbox" id="autoMax" checked> <span data-i18n="chk.automax">Нормировать по максимуму</span></label>
+        <label class="chk"><input type="checkbox" id="numbers" checked> <span data-i18n="chk.numbers">Числа в клетках</span></label>
+        <label class="chk"><input type="checkbox" id="showXray"> <span data-i18n="chk.xray">Слой «двойное покрытие»</span></label>
+        <label class="chk"><input type="checkbox" id="rings" checked> <span data-i18n="chk.rings">Обводить фигуры под боем</span></label>
+        <label class="chk"><input type="checkbox" id="tipFollow"> <span data-i18n="chk.tip">Подсказка клетки за курсором</span></label>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
+        <details class="hint">
+          <summary data-i18n="hint.view.sum">Что означают кольца и линии</summary>
+          <p data-i18n="hint.view.body">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные; толстое — фигура висит, тонкое — бьют, но размен не в минус. От висящей фигуры идёт пунктирная стрелка от того, кто её бьёт. Та же галочка включает связки: пунктирная рамка вокруг связанной фигуры и линия к связывающей. Подсказка у курсора закрывает поле, поэтому по умолчанию она выключена.</p>
+        </details>
 
-        <h2 class="sec">Модель атак</h2>
+        <h2 class="sec" data-i18n="sec.model">Модель атак</h2>
         <div class="field">
-          <label for="blockMode">Луч и фигуры</label>
+          <label for="blockMode" data-i18n="lbl.ray">Луч и фигуры</label>
           <select id="blockMode">
-            <option value="all">Упирается в любую фигуру</option>
-            <option value="own">Только в свои (как в Scratch)</option>
-            <option value="none">Проходит насквозь (прострел, x-ray)</option>
+            <option value="all" data-i18n="opt.rayAll">Упирается в любую фигуру</option>
+            <option value="own" data-i18n="opt.rayOwn">Только в свои</option>
+            <option value="none" data-i18n="opt.rayNone">Проходит насквозь</option>
           </select>
         </div>
-        <p class="note">«Проходит насквозь» — грубая модель: ферзь за своей пешкой накрывает всю
-          диагональ. Точная версия — слой «двойное покрытие»: прострел идёт только на одно поле,
-          которое прикрывает сам блокер («Вид» → слой «двойное покрытие»).</p>
-        <label class="chk"><input type="checkbox" id="skipOrigin" checked> Не считать давление на клетку самой фигуры</label>
-        <p class="note">Веса как в оригинале: <code>K 1</code> <code>P 1</code> <code>N 3</code> <code>B 3</code> <code>R 5</code> <code>Q 9</code></p>
+        <label class="chk"><input type="checkbox" id="skipOrigin" checked> <span data-i18n="chk.skipOrigin">Не считать давление на клетку самой фигуры</span></label>
+        <p class="note"><span data-i18n="note.weights">Веса:</span> <code>K 1</code> <code>P 1</code> <code>N 3</code> <code>B 3</code> <code>R 5</code> <code>Q 9</code></p>
+        <details class="hint">
+          <summary data-i18n="hint.ray.sum">Прострел и «насквозь»</summary>
+          <p data-i18n="hint.ray.body">«Проходит насквозь» — грубая модель: ферзь за своей пешкой накрывает всю диагональ. Точная версия — слой «двойное покрытие»: прострел идёт только на одно поле, которое прикрывает сам блокер.</p>
+        </details>
 
-        <h2 class="sec">Производительность</h2>
+        <h2 class="sec" data-i18n="sec.perf">Производительность</h2>
         <div class="perf">
-          <div class="card"><div class="k">пересчёт</div><div class="v" id="perfTime">—</div></div>
-          <div class="card"><div class="k">инкрементов</div><div class="v" id="perfOps">—</div></div>
-          <div class="card"><div class="k">нагрузка</div><div class="v" id="perfMops">—</div></div>
-          <div class="card"><div class="k">максимум</div><div class="v" id="perfMax">—</div></div>
+          <div class="card"><div class="k" data-i18n="k.recalc">пересчёт</div><div class="v" id="perfTime">—</div></div>
+          <div class="card"><div class="k" data-i18n="k.ops">инкрементов</div><div class="v" id="perfOps">—</div></div>
+          <div class="card"><div class="k" data-i18n="k.load">нагрузка</div><div class="v" id="perfMops">—</div></div>
+          <div class="card"><div class="k" data-i18n="k.max">максимум</div><div class="v" id="perfMax">—</div></div>
         </div>
         <div class="row">
-          <button class="btn" id="benchV2">Стресс-тест ×20 000</button>
-          <button class="btn primary" id="benchBoth">v1 против v2</button>
+          <button class="btn" id="benchV2" data-i18n="btn.bench">Стресс-тест ×20 000</button>
+          <button class="btn primary" id="benchBoth" data-i18n="btn.benchBoth">v1 против v2</button>
         </div>
         <p class="note" id="benchOut">&nbsp;</p>
       </div>
 
       <div class="pane" id="pane-live">
-        <h2 class="sec">Источник</h2>
+        <h2 class="sec" data-i18n="sec.source">Источник</h2>
         <div class="field">
-          <label for="liveMode">Откуда брать позицию</label>
+          <label for="liveMode" data-i18n="lbl.source">Откуда брать позицию</label>
           <select id="liveMode">
-            <option value="tv">TV-канал Lichess</option>
-            <option value="ai">Партия с компьютером</option>
-            <option value="game">Партия по id</option>
+            <option value="tv" data-i18n="opt.srcTv">TV-канал Lichess</option>
+            <option value="ai" data-i18n="opt.srcAi">Партия с компьютером</option>
+            <option value="game" data-i18n="opt.srcGame">Партия по id</option>
           </select>
         </div>
         <div class="field">
-          <label for="liveChannel">TV-канал</label>
+          <label for="liveChannel" data-i18n="lbl.channel">TV-канал</label>
           <select id="liveChannel">
             <option value="bullet">bullet</option>
             <option value="blitz">blitz</option>
-            <option value="rapid" selected>rapid — спокойный темп (по умолчанию)</option>
+            <option value="rapid" selected>rapid — 10+0</option>
             <option value="classical">classical</option>
             <option value="ultraBullet">ultraBullet</option>
             <option value="computer">computer</option>
@@ -455,202 +524,378 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           </select>
         </div>
         <div class="field">
-          <label for="liveAiLevel">Уровень ИИ</label>
+          <label for="liveAiLevel" data-i18n="lbl.level">Уровень ИИ</label>
           <select id="liveAiLevel">
-            <option value="1">1 — новичок</option>
+            <option value="1" data-i18n="opt.lvl1">1 — новичок</option>
             <option value="2">2</option>
             <option value="3" selected>3</option>
             <option value="4">4</option>
             <option value="5">5</option>
             <option value="6">6</option>
             <option value="7">7</option>
-            <option value="8">8 — максимум</option>
+            <option value="8" data-i18n="opt.lvl8">8 — максимум</option>
           </select>
         </div>
         <div class="field">
-          <label for="liveColor">Мой цвет в новой партии</label>
+          <label for="liveColor" data-i18n="lbl.color">Мой цвет</label>
           <select id="liveColor">
-            <option value="white" selected>белые</option>
-            <option value="black">чёрные</option>
-            <option value="random">случайно</option>
+            <option value="white" selected data-i18n="opt.white">белые</option>
+            <option value="black" data-i18n="opt.black">чёрные</option>
+            <option value="random" data-i18n="opt.random">случайно</option>
           </select>
         </div>
         <div class="field wide">
-          <label for="liveGameId">id партии</label>
-          <input type="text" id="liveGameId" spellcheck="false" placeholder="например AbCdEfGh">
+          <label for="liveGameId" data-i18n="lbl.gameId">id партии</label>
+          <input type="text" id="liveGameId" spellcheck="false" placeholder="AbCdEfGh">
         </div>
         <div class="field wide">
-          <label for="liveToken">Токен Lichess</label>
+          <label for="liveToken" data-i18n="lbl.token">Токен Lichess</label>
           <input type="password" id="liveToken" spellcheck="false" autocomplete="off"
                  placeholder="board:play challenge:write">
         </div>
-        <label class="chk"><input type="checkbox" id="liveRemember" checked> Помнить токен до закрытия вкладки</label>
+        <label class="chk"><input type="checkbox" id="liveRemember" checked> <span data-i18n="chk.remember">Помнить токен до закрытия вкладки</span></label>
         <div class="row">
-          <button class="btn primary" id="liveConnect">Подключиться</button>
-          <button class="btn" id="liveStop" disabled>Отключиться</button>
-          <button class="btn" id="liveForget">Забыть токен</button>
-          <button class="btn" id="livePing">Проверить связь</button>
+          <button class="btn primary" id="liveConnect" data-i18n="btn.connect">Подключиться</button>
+          <button class="btn" id="liveStop" data-i18n="btn.disconnect" disabled>Отключиться</button>
+          <button class="btn" id="liveForget" data-i18n="btn.forget">Забыть токен</button>
+          <button class="btn" id="livePing" data-i18n="btn.ping">Проверить связь</button>
         </div>
         <p class="live-status idle" id="liveStatus">нет подключения</p>
         <p class="note" id="liveWho">&nbsp;</p>
         <p class="note" id="liveGameLink" hidden></p>
-        <p class="note" id="livePromo" hidden>превращение — выберите фигуру:
-          <button class="btn" type="button" data-promo="q">♕ ферзь</button>
-          <button class="btn" type="button" data-promo="r">♖ ладья</button>
-          <button class="btn" type="button" data-promo="b">♗ слон</button>
-          <button class="btn" type="button" data-promo="n">♘ конь</button>
-          <button class="btn" type="button" id="livePromoCancel">отмена</button>
+        <p class="note" id="livePromo" hidden><span data-i18n="promo.ask">превращение — выберите фигуру:</span>
+          <button class="btn" type="button" data-promo="q">♕ <span data-i18n="piece.q">ферзь</span></button>
+          <button class="btn" type="button" data-promo="r">♖ <span data-i18n="piece.r">ладья</span></button>
+          <button class="btn" type="button" data-promo="b">♗ <span data-i18n="piece.b">слон</span></button>
+          <button class="btn" type="button" data-promo="n">♘ <span data-i18n="piece.n">конь</span></button>
+          <button class="btn" type="button" id="livePromoCancel" data-i18n="btn.cancel">отмена</button>
         </p>
-        <label class="chk"><input type="checkbox" id="liveFollow"> Поворачивать доску за своей стороной</label>
-        <label class="chk"><input type="checkbox" id="liveLast" checked> Подсвечивать последний ход</label>
-        <label class="chk"><input type="checkbox" id="liveAuto" checked> Включать трансляцию при открытии страницы</label>
+
+        <h2 class="sec" data-i18n="sec.show">Показ</h2>
+        <label class="chk"><input type="checkbox" id="liveFollow"> <span data-i18n="chk.follow">Поворачивать доску за своей стороной</span></label>
+        <label class="chk"><input type="checkbox" id="liveLast" checked> <span data-i18n="chk.last">Подсвечивать последний ход</span></label>
+        <label class="chk"><input type="checkbox" id="liveAuto" checked> <span data-i18n="chk.auto">Включать трансляцию при открытии</span></label>
         <div class="field">
-          <label for="livePace">Показ ходов</label>
+          <label for="livePace" data-i18n="lbl.pace">Темп</label>
           <select id="livePace">
-            <option value="0">как приходит (без задержки)</option>
-            <option value="900" selected>не спеша — 0.9 с на ход (по умолчанию)</option>
-            <option value="1600">спокойно — 1.6 с на ход</option>
+            <option value="0" data-i18n="opt.pace0">как приходит</option>
+            <option value="900" selected data-i18n="opt.pace900">0.9 с на ход</option>
+            <option value="1600" data-i18n="opt.pace1600">1.6 с на ход</option>
           </select>
         </div>
 
-        <h2 class="sec">События</h2>
+        <details class="hint">
+          <summary data-i18n="hint.live.sum">Как это работает</summary>
+          <p data-i18n="hint.live.p1">TV-канал читается без токена: страница открывается трансляцией канала rapid (10+0), ходы идут по 0.9 с. Пока идёт поток, доска только для чтения — «Отключиться» возвращает правку, а галочка «Включать трансляцию при открытии» снимает автозапуск навсегда.</p>
+          <p data-i18n-html="hint.live.p2">Партия с компьютером идёт через Board API и требует личного токена (<a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">создать</a>) со скоупами <code>board:play</code> и <code>challenge:write</code>. Токен живёт в <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. Фигуры перетаскиваются: ход уходит в Lichess, а позицию приносит поток — поэтому фигура встаёт на место с задержкой связи.</p>
+          <p data-i18n="hint.live.p3">Партия по id — 8 символов из адреса lichess.org/AbCdEfGh; пустое поле означает «возьми мою идущую партию с компьютером». Живые партии с людьми не подключаются: ходить отсюда можно только против компьютера, а архивная или чужая партия открывается на чтение — публичный поток отстаёт на три полухода и пишет об этом в статусе.</p>
+          <p data-i18n="hint.live.p4">Если долгий поток не открывается (обрыв, прокси, блокировщик рекламы), TV-канал обновляется опросом: короткий запрос того же потока каждые 3 с. Последний ход показан янтарным, «откуда» — бледная клетка в пунктирной рамке.</p>
+        </details>
+
+        <h2 class="sec" data-i18n="sec.events">События</h2>
         <ul class="list" id="liveLog"></ul>
-        <p class="note">TV-канал читается без токена: страница открывается трансляцией канала
-          <b>rapid</b> (партии 10+0 — ход раз в несколько секунд, видно, как меняется карта).
-          Кнопка «Разбирать самому» в баннере над доской оставляет последнюю позицию и возвращает
-          правку, галочка «Включать трансляцию при открытии» выключает автозапуск навсегда,
-          а <code>?nolive</code> в адресе и ссылка с позицией открывают страницу без потока.
-          Для партии с компьютером нужен личный токен
-          (<a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">создать</a>)
-          со скоупами <code>board:play</code> и <code>challenge:write</code>: токен живёт в
-          <code>sessionStorage</code> этой вкладки и уходит только на lichess.org. В партии с
-          компьютером фигуры перетаскиваются: подтяните свою фигуру и отпустите на клетке — ход уйдёт
-          в Lichess, а позицию и часы принесёт поток (поэтому фигура встаёт на место с задержкой
-          связи, а не сразу). В TV и в партиях с людьми доска только для чтения; чтобы править
-          позицию руками, нажмите «Отключиться». Партия с живым соперником не подключается: ходить
-          отсюда можно только против компьютера.</p>
-        <p class="note">Токен создаётся за две галочки: «Играть партии с API электронных досок»
-          (<code>board:play</code>) и «Отправка, принятие и отклонение вызовов»
-          (<code>challenge:write</code>). <code>challenge:read</code> и <code>bot:play</code> не нужны:
-          второй выдаётся только аккаунтам-ботам. Готовый токен показывается один раз — скопируйте его
-          сразу, иначе придётся создавать новый. Партия живёт на lichess.org: ссылка на неё появляется
-          под статусом — ходы можно делать здесь или там, карта в обоих случаях читает поток.
-          «Подключиться» в режиме «Партия с компьютером» каждый раз начинает новую партию;
-          чтобы продолжить начатую, выберите «Партия по id» и вставьте её id — 8 символов
-          из адреса <code>lichess.org/AbCdEfGh</code> (пустое поле означает «возьми мою
-          идущую партию с компьютером»). Токен нужен и в этом режиме: без него не отличить
-          свою живую партию от чужой, а карта давления в живой партии была бы подсказкой.
-          Архивная или чужая партия открывается только на чтение; если Board API ответит
-          403/404, поток станет публичным — позиция придёт с задержкой около трёх полуходов,
-          и в статусе это написано.</p>
-        <p class="note">Последний ход показан янтарным: «куда» — плотная клетка со стрелкой,
-          «откуда» — бледная клетка в пунктирной рамке и полупрозрачная фигура, которая оттуда
-          ушла. В блице и пуле ходы идут чаще, чем их успеваешь разглядеть — «Показ ходов» →
-          «не спеша» включён по умолчанию: каждая позиция держится не меньше 0.9 с, а если ходы
-          всё равно обгоняют, показывается самый свежий (доска не отстаёт от партии больше чем
-          на ход).</p>
-        <p class="note">Если долгий поток не открывается (обрыв, прокси, блокировщик рекламы),
-          TV-канал обновляется опросом: каждые 3 с — короткий запрос того же потока, первый пакет
-          и сразу закрытие. Позиция, имена игроков и последний ход приходят те же, что и при
-          потоке. Кнопка «Проверить связь» за один запрос показывает, отвечает ли lichess.org,
-          и пишет причину в «События».</p>
       </div>
 
     </aside>
   </main>
 
   <footer class="foot">
-    <span>Карта контроля v2 — независимая реализация идеи «давление на клетки» на Canvas 2D.</span>
-    <span>Одна сторона за раз: переворот доски переключает белых и чёрных.</span>
-    <span>Режим «Перевес» — разница давления белые − чёрные на одной доске.</span>
-    <span>Веса: K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
-    <span>Live — по умолчанию: спокойная трансляция Lichess TV (rapid, ход раз в 0.9 с); «Разбирать самому» оставляет позицию и возвращает правку. Своя партия с компьютером — по токену; TV и партии с людьми — только чтение.</span>
+    <span data-i18n="foot.left">v2 — независимая реализация «давления на клетки» на Canvas 2D · веса K 1 · P 1 · N 3 · B 3 · R 5 · Q 9</span>
+    <span data-i18n="foot.right">Live: Lichess TV без токена, партия с компьютером — по токену · данные уходят только на lichess.org</span>
+    <a href="index.html" data-i18n="foot.home">Стартовая страница</a>
   </footer>
 
   <details class="more">
-    <summary>Модель, перспективы и отличия от Scratch-версии</summary>
+    <summary data-i18n="more.sum">Как считается карта — коротко</summary>
     <ul>
-      <li><b>Что считается.</b> Для каждой клетки — сумма весов фигур выбранной стороны, которые
-        её бьют. Пешка бьёт по диагонали в свою сторону, луч упирается в фигуру по выбранному
-        правилу, конь и король — по таблицам прыжков. Клетка под самой фигурой («защищённость»)
-        учитывается отдельным флагом.</li>
-      <li><b>Одна сторона за раз.</b> Карта показывает давление только выбранной стороны:
-        синий градиент — белые, красный — чёрные. Переворот доски (кнопка или <kbd>F</kbd>)
-        одновременно меняет сторону анализа, поэтому клетки всегда читаются снизу вверх
-        «от своих». Итоги, списки висящих фигур, слабых полей и сильнейших клеток — тоже
-        только по активной стороне; цифра «у соперника» остаётся лишь в подсказке клетки.</li>
-      <li><b>Режим «Перевес» — по умолчанию.</b> Переключатель «Что показывать» в шапке меняет карту на разницу
-        давления «белые − чёрные»: <code>net = давление белых − давление чёрных</code>, знак задаёт
-        цвет по расходящейся шкале (синий — сильнее белые, серый — равенство, красный — сильнее
-        чёрные), в клетках стоят знаковые числа, шкала в «Вид» подписана <code>−max … +max</code>.
-        Итоги в этом режиме тоже становятся разницей (давление, контроль клеток, центр, давление на
-        короля), а списки висящих фигур, слабых полей и сильнейших клеток остаются по выбранной
-        стороне — на них режим не влияет. Слой «двойное покрытие» в перевесе скрыт, чтобы «+N» не
-        путалось с разницей. Данные перевеса всегда пишутся в CSV отдельной колонкой.</li>
-      <li><b>Фигуры под боем.</b> Кольцо вокруг фигуры рисуется цветом атакующей стороны:
-        синее — её бьют белые, красное — бьют чёрные, поэтому направление атаки видно сразу,
-        а по толщине понятно, есть ли защита (толстое — висит: защиты нет или бьёт более
-        дешёвая фигура, тонкое — прикрыта и размен не в минус). От каждой висящей фигуры к
-        ней идёт пунктирная стрелка от тех, кто её бьёт: этот слой виден без наведения мыши,
-        поэтому им можно смотреть партию со стороны. Наведение или выбор клетки добавляет
-        такие же линии от всех атакующих, включая прикрытую фигуру. Галочка «Обводить фигуры
-        под боем» в «Вид» убирает слой целиком.</li>
-      <li><b>Связки.</b> Фигура, стоящая единственным своим блокером между королём и слайдером
-        соперника (ладья, слон, ферзь) вдоль одной линии, помечается пунктирной рамкой, а к
-        связывающей фигуре идёт тонкая линия. Ходить с линии она не может, поэтому её атаки вне
-        линии связки в давление не идут, и защитником она не считается: прикрытая только связкой
-        фигура попадает в «Висят под боем». Связанная ладья или ферзь продолжают держать саму
-        линию (в обе стороны), связанный конь не бьёт ничего, связанная пешка — только
-        связывающую фигуру. Список «Связки» называет пару: `♘e2 · связка ♜ e8`.</li>
-      <li><b>Оценка размена.</b> У каждой висящей фигуры в списке стоит величина потери: `−4`
-        значит «соперник выигрывает 4 единицы». Это упрощённый SEE: стороны бьют по очереди
-        самой дешёвой фигурой и вправе отказаться, король в цепочке ходит только туда, где
-        сопернику нечем отыграть. Поэтому «ладья под пешкой, которую отыгрывают» даёт −4, а не
-        −5, а прикрытый своим королём конь не «висит» от чужого короля.</li>
-      <li><b>Двойное покрытие.</b> Отдельный слой отвечает на вопрос «кто ещё накрывает это поле,
-        если блокер уйдёт». Прострел засчитывается только на ту клетку, которую прикрывает сам
-        блокер: ферзь d1 через свою пешку e2 усиливает f3 (пешка e2 бьёт f3), но не g4 и h5.
-        Ладья за пешкой по вертикали не даёт ничего — пешка вперёд по линии не бьёт. Так модель
-        не выдумывает давление там, где пешка стоит навсегда, и остаётся целочисленной и
-        симметричной.</li>
-      <li><b>Симметрия.</b> Обе стороны считаются одной и той же функцией с параметром цвета:
-        нет отдельного кода «за белых» и «за чёрных», поэтому нет и асимметричных ошибок
-        вроде пешки, которая всегда бьёт вниз.</li>
-      <li><b>Скорость.</b> Вместо 64 клонов-клеток и рассылок с ожиданием — один плоский проход
-        по списку фигур с предрасчитанными таблицами лучей и прыжков; попутно заполняются
-        битборды атак, поэтому «кто бьёт клетку» отвечается проверкой одного бита, а не
-        перебором всех фигур. Фон доски кешируется, при перетаскивании перерисовывается
-        только слой фигур.</li>
-      <li><b>Что даёт анализ.</b> Висящие фигуры (бьют и не защищены либо бьёт более дешёвая),
-        слабые поля каждой стороны, давление на короля, контроль центра, рейтинг клеток,
-        экспорт матриц в CSV и ссылка с позицией.</li>
-      <li><b>Трансляция при открытии.</b> Вместо пустой доски страница сразу подключается к
-        TV-каналу Lichess <code>rapid</code> без токена — это партии 10+0: ход раз в несколько
-        секунд, каждое решение успевает отразиться на карте. «Показ ходов» по умолчанию
-        «не спеша» (0.9 с на ход), поэтому даже быстрый ответ не мелькает, а доска не отстаёт
-        от партии больше чем на ход. Блиц выбран не был: там ходы обгоняют глаз, а classical
-        может стоять без движения. Трансляция не навязывается: «Разбирать самому» в баннере
-        оставляет последнюю позицию и возвращает правку, «Отключиться» выключает поток,
-        галочка «Включать трансляцию при открытии» снимается навсегда (настройка в
-        <code>localStorage</code>), а ссылка с позицией в адресе и параметр <code>?nolive</code>
-        открывают страницу без трансляции вовсе. Если в канале в этот момент нет партии
-        (Lichess отвечает <code>404</code>), поток берёт следующий канал из списка
-        rapid → classical → best → blitz и пишет об этом в «События».</li>
-      <li><b>Синхронизация с Lichess — по желанию.</b> Вкладка «Live» умеет читать TV-канал
-        (<code>/api/tv/{channel}/feed</code>) без токена и вести вашу партию с компьютером через
-        Board API: партия создаётся из приложения (<code>/api/challenge/ai</code>), поток
-        <code>/api/board/game/stream/{id}</code> приходит строками NDJSON, каждая позиция
-        пересобирается из списка ходов UCI. Токен лежит только в <code>sessionStorage</code> этой
-        вкладки, в адрес и CSV он не попадает. Пока поток идёт, доска работает только на чтение:
-        ручная правка, отмена и пресеты сначала выключают синхронизацию. Живые партии с людьми
-        не подключаются — автоматика только для TV, партий с компьютером и разбора архива.</li>
+      <li data-i18n-html="more.1"><b>Что считается.</b> Для каждой клетки — сумма весов фигур выбранной стороны, которые её бьют (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9). Луч упирается в фигуру по выбранному правилу, конь и король ходят по таблицам прыжков. Давление на клетку самой фигуры — отдельный флаг.</li>
+      <li data-i18n-html="more.2"><b>Одна сторона за раз.</b> Переворот доски (<kbd>F</kbd>) меняет и сторону анализа, поэтому клетки всегда читаются снизу вверх «от своих». Итоги и списки — тоже только по активной стороне.</li>
+      <li data-i18n-html="more.3"><b>«Перевес» — по умолчанию.</b> Карта показывает <code>давление белых − давление чёрных</code> по расходящейся шкале, итоги становятся разницей, а списки висящих фигур и слабых полей остаются по выбранной стороне.</li>
+      <li data-i18n-html="more.4"><b>Оценка размена.</b> Упрощённый SEE: стороны бьют по очереди самой дешёвой фигурой и вправе отказаться, король идёт только туда, где сопернику нечем отыграть. Поэтому ладья под пешкой, которую отыгрывают, даёт −4, а не −5.</li>
+      <li data-i18n-html="more.5"><b>Связки и двойное покрытие.</b> Связанная фигура не бьёт вне линии связки и не считается защитником. Прострел засчитывается только на поле, которое прикрывает сам блокер: ферзь d1 через пешку e2 накрывает f3, но не g4.</li>
+      <li data-i18n-html="more.6"><b>Почему быстро.</b> Один плоский проход по списку фигур с предрасчитанными таблицами и битбордами атак: «кто бьёт клетку» — проверка бита, а не перебор. Фон доски кешируется, при перетаскивании перерисовывается только слой фигур.</li>
     </ul>
   </details>
+
+  <dialog class="help" id="helpDlg" aria-labelledby="helpTitle">
+    <div class="help-head">
+      <b id="helpTitle" data-i18n="help.title">Как читать карту</b>
+      <button class="btn ghost" id="helpClose" type="button" data-i18n="btn.close" aria-label="Закрыть">Закрыть</button>
+    </div>
+    <div class="help-body">
+      <dl>
+        <dt data-i18n="help.cell.t">Цвет клетки</dt>
+        <dd data-i18n="help.cell.d">Давление выбранной стороны, а в режиме «Перевес» — разница «белые − чёрные»: синий — сильнее белые, красный — сильнее чёрные, серый — равенство.</dd>
+        <dt data-i18n="help.ring.t">Кольцо вокруг фигуры</dt>
+        <dd data-i18n="help.ring.d">Фигуру бьют: синее кольцо — белые, красное — чёрные. Толстое — висит (защиты нет или бьёт более дешёвая фигура), тонкое — бьют, но размен не в минус.</dd>
+        <dt data-i18n="help.pin.t">Пунктирная рамка</dt>
+        <dd data-i18n="help.pin.d">Связка: фигура не может уйти с линии «король — чужая фигура», поэтому её атаки вне линии не считаются.</dd>
+        <dt data-i18n="help.see.t">Знак −N в списке «Висят под боем»</dt>
+        <dd data-i18n="help.see.d">Столько соперник выигрывает разменом: стороны бьют по очереди самой дешёвой фигурой и вправе отказаться.</dd>
+        <dt data-i18n="help.last.t">Янтарная клетка</dt>
+        <dd data-i18n="help.last.d">Только что сделанный ход: «куда» — плотная подсветка, «откуда» — бледная и пунктиром.</dd>
+        <dt data-i18n="help.flip.t">Переворот доски</dt>
+        <dd data-i18n="help.flip.d">Кнопка «Перевернуть» или <kbd>F</kbd> меняет сторону анализа: карта всегда читается «от своих».</dd>
+      </dl>
+      <h3 data-i18n="help.live.h">Трансляция</h3>
+      <p data-i18n="help.live.p">Пока идёт поток, доска только для чтения. «Разбирать самому» оставляет последнюю позицию и возвращает правку; параметр ?nolive и ссылка с позицией открывают страницу без трансляции.</p>
+      <h3 data-i18n="help.keys.h">Клавиши и мышь</h3>
+      <p data-i18n-html="help.keys.p"><kbd>F</kbd> — перевернуть, <kbd>Z</kbd> — отмена, <kbd>Esc</kbd> — снять выделение, правый клик по фигуре — убрать её с доски, <kbd>?</kbd> — эта справка.</p>
+      <h3 data-i18n="help.more.h">Дальше</h3>
+      <p data-i18n="help.more.p">Своя позиция — во вкладке «Позиция» (FEN, пресеты, история). Партия по id или с компьютером — во вкладке «Live». Стартовая страница с трансляцией и кнопками — <code>index.html</code>.</p>
+    </div>
+  </dialog>
 </div>
 
 <script>
 (() => {
   'use strict';
+
+  /* ============================================================
+     0. ЯЗЫК ИНТЕРФЕЙСА
+     Русский текст живёт в самой разметке, английский — в словаре EN
+     по ключам data-i18n. Динамические строки собираются через
+     L('по-русски', 'in English'), поэтому переключение языка — это
+     повторный рендер, а не вторая страница.
+     ============================================================ */
+
+  const LANG_KEY = 'chess_analysis_lang';
+  const TITLE_RU = 'Карта контроля шахматной доски — давление фигур по клеткам';
+  let lang = 'ru';
+
+  /* Одна и та же фраза на двух языках: выбор делается в момент вызова. */
+  const L = (ru, en) => (lang === 'en' ? en : ru);
+
+  /* Язык: ?lang=ru|en → сохранённый выбор → русский.
+     Язык браузера намеренно не учитывается: страница русская по разметке и
+     поиску, а английская версия приходит со своей стартовой страницы со
+     ссылкой ?lang=en (и помнится после переключения в шапке). */
+  function detectLang() {
+    const q = /(^|[?&])lang=(ru|en)(&|$)/i.exec(String(location.search || ''));
+    if (q) return q[2].toLowerCase();
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'ru' || saved === 'en') return saved;
+    } catch (e) { /* приватный режим */ }
+    return 'ru';
+  }
+
+  /* Русский HTML запоминается при первом проходе — вернуться к нему можно всегда. */
+  const RU_HTML = new Map();
+  function applyI18n() {
+    const nodes = document.querySelectorAll('[data-i18n],[data-i18n-html],[data-i18n-title],[data-i18n-aria],[data-i18n-ph]');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const key = el.getAttribute('data-i18n') || el.getAttribute('data-i18n-html');
+      if (key) {
+        if (!RU_HTML.has(el)) RU_HTML.set(el, el.innerHTML);
+        el.innerHTML = (lang === 'en' && EN[key] != null) ? EN[key] : RU_HTML.get(el);
+      }
+      const pairs = [['data-i18n-title', 'title', 'data-ru-title'],
+                     ['data-i18n-aria', 'aria-label', 'data-ru-aria'],
+                     ['data-i18n-ph', 'placeholder', 'data-ru-ph']];
+      for (let k = 0; k < pairs.length; k++) {
+        const attrKey = pairs[k][0], attr = pairs[k][1], memo = pairs[k][2];
+        const id = el.getAttribute(attrKey);
+        if (!id) continue;
+        if (el.getAttribute(memo) == null) el.setAttribute(memo, el.getAttribute(attr) || '');
+        el.setAttribute(attr, (lang === 'en' && EN[id] != null) ? EN[id] : el.getAttribute(memo));
+      }
+    }
+  }
+
+  /* setLang('en') — переводит разметку и пересобирает всё, что рисует скрипт. */
+  function setLang(code, save) {
+    lang = code === 'en' ? 'en' : 'ru';
+    document.documentElement.lang = lang;
+    document.title = lang === 'en' ? (EN['doc.title'] || TITLE_RU) : TITLE_RU;
+    applyI18n();
+    const seg = document.getElementById('langSeg');
+    if (seg) {
+      const btns = seg.querySelectorAll('button');
+      for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-lang') === lang);
+    }
+    if (save !== false) { try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* приватный режим */ } }
+    /* Всё, что скрипт пишет словами, собирается заново на новом языке. */
+    applyView();
+    updateLegend();
+    updatePerf();
+    updatePanel();
+    const tb = document.getElementById('turnBtn');
+    if (tb) tb.textContent = L('Ход: ' + (ui.turn === 'w' ? 'белые' : 'чёрные'), 'Move: ' + (ui.turn === 'w' ? 'White' : 'Black'));
+    liveRenderLog();
+    liveRetranslate();
+    syncLiveUi();
+    return lang;
+  }
+
+  /* Словарь разметки: ключ → английский HTML. Русский лежит в разметке. */
+  const EN = {
+    'doc.title': 'Chess board control map — piece pressure on every square',
+
+    'h1': 'Chess board control map',
+    'tagline': 'Piece pressure on every square — and what follows from it.',
+
+    'seg.side': 'Side',
+    'seg.net': 'Net',
+    'seg.white': 'White',
+    'seg.black': 'Black',
+    'btn.flip': '⟲ Flip',
+    'tip.flip': 'Flip the board and switch the analysed side (F)',
+    'tip.help': 'How to read the map',
+    'tip.keep': 'Stop the broadcast and edit the position yourself',
+
+    'ob.title': 'Lichess TV is live',
+    'ob.keep': 'Analyse myself',
+    'ob.other': 'Other channel',
+    'embed.open': 'Analyse',
+
+    'chip.cell': 'cell colour — pressure',
+    'chip.ring': 'ring — piece is attacked',
+    'chip.pin': 'dashed frame — pin',
+    'chip.see': 'material loss',
+    'chip.help': 'how to read',
+
+    'tab.analysis': 'Analysis',
+    'tab.position': 'Position',
+    'tab.view': 'View',
+    'tab.live': 'Live',
+
+    'sec.sum': 'Totals',
+    'k.press': 'pressure',
+    'k.cells': 'squares controlled',
+    'k.center': 'centre d4·e4·d5·e5',
+    'k.king': 'pressure on king',
+    'sec.cell': 'Square',
+    'sec.hung': 'Hanging pieces',
+    'sec.pins': 'Pins',
+    'sec.weak': 'Weak squares',
+    'sec.best': 'Strongest squares',
+    'sec.xray': 'Double coverage',
+    'hint.an.sum': 'What matters here',
+    'hint.an.body': 'A pinned piece cannot leave the king–attacker line, so its attacks along other lines add no pressure and it does not count as a defender — a piece guarded only by a pin lands in "Hanging pieces". "Double coverage" credits an x-ray only on the square the blocker itself covers: Qd1 through its own e2 pawn covers f3, but not g4.',
+
+    'sec.fen': 'Position (FEN)',
+    'btn.load': 'Load',
+    'btn.copy': 'Copy',
+    'btn.share': 'Link',
+    'btn.csv': 'CSV',
+    'sec.turn': 'Side to move',
+    'sec.presets': 'Presets',
+    'preset.start': 'Start',
+    'preset.middle': 'Middlegame',
+    'preset.endgame': 'Endgame',
+    'preset.attack': 'King attack',
+    'preset.hanging': 'Hanging pieces',
+    'preset.empty': 'Clear',
+    'sec.history': 'History',
+    'btn.undo': '← Undo',
+    'btn.redo': 'Redo →',
+    'note.keys': '<kbd>F</kbd> — flip the board and switch side, <kbd>Z</kbd> — undo, <kbd>Esc</kbd> — clear the selection, right click a piece — remove it from the board.',
+
+    'sec.display': 'Display',
+    'lbl.metric': 'Metric',
+    'opt.weight': 'Piece weight',
+    'opt.count': 'Number of attackers',
+    'lbl.gamma': 'Contrast (γ)',
+    'chk.automax': 'Normalise by maximum',
+    'chk.numbers': 'Numbers in squares',
+    'chk.xray': '"Double coverage" layer',
+    'chk.rings': 'Outline attacked pieces',
+    'chk.tip': 'Square tooltip follows the cursor',
+    'hint.view.sum': 'What the rings and lines mean',
+    'hint.view.body': 'A ring tells who attacks: blue — White does, red — Black; thick — the piece hangs, thin — attacked but the trade is not a loss. A dashed arrow runs from each hanging piece to its attacker. The same checkbox draws pins: a dashed frame around the pinned piece and a line to the pinner. The cursor tooltip covers the board, so it is off by default.',
+    'sec.model': 'Attack model',
+    'lbl.ray': 'Rays and pieces',
+    'opt.rayAll': 'Blocked by any piece',
+    'opt.rayOwn': 'Blocked by own pieces',
+    'opt.rayNone': 'Passes through',
+    'chk.skipOrigin': 'Do not count pressure on the piece own square',
+    'note.weights': 'Weights:',
+    'hint.ray.sum': 'X-ray and "pass through"',
+    'hint.ray.body': '"Passes through" is the rough model: a queen behind its own pawn covers the whole diagonal. The precise version is the "double coverage" layer: the x-ray reaches only the square the blocker itself covers.',
+
+    'sec.perf': 'Performance',
+    'k.recalc': 'recalc',
+    'k.ops': 'increments',
+    'k.load': 'throughput',
+    'k.max': 'maximum',
+    'btn.bench': 'Stress test ×20 000',
+    'btn.benchBoth': 'v1 vs v2',
+
+    'sec.source': 'Source',
+    'lbl.source': 'Where the position comes from',
+    'opt.srcTv': 'Lichess TV channel',
+    'opt.srcAi': 'Game vs computer',
+    'opt.srcGame': 'Game by id',
+    'lbl.channel': 'TV channel',
+    'lbl.level': 'Engine level',
+    'opt.lvl1': '1 — beginner',
+    'opt.lvl8': '8 — maximum',
+    'lbl.color': 'My colour',
+    'opt.white': 'white',
+    'opt.black': 'black',
+    'opt.random': 'random',
+    'lbl.gameId': 'game id',
+    'lbl.token': 'Lichess token',
+    'chk.remember': 'Remember the token until the tab closes',
+    'btn.connect': 'Connect',
+    'btn.disconnect': 'Disconnect',
+    'btn.forget': 'Forget token',
+    'btn.ping': 'Check connection',
+    'promo.ask': 'promotion — pick a piece:',
+    'piece.q': 'queen',
+    'piece.r': 'rook',
+    'piece.b': 'bishop',
+    'piece.n': 'knight',
+    'btn.cancel': 'cancel',
+    'sec.show': 'Playback',
+    'chk.follow': 'Turn the board with my side',
+    'chk.last': 'Highlight the last move',
+    'chk.auto': 'Start the broadcast on open',
+    'lbl.pace': 'Pace',
+    'opt.pace0': 'as moves arrive',
+    'opt.pace900': '0.9 s per move',
+    'opt.pace1600': '1.6 s per move',
+    'hint.live.sum': 'How it works',
+    'hint.live.p1': 'The TV channel needs no token: the page opens with the rapid channel (10+0) at 0.9 s per move. While the stream runs the board is read-only — "Disconnect" gives editing back, and the "Start the broadcast on open" checkbox turns autostart off for good.',
+    'hint.live.p2': 'A game against the computer goes through the Board API and needs a personal token (create one) with the board:play and challenge:write scopes. The token lives in the sessionStorage of this tab and goes only to lichess.org. Pieces are dragged: the move goes to Lichess and the stream brings the position back, so the piece lands with network delay.',
+    'hint.live.p3': 'A game by id — 8 characters from lichess.org/AbCdEfGh; an empty field means "take my ongoing game against the computer". Live games against humans are not connected: only games against the computer can be played from here, and an archived or someone else game is read-only — the public stream lags three plies and says so in the status.',
+    'hint.live.p4': 'If the long stream does not open (drop, proxy, ad blocker), the TV channel is refreshed by polling: the same stream requested every 3 s. The last move is amber; the "from" square is pale and dashed.',
+    'sec.events': 'Events',
+    'foot.left': 'v2 — an independent take on pressure per square on Canvas 2D · weights K 1 · P 1 · N 3 · B 3 · R 5 · Q 9',
+    'foot.right': 'Live: Lichess TV without a token, a game against the computer needs one · data goes only to lichess.org',
+    'foot.home': 'Landing page',
+
+    'more.sum': 'How the map is computed — in brief',
+    'more.1': '<b>What is counted.</b> For every square — the weights of the chosen side pieces that attack it (K 1 · P 1 · N 3 · B 3 · R 5 · Q 9). Rays stop at a piece according to the selected rule, knight and king use leap tables. Pressure on the own square is a separate flag.',
+    'more.2': '<b>One side at a time.</b> Flipping the board (<kbd>F</kbd>) also switches the analysed side, so squares always read upwards from your side. Totals and lists follow the active side too.',
+    'more.3': '<b>Net is the default.</b> The map shows <code>white pressure − black pressure</code> on a diverging scale, totals become the difference, while hanging-piece and weak-square lists stay with the chosen side.',
+    'more.4': '<b>Trade estimate.</b> A simplified SEE: both sides capture with the cheapest piece in turn and may stop, the king only steps where the opponent cannot recapture. That is why a rook under a pawn that can be recaptured scores −4, not −5.',
+    'more.5': '<b>Pins and double coverage.</b> A pinned piece attacks nothing outside the pin line and does not defend. An x-ray counts only on the square the blocker itself covers: Qd1 through the e2 pawn covers f3, not g4.',
+    'more.6': '<b>Why it is fast.</b> One flat pass over the piece list with precomputed ray and leap tables and attack bitboards: who attacks a square is a bit test, not a loop. The board background is cached; dragging redraws only the piece layer.',
+
+    'help.title': 'How to read the map',
+    'btn.close': 'Close',
+    'help.cell.t': 'Square colour',
+    'help.cell.d': 'Pressure of the chosen side, or the white − black difference in Net mode: blue — White is stronger, red — Black, grey — equal.',
+    'help.ring.t': 'Ring around a piece',
+    'help.ring.d': 'The piece is attacked: a blue ring — by White, red — by Black. Thick — it hangs (no defence, or a cheaper attacker), thin — attacked but the trade is not a loss.',
+    'help.pin.t': 'Dashed frame',
+    'help.pin.d': 'A pin: the piece cannot leave the king–attacker line, so its attacks outside that line do not count.',
+    'help.see.t': 'The −N figure in Hanging pieces',
+    'help.see.d': 'How much the opponent wins by force: both sides capture with the cheapest piece and may stop.',
+    'help.last.t': 'Amber square',
+    'help.last.d': 'The move just played: the destination is solid, the origin is pale and dashed.',
+    'help.flip.t': 'Flipping the board',
+    'help.flip.d': 'The Flip button or <kbd>F</kbd> also switches the analysed side: the map always reads from your side.',
+    'help.live.h': 'Broadcast',
+    'help.live.p': 'While the stream runs the board is read-only. "Analyse myself" keeps the last position and gives editing back; ?nolive and a position link open the page without a stream.',
+    'help.keys.h': 'Keys and mouse',
+    'help.keys.p': '<kbd>F</kbd> — flip, <kbd>Z</kbd> — undo, <kbd>Esc</kbd> — clear the selection, right click a piece — remove it, <kbd>?</kbd> — this help.',
+    'help.more.h': 'Where to go next',
+    'help.more.p': 'Your own position — the Position tab (FEN, presets, history). A game by id or against the computer — the Live tab. The landing page with the broadcast and shortcuts — <code>index.html</code>.',
+  };
 
   /* ============================================================
      1. МОДЕЛЬ
@@ -1059,7 +1304,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   /* Анализируемая сторона: +1 белые, −1 чёрные. */
   const isWhite = () => ui.side > 0;
   const sideKind = () => (ui.side > 0 ? 'white' : 'black');
-  const sideName = () => (ui.side > 0 ? 'белые' : 'чёрные');
+  const sideName = () => L(ui.side > 0 ? 'белые' : 'чёрные', ui.side > 0 ? 'White' : 'Black');
   const sidePress = () => (ui.side > 0 ? pressW : pressB);
   const sideXray = () => (ui.side > 0 ? xrW : xrB);
   const signed = (v) => (v > 0 ? '+' + v : String(v));
@@ -1260,6 +1505,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const GLYPH_B = { 1: '\u265F', 2: '\u265E', 3: '\u265D', 4: '\u265C', 5: '\u265B', 6: '\u265A' };
   const glyphOf = (piece) => (piece > 0 ? GLYPH_W : GLYPH_B)[Math.abs(piece)];
   const PIECE_NAME = ['', 'пешка', 'конь', 'слон', 'ладья', 'ферзь', 'король'];
+  const PIECE_EN = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+  const pieceName = (type) => L(PIECE_NAME[type] || '', PIECE_EN[type] || '');
 
   function attackersHtml(list) {
     if (!list.length) return '<span class="muted">—</span>';
@@ -1317,35 +1564,39 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const cls = white ? 'w' : 'b';
     const xr = (white ? xrW : xrB)[sq];
     const rows = [];
-    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">' + (white ? 'белые' : 'чёрные') + '</span>');
+    rows.push('<b>' + sqName(sq) + '</b> &nbsp;<span class="muted">' +
+      L(white ? 'белые' : 'чёрные', white ? 'White' : 'Black') + '</span>');
     rows.push('<div class="sep"></div>');
-    rows.push('<div class="row"><span class="' + cls + '">давление</span><span class="' + cls +
+    rows.push('<div class="row"><span class="' + cls + '">' + L('давление', 'pressure') + '</span><span class="' + cls +
       '" data-s="' + mine + '">' + mine + '</span></div>');
     rows.push('<div class="muted">' + attackersHtml(white ? a.white : a.black) + '</div>');
     if (xr) {
-      rows.push('<div class="row" style="margin-top:5px"><span class="muted">двойное покрытие</span>' +
+      rows.push('<div class="row" style="margin-top:5px"><span class="muted">' + L('двойное покрытие', 'double coverage') + '</span>' +
         '<span class="muted" data-x="' + xr + '">+' + xr + '</span></div>');
       rows.push('<div>' + xrayHtml(sq, white) + '</div>');
     }
     rows.push('<div class="sep"></div>');
-    rows.push('<div class="row"><span class="muted">у соперника</span><span class="muted">' + theirs + '</span></div>');
+    rows.push('<div class="row"><span class="muted">' + L('у соперника', 'for the opponent') + '</span>' +
+      '<span class="muted">' + theirs + '</span></div>');
     const diff = pressW[sq] - pressB[sq];
-    rows.push('<div class="row"><span class="muted">перевес</span><span class="muted" data-net="' + diff +
+    rows.push('<div class="row"><span class="muted">' + L('перевес', 'net') + '</span><span class="muted" data-net="' + diff +
       '">' + signed(diff) + '</span></div>');
     const p = board[sq];
     if (p) {
       const own = p > 0;
       const def = isAttacked(sq, own), atk = isAttacked(sq, !own);
-      rows.push('<div class="row"><span class="muted">' + PIECE_NAME[Math.abs(p)] + '</span>' +
-        '<span class="muted">' + (atk ? (def ? 'под боем, защищена' : 'висит') : (def ? 'защищена' : 'без защиты')) + '</span></div>');
+      rows.push('<div class="row"><span class="muted">' + pieceName(Math.abs(p)) + '</span>' +
+        '<span class="muted">' + L(atk ? (def ? 'под боем, защищена' : 'висит') : (def ? 'защищена' : 'без защиты'),
+          atk ? (def ? 'attacked, defended' : 'hanging') : (def ? 'defended' : 'undefended')) + '</span></div>');
       if (pinBy[sq] >= 0) {
         const pinner = board[pinBy[sq]];
-        rows.push('<div class="row"><span class="muted">связана</span><span class="muted">' +
-          glyphOf(pinner) + '&nbsp;' + sqName(pinBy[sq]) + ' — атаки вне линии не в счёт</span></div>');
+        rows.push('<div class="row"><span class="muted">' + L('связана', 'pinned') + '</span><span class="muted">' +
+          glyphOf(pinner) + '&nbsp;' + sqName(pinBy[sq]) +
+          L(' — атаки вне линии не в счёт', ' — attacks off the line do not count') + '</span></div>');
       }
       const h = hangingInfo(sq);
       if (h) {
-        rows.push('<div class="row"><span class="muted">размен выгоден сопернику</span>' +
+        rows.push('<div class="row"><span class="muted">' + L('размен выгоден сопернику', 'trade favours the opponent') + '</span>' +
           '<span class="val">−' + h.loss + '</span></div>');
       }
     }
@@ -1353,7 +1604,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   function selHtml(sq) {
-    if (sq < 0) return '<span class="empty">Кликните по клетке на доске (или на список ниже).</span>';
+    if (sq < 0) return '<span class="empty">' + L('Кликните по клетке на доске (или на список ниже).',
+      'Click a square on the board (or an item in the list below).') + '</span>';
     return tipHtml(sq);
   }
   /* ============================================================
@@ -1860,10 +2112,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const net = ui.view === 'net';
     boardA.heat = heatKind();
     $('whoA').className = 'who ' + (net ? 'n' : white ? 'w' : 'b');
-    $('whoA').textContent = net ? 'Перевес: белые − чёрные' : (white ? 'Белые' : 'Чёрные') + ' — снизу';
+    $('whoA').textContent = net
+      ? L('Перевес: белые − чёрные', 'Net: White − Black')
+      : L((white ? 'Белые' : 'Чёрные') + ' — снизу', (white ? 'White' : 'Black') + ' at the bottom');
     $('hintA').textContent = net
-      ? 'синий — давят белые, красный — чёрные'
-      : (white ? 'давление белых' : 'давление чёрных') + (ui.showXray ? ' · +N — двойное покрытие' : '');
+      ? L('синий — давят белые, красный — чёрные', 'blue — White presses, red — Black')
+      : L((white ? 'давление белых' : 'давление чёрных') + (ui.showXray ? ' · +N — двойное покрытие' : ''),
+          (white ? 'White pressure' : 'Black pressure') + (ui.showXray ? ' · +N — double coverage' : ''));
     document.querySelectorAll('#viewSeg button').forEach((btn) => {
       btn.classList.toggle('on', btn.dataset.view === ui.view);
     });
@@ -1887,9 +2142,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   function updatePerf() {
-    $('perfTime').textContent = perf.us < 1000 ? perf.us.toFixed(1) + ' µs' : (perf.us / 1000).toFixed(2) + ' мс';
+    $('perfTime').textContent = perf.us < 1000 ? perf.us.toFixed(1) + ' µs' : (perf.us / 1000).toFixed(2) + L(' мс', ' ms');
     $('perfOps').textContent = String(perf.ops);
-    $('perfMops').textContent = perf.us > 0 ? (perf.ops / perf.us).toFixed(2) + ' M/с' : '—';
+    $('perfMops').textContent = perf.us > 0 ? (perf.ops / perf.us).toFixed(2) + L(' M/с', ' M/s') : '—';
     $('perfMax').textContent = String(scaleMax(heatKind()));
   }
 
@@ -1909,7 +2164,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     snap = snapshot();
     applySide();
     $('fen').value = toFen();
-    $('turnBtn').textContent = 'Ход: ' + (ui.turn === 'w' ? 'белые' : 'чёрные');
+    $('turnBtn').textContent = L('Ход: ' + (ui.turn === 'w' ? 'белые' : 'чёрные'), 'Move: ' + (ui.turn === 'w' ? 'White' : 'Black'));
     $('undo').disabled = histIdx <= 0;
     $('redo').disabled = histIdx >= histStack.length - 1;
   }
@@ -1958,10 +2213,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
      Величина потери — из размена (SEE), а не просто «дешевле/дороже». */
   function hungRight(e) {
     const head = '−' + e.loss + ' · ';
-    if (!e.defended) return head + 'не защищена';
+    if (!e.defended) return head + L('не защищена', 'undefended');
     const p = e.cheapSq >= 0 ? board[e.cheapSq] : 0;
-    if (!p) return head + 'бьёт ' + e.cheap;
-    return head + 'бьёт ' + glyphOf(p) + '&thinsp;' + sqName(e.cheapSq) + '·' + e.cheap;
+    if (!p) return head + L('бьёт ' + e.cheap, 'attacked by ' + e.cheap);
+    return head + L('бьёт ', 'attacked by ') + glyphOf(p) + '&thinsp;' + sqName(e.cheapSq) + '·' + e.cheap;
   }
 
   /* Связанные фигуры: чем именно связаны — иначе список читается как «магия». */
@@ -1969,7 +2224,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!entries.length) { el.innerHTML = '<li class="empty" style="cursor:default">—</li>'; return; }
     el.innerHTML = entries.slice(0, 12).map((e) =>
       listItem(e.sq, glyphOf(board[e.sq]),
-        'связка ' + glyphOf(board[e.bySq]) + '&thinsp;' + sqName(e.bySq))).join('');
+        L('связка ', 'pin ') + glyphOf(board[e.bySq]) + '&thinsp;' + sqName(e.bySq))).join('');
   }
 
   function fillWeak(el, list, press) {
@@ -1999,33 +2254,37 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     /* Перевес: те же величины, но как разница «белые − чёрные». */
     if (ui.view === 'net') {
       const dn = s.sumW - s.sumB;
-      parts.push('перевес ' + signed(dn) + (dn === 0 ? ' (равенство)' : dn > 0 ? ' в пользу белых' : ' в пользу чёрных'));
-      parts.push('контроль клеток ' + signed(s.ctlW - s.ctlB));
-      parts.push('центр ' + s.ctrW + ' : ' + s.ctrB);
+      parts.push(L('перевес ' + signed(dn) + (dn === 0 ? ' (равенство)' : dn > 0 ? ' в пользу белых' : ' в пользу чёрных'),
+        'net ' + signed(dn) + (dn === 0 ? ' (level)' : dn > 0 ? ' for White' : ' for Black')));
+      parts.push(L('контроль клеток ' + signed(s.ctlW - s.ctlB), 'squares ' + signed(s.ctlW - s.ctlB)));
+      parts.push(L('центр ' + s.ctrW + ' : ' + s.ctrB, 'centre ' + s.ctrW + ' : ' + s.ctrB));
       const dk = s.king.black.press - s.king.white.press;
-      if (dk) parts.push('давление на королей ' + signed(dk));
+      if (dk) parts.push(L('давление на королей ' + signed(dk), 'pressure on kings ' + signed(dk)));
       const hungNet = white ? s.hungW : s.hungB;
-      if (hungNet.length) parts.push('под боем у ' + sideName() + ' ' + hungNet.length);
+      if (hungNet.length) parts.push(L('под боем у ' + sideName() + ' ' + hungNet.length, 'hanging for ' + sideName() + ': ' + hungNet.length));
       const pinNet = white ? s.pinnedW : s.pinnedB;
-      if (pinNet.length) parts.push('связано ' + pinNet.length);
+      if (pinNet.length) parts.push(L('связано ' + pinNet.length, 'pinned: ' + pinNet.length));
       return parts.join(' · ') + '.';
     }
-    parts.push('давление ' + sideName() + ' ' + mine + ' против ' + theirs +
-      (d === 0 ? ' (равно)' : ' (' + (d > 0 ? '+' : '') + d + ')'));
-    parts.push('контроль клеток ' + (white ? s.ctlW : s.ctlB));
+    parts.push(L('давление ' + sideName() + ' ' + mine + ' против ' + theirs,
+      sideName() + ' pressure ' + mine + ' vs ' + theirs) +
+      L(d === 0 ? ' (равно)' : ' (' + signed(d) + ')', d === 0 ? ' (level)' : ' (' + signed(d) + ')'));
+    parts.push(L('контроль клеток ' + (white ? s.ctlW : s.ctlB), 'squares ' + (white ? s.ctlW : s.ctlB)));
     const cm = white ? s.ctrW : s.ctrB, ct = white ? s.ctrB : s.ctrW;
-    parts.push('центр ' + cm + ' : ' + ct + (cm === ct ? ' (равно)' : (cm > ct ? ' в пользу ' + sideName() : ' за соперником')));
+    parts.push(L('центр ' + cm + ' : ' + ct + (cm === ct ? ' (равно)' : (cm > ct ? ' в пользу ' + sideName() : ' за соперником')),
+      'centre ' + cm + ' : ' + ct + (cm === ct ? ' (level)' : (cm > ct ? ' for ' + sideName() : ' for the opponent'))));
     const king = white ? s.king.black : s.king.white;
-    if (king.atk) parts.push('на короля соперника бьют ' + king.atk);
+    if (king.atk) parts.push(L('на короля соперника бьют ' + king.atk, 'attackers on the enemy king ' + king.atk));
     const hung = white ? s.hungW : s.hungB;
-    if (hung.length) parts.push('под боем ' + hung.length);
+    if (hung.length) parts.push(L('под боем ' + hung.length, 'hanging: ' + hung.length));
     const pin = white ? s.pinnedW : s.pinnedB;
-    if (pin.length) parts.push('связано ' + pin.length);
+    if (pin.length) parts.push(L('связано ' + pin.length, 'pinned: ' + pin.length));
     return parts.join(' · ') + '.';
   }
 
   /* «1 клетка / 2 клетки / 5 клеток» */
   function cellWord(n) {
+    if (lang === 'en') return n === 1 ? 'square' : 'squares';
     const a = n % 100;
     if (a >= 11 && a <= 14) return 'клеток';
     const b = a % 10;
@@ -2043,22 +2302,24 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     /* Перевес: карточки — разница белые − чёрные; списки ниже остаются по выбранной стороне. */
     const dSum = s.sumW - s.sumB, dCtl = s.ctlW - s.ctlB, dCtr = s.ctrW - s.ctrB;
     const dKing = s.king.black.press - s.king.white.press;
-    $('sideName').textContent = net ? 'перевес (белые − чёрные)' : sideName();
+    $('sideName').textContent = net ? L('перевес (белые − чёрные)', 'net (White − Black)') : sideName();
     $('sideName').className = 'who ' + (net ? 'n' : white ? 'w' : 'b');
     $('sumSide').textContent = net ? signed(dSum) : String(white ? s.sumW : s.sumB);
     $('sumSide').className = 'v ' + (net ? (dSum > 0 ? 'w' : dSum < 0 ? 'b' : 'n') : white ? 'w' : 'b');
     $('ctlSide').textContent = net ? signed(dCtl) : String(white ? s.ctlW : s.ctlB);
-    $('ctlOutOf').textContent = net ? 'белые − чёрные' : 'из 64';
+    $('ctlOutOf').textContent = net ? L('белые − чёрные', 'White − Black') : L('из 64', 'of 64');
     $('ctrSide').textContent = net ? signed(dCtr) : String(white ? s.ctrW : s.ctrB);
     $('kingSide').textContent = net ? signed(dKing) : String(king.press);
-    $('kingWho').textContent = net ? 'белые − чёрные' : king.sq >= 0 ? 'на ' + sqName(king.sq) : '';
+    $('kingWho').textContent = net ? L('белые − чёрные', 'White − Black')
+      : king.sq >= 0 ? L('на ' + sqName(king.sq), 'on ' + sqName(king.sq)) : '';
     const xr = sideXray();
     let xrCells = 0, xrTotal = 0;
     for (let sq = 0; sq < 64; sq++) if (xr[sq]) { xrCells++; xrTotal += xr[sq]; }
-    $('xrayNote').textContent = 'двойное покрытие: ' + xrCells + ' ' + cellWord(xrCells) +
+    $('xrayNote').textContent = L('двойное покрытие: ', 'double coverage: ') + xrCells + ' ' + cellWord(xrCells) +
       ', +' + xrTotal +
-      (net ? ' (в режиме «Перевес» слой скрыт — вернитесь в «Сторона»)'
-        : ui.showXray ? ' (слой включён)' : ' (включите слой в «Вид», чтобы увидеть +N на доске)');
+      (net ? L(' (в режиме «Перевес» слой скрыт — вернитесь в «Сторона»)', ' (hidden in Net mode — switch back to Side)')
+        : ui.showXray ? L(' (слой включён)', ' (layer on)')
+          : L(' (включите слой в «Вид», чтобы увидеть +N на доске)', ' (turn the layer on in View to see +N)'));
     $('verdict').textContent = verdictText(s);
     $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
     $('selBox').innerHTML = selHtml(ui.focus);
@@ -2106,8 +2367,21 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const parts = toFen().split(' ');
     return parts[0].replace(/\//g, '_') + '~' + (parts[1] === 'b' ? 'b' : 'w');
   }
+  /* Ссылка «Разобрать» во встроенном окне ведёт в приложение на ту же позицию.
+     Адрес страницы при этом не трогаем — иначе загрузка с позицией в адресе
+     отключала бы трансляцию при следующем открытии. */
+  function syncEmbedLink() {
+    const link = $('embedOpen');
+    if (!link) return '';
+    const href = 'chess_analysis.html' + (lang === 'en' ? '?lang=en' : '') + '#' + encodePos();
+    link.href = href;
+    return href;
+  }
+
   function writeHash() {
-    try { history.replaceState(null, '', '#' + encodePos()); } catch (err) { /* file:// в некоторых браузерах */ }
+    const code = encodePos();
+    try { history.replaceState(null, '', '#' + code); } catch (err) { /* file:// в некоторых браузерах */ }
+    syncEmbedLink();
   }
   function readHash() {
     const raw = decodeURIComponent((location.hash || '').replace(/^#/, ''));
@@ -2226,9 +2500,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (loadFen($('fen').value)) {
       ui.focus = -1;
       commit();
-      $('fenMsg').textContent = 'Позиция загружена.';
+      $('fenMsg').textContent = L('Позиция загружена.', 'Position loaded.');
     } else {
-      $('fenMsg').textContent = 'Не разобрал FEN: нужно 8 рядов через «/» и по сумме 8 полей в каждом.';
+      $('fenMsg').textContent = L('Не разобрал FEN: нужно 8 рядов через «/» и по сумме 8 полей в каждом.',
+        'Could not parse the FEN: 8 ranks separated by "/" and 8 squares in each.');
     }
   }
 
@@ -2267,7 +2542,25 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     } else if (k === 'escape') {
       ui.focus = -1; ui.hover = -1;
       hideTips(); updatePanel(); writeHash(); renderAll();
+    } else if (k === '?') {
+      openHelp();
     }
+  }
+
+  /* Справка «Как читать карту»: один диалог вместо абзацев в шапке. */
+  function openHelp() {
+    const dlg = $('helpDlg');
+    if (!dlg) return false;
+    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute('open', '');
+    return true;
+  }
+  function closeHelp() {
+    const dlg = $('helpDlg');
+    if (!dlg) return false;
+    if (typeof dlg.close === 'function') dlg.close();
+    else dlg.removeAttribute('open');
+    return true;
   }
 
   function bindUi() {
@@ -2334,8 +2627,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     $('fen').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); loadFromTextarea(); }
     });
-    $('fenCopy').addEventListener('click', () => copyText(toFen(), 'FEN скопирован в буфер.'));
-    $('shareBtn').addEventListener('click', () => { writeHash(); copyText(location.href, 'Ссылка на позицию скопирована.'); });
+    $('fenCopy').addEventListener('click', () => copyText(toFen(),
+      L('FEN скопирован в буфер.', 'FEN copied to the clipboard.')));
+    $('shareBtn').addEventListener('click', () => {
+      writeHash();
+      copyText(location.href, L('Ссылка на позицию скопирована.', 'Position link copied.'));
+    });
     $('csvBtn').addEventListener('click', exportCsv);
 
     document.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -2373,24 +2670,45 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       });
     }
     $('liveConnect').addEventListener('click', () => { liveGo(); });
-    $('liveStop').addEventListener('click', () => { autoLiveStop('по кнопке'); });
+    $('liveStop').addEventListener('click', () => { autoLiveStop('по кнопке', 'button'); });
     /* Галочка «Включать трансляцию при открытии»: снятая — страница открывается
        с ручного разбора; включённая заново снимает запрет этой вкладки. */
     $('liveAuto').addEventListener('change', (e) => {
       setAutoLivePref(e.target.checked);
       if (e.target.checked) autoLiveClearOff();
       liveLogLine(e.target.checked
-        ? 'трансляция при открытии включена'
-        : 'трансляция при открытии выключена');
+        ? L('трансляция при открытии включена', 'broadcast on open: on')
+        : L('трансляция при открытии выключена', 'broadcast on open: off'));
     });
     /* Баннер трансляции: «Разбирать самому» оставляет позицию и возвращает правку. */
     const onboardKeep = $('onboardKeep');
     if (onboardKeep) {
       onboardKeep.addEventListener('click', () => {
-        autoLiveStop('разбор вручную');
+        autoLiveStop('разбор вручную', 'manual analysis');
         const tab = document.querySelector('.tab[data-tab="analysis"]');
         if (tab) tab.click();
       });
+    }
+    /* Язык интерфейса: RU/EN, выбор запоминается в localStorage. */
+    const langSeg = $('langSeg');
+    if (langSeg) {
+      langSeg.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-lang]');
+        if (!btn || btn.dataset.lang === lang) return;
+        setLang(btn.dataset.lang);
+        liveLogLine(L('язык интерфейса: русский', 'interface language: English'));
+      });
+    }
+    /* Справка: кнопка «?» в шапке, ссылка в строке легенды и закрытие. */
+    ['helpBtn', 'helpBtn2'].forEach((id) => {
+      const b = $(id);
+      if (b) b.addEventListener('click', () => openHelp());
+    });
+    const helpClose = $('helpClose');
+    if (helpClose) helpClose.addEventListener('click', () => closeHelp());
+    const helpDlg = $('helpDlg');
+    if (helpDlg) {
+      helpDlg.addEventListener('click', (e) => { if (e.target === helpDlg) closeHelp(); });
     }
     const onboardLive = $('onboardLive');
     if (onboardLive) {
@@ -2436,8 +2754,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    $('fenMsg').textContent = 'CSV: 64 строки, давление, число атакующих, двойное покрытие, ' +
-      'связка и оценка размена по каждой клетке.';
+    $('fenMsg').textContent = L(
+      'CSV: 64 строки, давление, число атакующих, двойное покрытие, связка и оценка размена по каждой клетке.',
+      'CSV: 64 rows with pressure, attackers, double coverage, pins and the trade estimate for every square.');
   }
 
   function benchV2() {
@@ -2448,9 +2767,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const per = total / N;
     analyze(true);
     renderAll(); updatePanel(); updatePerf();
-    $('benchOut').textContent = 'v2: ' + N + ' пересчётов за ' + total.toFixed(0) + ' мс · ' +
-      per.toFixed(4) + ' мс/пересчёт (' + (1000 / per).toFixed(0) + ' в секунду) · ' +
-      perf.ops + ' обращений к клеткам за проход';
+    $('benchOut').textContent = 'v2: ' + N + L(' пересчётов за ', ' recalcs in ') + total.toFixed(0) +
+      L(' мс · ', ' ms · ') + per.toFixed(4) + L(' мс/пересчёт (', ' ms/recalc (') + (1000 / per).toFixed(0) +
+      L(' в секунду) · ', ' per second) · ') + perf.ops + L(' обращений к клеткам за проход', ' square visits per pass');
   }
 
   /* Честное сравнение: тот же результат, но алгоритм v1 (колбэки, Int32, без битбордов). */
@@ -2474,8 +2793,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     analyze(true);
     renderAll(); updatePanel(); updatePerf();
-    $('benchOut').textContent = 'v1 ' + v1.toFixed(4) + ' мс → v2 ' + v2.toFixed(4) + ' мс · ускорение ×' +
-      (v1 / v2).toFixed(2) + ' · расхождений на 64 клетках: ' + bad;
+    $('benchOut').textContent = 'v1 ' + v1.toFixed(4) + L(' мс → v2 ', ' ms → v2 ') + v2.toFixed(4) +
+      L(' мс · ускорение ×', ' ms · speed-up ×') + (v1 / v2).toFixed(2) +
+      L(' · расхождений на 64 клетках: ', ' · mismatches on 64 squares: ') + bad;
   }
 
   /* ---------------- API для автотестов ---------------- */
@@ -2499,7 +2819,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   const AUTO_TAB_KEY = 'chess_analysis_auto_live_off';    // sessionStorage: выключили в этой вкладке
   const live = {
     active: false, mode: 'tv', kind: 'tv', channel: AUTO_CHANNEL, gameId: '',
-    token: '', me: '', url: '', status: 'idle', note: '', color: null,
+    token: '', me: '', url: '', status: 'idle', note: '', noteRu: '', noteEn: '', color: null,
     variant: 'standard', initialFen: '', followTurn: false, showLast: true,
     tvTitle: '', retries: 0, retryBase: 1000, job: null, log: [],
     polling: false, pollTimer: 0, lastNet: '',
@@ -2539,26 +2859,47 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  function liveLogLine(text) {
-    live.log.unshift(String(text));
+  /* События и статус хранятся парой «русский / английский»: переключение языка
+     не теряет историю и не требует повторного запроса к Lichess. */
+  function liveLogLine(ru, en) {
+    live.log.unshift({ ru: String(ru), en: String(en == null ? ru : en) });
     if (live.log.length > 6) live.log.pop();
+    liveRenderLog();
+  }
+
+  function liveRenderLog() {
     const el = $('liveLog');
     if (!el) return;
     el.innerHTML = '';
     for (let i = 0; i < live.log.length; i++) {
       const li = document.createElement('li');
-      li.textContent = live.log[i];
+      li.textContent = L(live.log[i].ru, live.log[i].en);
       el.appendChild(li);
     }
   }
 
-  function liveSetStatus(kind, text) {
+  /* Статус: одна и та же мысль на двух языках, показ — на текущем. */
+  function liveSetStatus(kind, ru, en) {
     live.status = kind;
-    live.note = (text || '') + (kind === 'open' && live.pace ? ' · показ ' + livePaceText() : '');
+    const alt = en == null ? ru : en;
+    live.noteRu = (ru || '') + (kind === 'open' && live.pace ? ' · показ ' + livePaceText() : '');
+    live.noteEn = (alt || '') + (kind === 'open' && live.pace ? ' · pace ' + livePaceText() : '');
+    live.note = L(live.noteRu, live.noteEn);
     const el = $('liveStatus');
-    if (el) { el.className = 'live-status ' + kind; el.textContent = live.note || 'нет подключения'; }
-    if (kind === 'error') liveLogLine('✕ ' + (text || 'ошибка'));
+    if (el) {
+      el.className = 'live-status ' + kind;
+      el.textContent = live.note || L('нет подключения', 'not connected');
+    }
+    if (kind === 'error') liveLogLine('✕ ' + (ru || 'ошибка'), '✕ ' + (alt || 'error'));
     syncLiveUi();
+  }
+
+  /* Пересборка видимых строк Live на текущем языке. */
+  function liveRetranslate() {
+    live.note = L(live.noteRu || '', live.noteEn || '');
+    const el = $('liveStatus');
+    if (el) el.textContent = live.note || L('нет подключения', 'not connected');
+    liveRenderLog();
   }
 
   /* id партии из поля или из потока — только он попадает в ссылку на lichess.org. */
@@ -2580,12 +2921,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = 'lichess.org/' + id;
-    box.appendChild(document.createTextNode('партия: '));
+    box.appendChild(document.createTextNode(L('партия: ', 'game: ')));
     box.appendChild(a);
     /* Публичный поток — только чтение: обещать перетаскивание нельзя. */
     box.appendChild(document.createTextNode(live.kind === 'public'
-      ? ' — партия только для чтения (публичный поток), ходы на lichess.org'
-      : ' — ходите прямо здесь, перетаскивая фигуру, или на lichess.org'));
+      ? L(' — партия только для чтения (публичный поток), ходы на lichess.org',
+          ' — read-only (public stream), moves on lichess.org')
+      : L(' — ходите прямо здесь, перетаскивая фигуру, или на lichess.org',
+          ' — move right here by dragging a piece, or on lichess.org')));
     return id;
   }
 
@@ -2594,7 +2937,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const set = (id, prop, val) => { const el = $(id); if (el) el[prop] = val; };
     set('liveConnect', 'disabled', on);
     set('liveStop', 'disabled', !on);
-    set('liveConnect', 'textContent', on ? 'Подключено' : 'Подключиться');
+    set('liveConnect', 'textContent', on ? L('Подключено', 'Connected') : L('Подключиться', 'Connect'));
     set('liveChannel', 'disabled', live.mode !== 'tv');
     set('liveAiLevel', 'disabled', live.mode !== 'ai');
     set('liveColor', 'disabled', live.mode !== 'ai');
@@ -2602,11 +2945,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!on) livePromoShow(false);      // без потока превращение выбирать не за что
     const who = $('liveWho');
     if (who) {
-      who.textContent = live.me
-        ? 'аккаунт: ' + live.me + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '')
-        : '\u00a0';
+      const side = live.color ? L(' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные'),
+        ' · you are ' + (live.color === 'white' ? 'White' : 'Black')) : '';
+      who.textContent = live.me ? L('аккаунт: ', 'account: ') + live.me + side : '\u00a0';
     }
     liveSyncGameLink();
+    const em = $('embedWho');
+    if (em) em.textContent = live.tvTitle || ('Lichess TV · ' + (live.channel || AUTO_CHANNEL));
+    syncEmbedLink();
     syncOnboard();
   }
 
@@ -2615,19 +2961,23 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   function liveErrText(err) {
     const raw = err && err.message ? String(err.message) : String(err == null ? '' : err);
     const name = err && err.name ? String(err.name) : '';
-    if (name === 'AbortError' || /^abl|abort/i.test(raw)) return 'запрос прерван';
+    if (name === 'AbortError' || /^abl|abort/i.test(raw)) return L('запрос прерван', 'request aborted');
     if (name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed|fetch failed|err_connection|err_network|err_internet/i.test(raw)) {
-      return 'lichess.org не ответил — проверьте интернет, VPN/прокси и блокировщик рекламы';
+      return L('lichess.org не ответил — проверьте интернет, VPN/прокси и блокировщик рекламы',
+        'lichess.org did not answer — check the internet, VPN/proxy and the ad blocker');
     }
-    if (/timeout|timed out/i.test(raw)) return 'lichess.org не ответил вовремя — медленная сеть или прокси';
-    return 'сеть: ' + raw;
+    if (/timeout|timed out/i.test(raw)) {
+      return L('lichess.org не ответил вовремя — медленная сеть или прокси',
+        'lichess.org timed out — slow network or proxy');
+    }
+    return L('сеть: ', 'network: ') + raw;
   }
 
   /* Темп показа позиций: 0 — как приходит, иначе каждая держится не меньше
      заданного времени (в блице ходы летят быстрее, чем их видно). */
   function livePaceText(ms) {
     const v = Math.max(0, Number(ms == null ? live.pace : ms) || 0);
-    return v ? (v / 1000).toFixed(1).replace('.0', '') + ' с на ход' : '';
+    return v ? (v / 1000).toFixed(1).replace('.0', '') + L(' с на ход', ' s per move') : '';
   }
 
   function liveSetPace(value) {
@@ -2640,7 +2990,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         Array.prototype.some.call(el.options, (o) => o.value === String(ms))) {
       el.value = String(ms);
     }
-    if (before !== ms) liveLogLine('темп показа: ' + (ms ? livePaceText(ms) : 'как приходит'));
+    if (before !== ms) {
+      liveLogLine(L('темп показа: ' + (ms ? livePaceText(ms) : 'как приходит'),
+        'pace: ' + (ms ? livePaceText(ms) : 'as moves arrive')));
+    }
     return ms;
   }
 
@@ -2693,12 +3046,19 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   /* Почему трансляция не включается: одна причина, и каждая — по делу. */
   function autoLiveWhy() {
-    if (typeof window !== 'undefined' && window.__CHESS_NO_AUTOLIVE__) return 'флаг страницы «без трансляции»';
-    if (!autoLivePref()) return 'галочка «Включать трансляцию при открытии» снята';
-    if (autoLiveTabOff()) return 'трансляцию выключили в этой вкладке';
-    if (autoLiveQueryOff()) return 'в адресе стоит ?nolive';
-    if ((location.hash || '').indexOf('~') >= 0) return 'в адресе сохранённая позиция';
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'браузер считает, что сети нет';
+    if (typeof window !== 'undefined' && window.__CHESS_NO_AUTOLIVE__) {
+      return L('флаг страницы «без трансляции»', 'the page flag turns the broadcast off');
+    }
+    if (!autoLivePref()) {
+      return L('галочка «Включать трансляцию при открытии» снята',
+        'the "Start the broadcast on open" checkbox is off');
+    }
+    if (autoLiveTabOff()) return L('трансляцию выключили в этой вкладке', 'the broadcast was stopped in this tab');
+    if (autoLiveQueryOff()) return L('в адресе стоит ?nolive', 'the address asks for ?nolive');
+    if ((location.hash || '').indexOf('~') >= 0) return L('в адресе сохранённая позиция', 'the address holds a saved position');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return L('браузер считает, что сети нет', 'the browser thinks there is no network');
+    }
     return '';
   }
   function autoLiveWant() { return !autoLiveWhy(); }
@@ -2716,10 +3076,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (now) {
       /* Статус начинается с «TV · rapid · …» — в баннере канал уже в заголовке,
          поэтому оставляем игроков, часы и темп. */
-      let txt = live.note || 'подключаюсь…';
+      let txt = live.note || L('подключаюсь…', 'connecting…');
       const prefix = 'TV · ' + (live.channel || AUTO_CHANNEL);
       if (txt.indexOf(prefix) === 0) txt = txt.slice(prefix.length).replace(/^\s*·\s*/, '');
-      now.textContent = txt || 'подключаюсь…';
+      now.textContent = txt || L('подключаюсь…', 'connecting…');
     }
     return true;
   }
@@ -2740,24 +3100,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   /* «Разбирать самому» и «Отключиться»: трансляция выключается, позиция остаётся. */
-  function autoLiveStop(reason) {
+  function autoLiveStop(reason, reasonEn) {
     autoLiveMarkOff();
     live.auto = false;
-    const was = liveStop(reason || 'карта для разбора');
-    if (was) liveLogLine('✕ трансляция выключена — доска снова редактируется');
+    const was = liveStop(reason || L('карта для разбора', 'map for analysis'), reasonEn);
+    if (was) {
+      liveLogLine('✕ ' + L('трансляция выключена — доска снова редактируется',
+        'broadcast off — the board is editable again'));
+    }
     syncOnboard();
     return was;
   }
 
   /* Ручной ввод не должен спорить с потоком: сначала выключаем синхронизацию. */
-  function liveGuard() { if (live.active) liveStop('ручной ввод'); }
+  function liveGuard() { if (live.active) liveStop('ручной ввод', 'manual input'); }
 
   function liveManualSide() {
     if (!live.active || !live.followTurn) return;
     live.followTurn = false;
     const el = $('liveFollow');
     if (el) el.checked = false;
-    liveLogLine('доску повернули вручную — автоследование выключено');
+    liveLogLine(L('доску повернули вручную — автоследование выключено',
+      'board flipped by hand — auto-follow off'));
   }
 
   /* ---------------- ходы из приложения (Board API) ---------------- */
@@ -2793,23 +3157,37 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     }
     /* TV и публичный поток (резерв без токена) — только для чтения. */
     if (live.kind !== 'board' || !live.token) {
-      liveLogLine('✕ эта партия только для чтения — ходы на lichess.org/' + live.gameId);
+      liveLogLine('✕ ' + L('эта партия только для чтения — ходы на lichess.org/',
+        'this game is read-only — moves on lichess.org/') + live.gameId);
       return 'readonly';
     }
     const piece = board[from];
     if (!piece) return 'empty';
     const my = liveMyColor();
-    if (!my) { liveLogLine('✕ цвет не определён — подключитесь ещё раз'); return 'nocolor'; }
-    if ((piece > 0 ? 'w' : 'b') !== my) { liveLogLine('✕ это фигура соперника'); return 'notmine'; }
-    if (!live.vsMachine) { liveLogLine('✕ ходы из приложения — только в партии с компьютером'); return 'human'; }
-    if (my !== (ui.turn === 'b' ? 'b' : 'w')) { liveLogLine('✕ сейчас ход соперника'); return 'turn'; }
+    if (!my) {
+      liveLogLine('✕ ' + L('цвет не определён — подключитесь ещё раз', 'colour unknown — connect again'));
+      return 'nocolor';
+    }
+    if ((piece > 0 ? 'w' : 'b') !== my) {
+      liveLogLine('✕ ' + L('это фигура соперника', 'that is the opponent piece'));
+      return 'notmine';
+    }
+    if (!live.vsMachine) {
+      liveLogLine('✕ ' + L('ходы из приложения — только в партии с компьютером',
+        'moves from here work only against the computer'));
+      return 'human';
+    }
+    if (my !== (ui.turn === 'b' ? 'b' : 'w')) {
+      liveLogLine('✕ ' + L('сейчас ход соперника', 'it is the opponent turn'));
+      return 'turn';
+    }
     const rank = to >> 3;
     const pawn = Math.abs(piece) === P;
     const last = my === 'w' ? rank === 0 : rank === 7;
     if (pawn && last && !promo) {
       live.promo = { from, to };
       livePromoShow(true);
-      liveLogLine('превращение: выберите фигуру');
+      liveLogLine(L('превращение: выберите фигуру', 'promotion: pick a piece'));
       return 'promo';
     }
     const uci = sqName(from) + sqName(to) + (pawn && last ? String(promo).toLowerCase() : '');
@@ -2832,13 +3210,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.moveBusy = false;
     if (!res || !res.ok) {
       const code = res ? res.status : 0;
-      const why = code === 0 ? (live.lastNet || 'сеть недоступна')
-        : (code === 400 ? 'Lichess не принял такой ход' : liveDescribe(code));
-      liveSetStatus('error', 'ход ' + arrow + ' не отправлен: ' + why);
+      const why = code === 0 ? (live.lastNet || L('сеть недоступна', 'network unavailable'))
+        : (code === 400 ? L('Lichess не принял такой ход', 'Lichess rejected the move') : liveDescribe(code));
+      liveSetStatus('error',
+        'ход ' + arrow + L(' не отправлен: ', ' not sent: ') + why,
+        'move ' + arrow + ' not sent: ' + why);
       renderAll();
       return 'fail';
     }
-    liveLogLine('ход отправлен: ' + arrow);
+    liveLogLine(L('ход отправлен: ' + arrow, 'move sent: ' + arrow));
     return 'sent';
   }
 
@@ -2864,7 +3244,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   function liveApplyNow(fen, lm) {
     const was = toFen();
     if (!loadFen(fen)) {
-      liveSetStatus('error', 'не разобрал FEN от Lichess: ' + String(fen).slice(0, 42));
+      liveSetStatus('error', L('не разобрал FEN от Lichess: ', 'could not parse the FEN from Lichess: ') + String(fen).slice(0, 42));
       return false;
     }
     const changed = !liveSamePosition(was, toFen());
@@ -2877,14 +3257,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     refresh(false);
     if (changed) {
       const mv = lm && /^[a-h][1-8][a-h][1-8]/.test(lm) ? lm.slice(0, 2) + '→' + lm.slice(2, 4) : '';
-      liveLogLine('позиция · ход ' + (ui.turn === 'w' ? 'белых' : 'чёрных') + (mv ? ' · ' + mv : ''));
+      liveLogLine(L('позиция · ход ' + (ui.turn === 'w' ? 'белых' : 'чёрных'),
+        'position · move ' + (ui.turn === 'w' ? 'White' : 'Black')) + (mv ? ' · ' + mv : ''));
     }
     return true;
   }
 
   function liveApplyMoves(initialFen, moves) {
     const st = replayMoves(initialFen || live.initialFen || PRESETS.start, moves || '');
-    if (!st) { liveSetStatus('error', 'не разобрал ходы партии от Lichess'); return false; }
+    if (!st) {
+      liveSetStatus('error', L('не разобрал ходы партии от Lichess', 'could not parse the moves from Lichess'));
+      return false;
+    }
     return liveApply(st.fen, st.last ? sqName(st.last.from) + sqName(st.last.to) : null);
   }
 
@@ -2892,7 +3276,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   function livePlayerText(p) {
     if (!p) return '?';
-    const name = p.user && p.user.name ? p.user.name : (p.aiLevel ? 'ИИ ' + p.aiLevel : (p.name || '?'));
+    const name = p.user && p.user.name ? p.user.name
+      : (p.aiLevel ? L('ИИ ', 'AI ') + p.aiLevel : (p.name || '?'));
     return name + (p.rating ? ' ' + p.rating : '');
   }
 
@@ -2902,35 +3287,46 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   const LIVE_ENDINGS = {
-    mate: 'мат', resign: 'сдача', draw: 'ничья', stalemate: 'пат', outoftime: 'время',
-    timeout: 'время', aborted: 'прервана', noStart: 'не началась', cheat: 'закрыта',
+    mate: ['мат', 'mate'], resign: ['сдача', 'resignation'], draw: ['ничья', 'draw'],
+    stalemate: ['пат', 'stalemate'], outoftime: ['время', 'out of time'],
+    timeout: ['время', 'out of time'], aborted: ['прервана', 'aborted'],
+    noStart: ['не началась', 'not started'], cheat: ['закрыта', 'closed'],
   };
-  function liveStatusText(s) { return LIVE_ENDINGS[s] || String(s); }
+  function liveStatusText(s) {
+    const pair = LIVE_ENDINGS[s];
+    return pair ? L(pair[0], pair[1]) : String(s);
+  }
 
   function liveGameText(ev) {
-    const turn = ev && ev.turn ? (ev.turn === 'white' ? 'белых' : 'чёрных') : (ui.turn === 'w' ? 'белых' : 'чёрных');
+    const turn = ev && ev.turn
+      ? L(ev.turn === 'white' ? 'белых' : 'чёрных', ev.turn === 'white' ? 'White' : 'Black')
+      : L(ui.turn === 'w' ? 'белых' : 'чёрных', ui.turn === 'w' ? 'White' : 'Black');
     const clock = ev && ev.wtime != null && ev.btime != null
       ? ' · ' + liveClock(ev.wtime / 1000) + ' / ' + liveClock(ev.btime / 1000)
       : '';
     /* Публичный поток (резерв, когда Board API ответил 403/404) отстаёт от
        партии на ~3 полухода — об этом нужно помнить, глядя на карту. */
-    const delayed = live.kind === 'public' ? ' · публичный поток: задержка 3 полухода, только чтение' : '';
-    return 'партия' + (live.gameId ? ' ' + live.gameId : '') +
-      (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : '') +
-      ' · ход ' + turn + clock + delayed;
+    const delayed = live.kind === 'public'
+      ? L(' · публичный поток: задержка 3 полухода, только чтение',
+          ' · public stream: three plies behind, read-only') : '';
+    return L('партия', 'game') + (live.gameId ? ' ' + live.gameId : '') +
+      (live.color ? L(' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные'),
+        ' · you are ' + (live.color === 'white' ? 'White' : 'Black')) : '') +
+      L(' · ход ', ' · move ') + turn + clock + delayed;
   }
 
   function liveTvText(clock) {
     return 'TV · ' + live.channel + (live.tvTitle ? ' · ' + live.tvTitle : '') + (clock ? ' · ' + clock : '');
   }
 
-  function liveEnded(msg, kind) {
+  function liveEnded(msg, msgEn, kind) {
     if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
     live.job = null;
     live.active = false;
     liveBuf = '';
     livePollStop();
-    liveSetStatus(kind || 'idle', msg || 'нет подключения');
+    liveSetStatus(kind || 'idle', msg || L('нет подключения', 'not connected'),
+      msgEn || msg || L('нет подключения', 'not connected'));
   }
 
   /* Одно событие NDJSON. Возвращает true, если событие что-то изменило. */
@@ -2942,8 +3338,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const t = ev.t || ev.type || '';
     if (ev.variant && ev.variant.key && !LIVE_VARIANTS[ev.variant.key]) {
       const m = 'вариант «' + ev.variant.key + '» не поддерживается: карта считается для стандартных шахмат';
-      liveLogLine('✕ ' + m);
-      liveEnded(m, 'error');
+      const mEn = 'variant "' + ev.variant.key + '" is not supported: the map covers standard chess';
+      liveLogLine('✕ ' + m, '✕ ' + mEn);
+      liveEnded(m, mEn, 'error');
       return false;
     }
     if (t === 'featured' && ev.d) {
@@ -2973,19 +3370,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       live.vsMachine = liveVsMachine(ev.white) || liveVsMachine(ev.black);
       liveSetStatus('open', liveGameText(st));
       liveApplyMoves(live.initialFen, st.moves || '');
-      if (st.status && st.status !== 'started') liveEnded('партия: ' + liveStatusText(st.status));
+      if (st.status && st.status !== 'started') {
+        liveEnded(L('партия: ', 'game: ') + liveStatusText(st.status));
+      }
       return true;
     }
     if (t === 'gameState') {
       if (ev.fen) liveApply(ev.fen, ev.lm || null);
       else liveApplyMoves(live.initialFen, ev.moves || '');
       liveSetStatus('open', liveGameText(ev));
-      if (ev.status && ev.status !== 'started') liveEnded('партия: ' + liveStatusText(ev.status));
+      if (ev.status && ev.status !== 'started') {
+        liveEnded(L('партия: ', 'game: ') + liveStatusText(ev.status));
+      }
       return true;
     }
-    if (t === 'gameInit') { liveSetStatus('connecting', 'партия найдена, жду события…'); return true; }
-    if (t === 'gameFinish') { liveEnded('партия закончена'); return true; }
-    if (t === 'opponentGone') { liveLogLine('соперник вышел из партии'); return true; }
+    if (t === 'gameInit') {
+      liveSetStatus('connecting', L('партия найдена, жду события…', 'game found, waiting for events…'));
+      return true;
+    }
+    if (t === 'gameFinish') { liveEnded(L('партия закончена', 'game finished')); return true; }
+    if (t === 'opponentGone') {
+      liveLogLine(L('соперник вышел из партии', 'the opponent left the game'));
+      return true;
+    }
     if (t === 'chatLine') return false;
     if (ev.fen) { liveApply(ev.fen, ev.lm || null); return true; }
     return false;
@@ -3014,12 +3421,18 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   }
 
   function liveDescribe(code) {
-    if (code === 401) return 'токен не принят (401) — проверьте его на lichess.org/account/oauth/token';
-    if (code === 403) return 'нет доступа (403) — токену нужны скоупы board:play и challenge:write';
-    if (code === 404) return 'не найдено (404) — канал или партия не существуют';
-    if (code === 429) return 'слишком много запросов (429) — пауза 60 с';
-    if (code === 0) return 'сеть недоступна — проверьте соединение';
-    return 'Lichess ответил кодом ' + code;
+    if (code === 401) {
+      return L('токен не принят (401) — проверьте его на lichess.org/account/oauth/token',
+        'token rejected (401) — check it on lichess.org/account/oauth/token');
+    }
+    if (code === 403) {
+      return L('нет доступа (403) — токену нужны скоупы board:play и challenge:write',
+        'no access (403) — the token needs the board:play and challenge:write scopes');
+    }
+    if (code === 404) return L('не найдено (404) — канал или партия не существуют', 'not found (404) — no such channel or game');
+    if (code === 429) return L('слишком много запросов (429) — пауза 60 с', 'too many requests (429) — pause for 60 s');
+    if (code === 0) return L('сеть недоступна — проверьте соединение', 'network unavailable — check the connection');
+    return L('Lichess ответил кодом ', 'Lichess answered with code ') + code;
   }
 
   /* NDJSON-поток через fetch + ReadableStream. Возвращает job{abort, done, closed}. */
@@ -3040,7 +3453,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       if ((code === 403 || code === 404) && cfg.fallback) {
         live.kind = 'public';
         live.url = cfg.fallback;
-        liveSetStatus('wait', 'Board API недоступен (' + code + ') — читаю публичный поток: задержка 3 полухода');
+        liveSetStatus('wait',
+          'Board API недоступен (' + code + ') — читаю публичный поток: задержка 3 полухода',
+          'Board API unavailable (' + code + ') — reading the public stream: three plies behind');
         live.job = openNdjson(cfg.fallback, {});
         return;
       }
@@ -3071,7 +3486,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
           if (r.done) {
             job.closed = true;
             liveFlush();
-            if (live.active) { liveSetStatus('wait', 'поток закрыт — переподключаюсь'); liveRetry(); }
+            if (live.active) {
+              liveSetStatus('wait', 'поток закрыт — переподключаюсь', 'stream closed — reconnecting');
+              liveRetry();
+            }
             return null;
           }
           liveFeedText(dec.decode(r.value, { stream: true }));
@@ -3149,18 +3567,21 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const snap = await livePollSnapshot();
     if (!live.active || !live.polling) return false;
     if (!snap.ok) {
-      liveSetStatus('wait', 'опрос TV: ' + (snap.code ? liveDescribe(snap.code)
-        : (live.lastNet || 'lichess.org не ответил')));
+      liveSetStatus('wait',
+        'опрос TV: ' + (snap.code ? liveDescribe(snap.code) : (live.lastNet || 'lichess.org не ответил')),
+        'TV polling: ' + (snap.code ? liveDescribe(snap.code) : (live.lastNet || 'lichess.org did not answer')));
       return false;
     }
     const lines = String(snap.text || '').split('\n').map((s) => s.trim()).filter(Boolean);
     let applied = false;
     for (let i = 0; i < lines.length; i++) { if (liveHandle(lines[i])) applied = true; }
     if (!applied) {
-      liveSetStatus('wait', 'опрос TV · ' + live.channel + ': в ответе нет позиции, жду партию…');
+      liveSetStatus('wait',
+        'опрос TV · ' + live.channel + ': в ответе нет позиции, жду партию…',
+        'TV polling · ' + live.channel + ': no position in the answer, waiting for a game…');
       return false;
     }
-    liveSetStatus('open', liveTvText('') + ' · опрос ' + Math.round(TV_POLL_MS / 1000) + ' с');
+    liveSetStatus('open', liveTvText('') + L(' · опрос ', ' · polling ') + Math.round(TV_POLL_MS / 1000) + L(' с', ' s'));
     return true;
   }
 
@@ -3169,9 +3590,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (live.polling) return true;
     live.polling = true;
     live.retries = 0;
-    const why = reason || live.lastNet || 'поток не открывается';
-    liveSetStatus('wait', why + ' · позиция обновляется опросом каждые ' + Math.round(TV_POLL_MS / 1000) + ' с');
-    liveLogLine('резервный режим: короткие снимки потока каждые ' + Math.round(TV_POLL_MS / 1000) + ' с');
+    const why = reason || live.lastNet || L('поток не открывается', 'the stream does not open');
+    const sec = Math.round(TV_POLL_MS / 1000);
+    liveSetStatus('wait',
+      why + L(' · позиция обновляется опросом каждые ' + sec + ' с',
+        ' · the position is polled every ' + sec + ' s'),
+      why + ' · polling every ' + sec + ' s');
+    liveLogLine(L('резервный режим: короткие снимки потока каждые ' + sec + ' с',
+      'fallback mode: short stream snapshots every ' + sec + ' s'));
     live.pollTimer = setInterval(() => { livePollTick(); }, TV_POLL_MS);
     livePollTick();
     return true;
@@ -3181,19 +3607,27 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!live.active) return;
     live.retries++;
     if (live.retries > 3) {
-      if (live.kind === 'tv' && livePollStart('попытки открыть поток кончились')) return;
-      liveSetStatus('error', (live.note ? live.note + ' · ' : '') + 'попытки кончились — нажмите «Подключиться»');
+      if (live.kind === 'tv' && livePollStart(L('попытки открыть поток кончились', 'the stream gave up'))) return;
+      const base = live.note ? live.note + ' · ' : '';
+      liveSetStatus('error',
+        base + L('попытки кончились — нажмите «Подключиться»', 'out of retries — press Connect'),
+        base + 'out of retries — press Connect');
       live.active = false;
       syncLiveUi();
       return;
     }
     const wait = Math.max(0, live.retryBase * Math.pow(2, live.retries - 1));
+    const sec = Math.round(wait / 1000);
     if (live.polling) {
       /* Позиция уже идёт опросом — переподключение не должно затирать статус. */
-      liveLogLine('поток: попытка ' + live.retries + ' из 3 через ' + Math.round(wait / 1000) + ' с');
+      liveLogLine(L('поток: попытка ' + live.retries + ' из 3 через ' + sec + ' с',
+        'stream: attempt ' + live.retries + ' of 3 in ' + sec + ' s'));
     } else {
       const base = live.status === 'error' && live.note ? live.note + ' · ' : '';
-      liveSetStatus('wait', base + 'переподключение через ' + Math.round(wait / 1000) + ' с (попытка ' + live.retries + ' из 3)');
+      liveSetStatus('wait',
+        base + L('переподключение через ' + sec + ' с (попытка ' + live.retries + ' из 3)',
+          'reconnecting in ' + sec + ' s (attempt ' + live.retries + ' of 3)'),
+        base + 'reconnecting in ' + sec + ' s (attempt ' + live.retries + ' of 3)');
     }
     setTimeout(() => {
       if (!live.active || !live.url) return;
@@ -3220,13 +3654,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const sel = $('liveChannel');
     if (sel) sel.value = next;
     live.url = liveUrlFor('tv', live);
-    liveLogLine('в канале «' + empty + '» нет партии — беру «' + next + '»');
-    liveSetStatus('wait', 'в канале «' + empty + '» нет партии — переключаюсь на «' + next + '»');
+    liveLogLine(L('в канале «' + empty + '» нет партии — беру «' + next + '»',
+      'channel "' + empty + '" has no game — taking "' + next + '"'));
+    liveSetStatus('wait',
+      'в канале «' + empty + '» нет партии — переключаюсь на «' + next + '»',
+      'channel "' + empty + '" has no game — switching to "' + next + '"');
     live.job = openNdjson(live.url, {});
     return true;
   }
 
-  function liveStop(reason) {
+  function liveStop(reason, reasonEn) {
     const was = live.active;
     live.active = false;
     liveBuf = '';
@@ -3238,7 +3675,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     livePollStop();
     if (live.job && live.job.abort) { try { live.job.abort(); } catch (e) { /* уже закрыт */ } }
     live.job = null;
-    if (reason !== 'silent') liveSetStatus('idle', reason ? 'синхронизация выключена: ' + reason : 'нет подключения');
+    if (reason !== 'silent') {
+      liveSetStatus('idle',
+        reason ? 'синхронизация выключена: ' + reason : 'нет подключения',
+        reason ? 'sync off: ' + (reasonEn || reason) : 'not connected');
+    }
     syncLiveUi();
     return was;
   }
@@ -3268,13 +3709,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const data = await liveFetchJson(LICHESS + '/api/tv/channels', { cache: 'no-store' }, { silent: true });
     const ms = Math.max(0, Date.now() - t0);
     if (data) {
-      liveLogLine('связь есть: lichess.org ответил за ' + ms + ' мс');
-      if (!live.active) liveSetStatus('open', 'связь есть: lichess.org отвечает за ' + ms + ' мс');
+      liveLogLine(L('связь есть: lichess.org ответил за ' + ms + ' мс', 'link is up: lichess.org answered in ' + ms + ' ms'));
+      if (!live.active) {
+        liveSetStatus('open', L('связь есть: lichess.org отвечает за ' + ms + ' мс', 'link is up: lichess.org answers in ' + ms + ' ms'));
+      }
       return true;
     }
-    const why = live.lastNet || 'запрос не прошёл';
-    liveLogLine('связи нет: ' + why);
-    if (!live.active) liveSetStatus('error', 'связи нет: ' + why);
+    const why = live.lastNet || L('запрос не прошёл', 'the request failed');
+    liveLogLine(L('связи нет: ', 'no link: ') + why);
+    if (!live.active) liveSetStatus('error', L('связи нет: ', 'no link: ') + why);
     return false;
   }
 
@@ -3310,7 +3753,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.vsMachine = true;                     // партия с ИИ: ходы можно делать отсюда
     const el = $('liveGameId');
     if (el) el.value = g.id;
-    liveLogLine('создана партия ' + g.id + (live.color ? ' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные') : ''));
+    liveLogLine(L('создана партия ', 'game created ') + g.id +
+      (live.color ? L(' · вы ' + (live.color === 'white' ? 'белые' : 'чёрные'),
+        ' · you are ' + (live.color === 'white' ? 'White' : 'Black')) : ''));
     syncLiveUi();
     return g;
   }
@@ -3324,8 +3769,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     const g = vsMachine[0];
     if (!g) {
       liveSetStatus('error', list.length
-        ? 'идут только партии с людьми: синхронизация разрешена для TV и партий с компьютером'
-        : 'идущих партий нет — создайте партию с компьютером или вставьте её id');
+        ? L('идут только партии с людьми: синхронизация разрешена для TV и партий с компьютером',
+            'only games against humans are running: sync works for TV and games against the computer')
+        : L('идущих партий нет — создайте партию с компьютером или вставьте её id',
+            'no ongoing game — start one against the computer or paste its id'));
       return null;
     }
     live.gameId = g.gameId;
@@ -3351,13 +3798,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     if (!cur) return false;                     // архивная или чужая партия — только чтение
     const opp = cur.opponent || {};
     if (opp.ai != null || opp.title === 'BOT') return false;
-    liveSetStatus('error', 'это партия с живым соперником: синхронизация живых партий не поддерживается');
+    liveSetStatus('error',
+      'это партия с живым соперником: синхронизация живых партий не поддерживается',
+      'this game is against a human: live-game sync is not supported');
     return true;
   }
 
   /* Кнопка «Подключиться»: TV, партия с компьютером или партия по id. */
   async function liveGo() {
     const mode = ($('liveMode') || {}).value || 'tv';
+    const lvl = ($('liveAiLevel') || {}).value || '3';
     live.mode = mode;
     live.followTurn = !!($('liveFollow') || {}).checked;
     live.showLast = !!($('liveLast') || {}).checked;
@@ -3379,28 +3829,34 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       live.gameId = '';
       live.url = liveUrlFor('tv', live);
       live.active = true;
-      liveSetStatus('connecting', 'подключаюсь к TV · ' + live.channel + '…');
+      liveSetStatus('connecting', L('подключаюсь к TV · ', 'connecting to TV · ') + live.channel + '…');
       live.job = openNdjson(live.url, {});
       return live.job.done;
     }
 
-    if (!live.token) { liveSetStatus('error', 'нужен токен Lichess со скоупом board:play'); return null; }
+    if (!live.token) {
+      liveSetStatus('error', L('нужен токен Lichess со скоупом board:play', 'a Lichess token with the board:play scope is required'));
+      return null;
+    }
     const ok = await liveVerifyToken();
     if (!ok) return null;
 
     if (mode === 'ai') {
-      liveSetStatus('connecting', 'создаю партию с компьютером уровня ' + (($('liveAiLevel') || {}).value || '3') + '…');
+      liveSetStatus('connecting', L('создаю партию с компьютером уровня ' + lvl + '…',
+        'creating a game against level ' + lvl + '…'));
       const g = await liveCreateAiGame();
       if (!g) return null;
     } else if (!String(($('liveGameId') || {}).value || '').trim()) {
-      liveSetStatus('connecting', 'ищу идущую партию…');
+      liveSetStatus('connecting', L('ищу идущую партию…', 'looking for an ongoing game…'));
       const g = await liveFindCurrentGame();
       if (!g) return null;
     }
 
     live.gameId = String((($('liveGameId') || {}).value || '') || live.gameId || '').trim();
     if (!/^[A-Za-z0-9]{8,12}$/.test(live.gameId)) {
-      liveSetStatus('error', 'id партии — 8 символов из адреса lichess.org/xxxxxxxx');
+      liveSetStatus('error',
+        'id партии — 8 символов из адреса lichess.org/xxxxxxxx',
+        'the game id is 8 characters from lichess.org/xxxxxxxx');
       return null;
     }
     live.kind = 'board';
@@ -3408,7 +3864,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     live.initialFen = '';
     if (mode !== 'ai' && await liveRefuseHumanGame(live.gameId)) return null;
     live.active = true;
-    liveSetStatus('connecting', 'подключаюсь к партии ' + live.gameId + '…');
+    liveSetStatus('connecting', 'подключаюсь к партии ' + live.gameId + '…',
+      'connecting to game ' + live.gameId + '…');
     live.job = openNdjson(live.url, { token: live.token, fallback: liveUrlFor('public', live) });
     return live.job.done;
   }
@@ -3422,6 +3879,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     return {
       version: 2,
       weights: WT.slice(),
+      /* Язык интерфейса и справка — то, что проверяют автотесты. */
+      lang: () => lang,
+      setLang: (code) => setLang(code, false),
+      embed: () => document.body.classList.contains('embed'),
+      help: { open: openHelp, close: closeHelp },
       setFen(fen) {
         if (!loadFen(fen)) throw new Error('bad fen: ' + fen);
         ui.focus = -1;
@@ -3513,7 +3975,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         state: () => ({
           active: live.active, mode: live.mode, kind: live.kind, status: live.status, note: live.note,
           url: live.url, gameId: live.gameId, channel: live.channel, retries: live.retries,
-          color: live.color, me: live.me, log: live.log.slice(),
+          color: live.color, me: live.me, log: live.log.map((e) => L(e.ru, e.en)),
           polling: live.polling, lastNet: live.lastNet,
           follow: live.followTurn, pace: live.pace, hold: liveHold.length,
           vsMachine: live.vsMachine, moveBusy: live.moveBusy,
@@ -3582,7 +4044,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     };
   }
 
+  /* ?embed=1 — маленькое окно для стартовой страницы (только доска),
+     ?src=game|ai — сразу вкладка Live с нужным источником. */
+  function applyUrlMode() {
+    const q = String(location.search || '');
+    const src = /(^|[?&])src=(ai|game)(&|$)/i.exec(q);
+    if (/(^|[?&])embed=(1|true|live)(&|$)/i.test(q)) document.body.classList.add('embed');
+    if (!src) return '';
+    const tab = document.querySelector('.tab[data-tab="live"]');
+    if (tab) tab.click();
+    const mode = $('liveMode');
+    if (mode) { mode.value = src[2]; live.mode = src[2]; syncLiveUi(); }
+    /* Пришли за партией — трансляция в этой вкладке не нужна. */
+    autoLiveMarkOff();
+    const field = $(src[2] === 'ai' ? 'liveToken' : 'liveGameId');
+    if (field) { try { field.focus({ preventScroll: true }); } catch (e) { /* старый браузер */ } }
+    return src[2];
+  }
+
   function init() {
+    lang = detectLang();
+    applyI18n();
+    document.documentElement.lang = lang;
     $('metric').value = ui.metric;
     $('gamma').value = String(ui.gamma);
     $('autoMax').checked = ui.autoMax;
@@ -3605,6 +4088,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     applySide();
     resizeAll();
     refresh(true);
+    /* Язык применяется после первого пересчёта: панели уже есть, что переводить. */
+    setLang(lang, false);
+    applyUrlMode();
 
     let raf = 0;
     const onResize = () => {
@@ -3631,6 +4117,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 </script>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
+  /* Встроенное окно на стартовой странице не считаем дважды. */
+  if (!document.body.classList.contains('embed')) {
     (function(m,e,t,r,i,k,a){
         m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
         m[i].l=1*new Date();
@@ -3639,6 +4127,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114827735', 'ym');
 
     ym(114827735, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  }
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114827735" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->

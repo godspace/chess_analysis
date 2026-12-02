@@ -3,46 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Карта контроля шахматной доски — открываем анализ позиции</title>
-<meta name="description" content="Карта контроля шахматной доски: тепловая карта давления фигур, висящие фигуры, связки, оценка размена. По умолчанию открывается спокойная трансляция Lichess TV.">
-<link rel="canonical" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
-<link rel="alternate" hreflang="ru" href="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<title>Карта контроля шахматной доски — давление фигур, живая трансляция, анализ по id</title>
+<meta name="description" content="Давление фигур на каждую клетку доски, висящие фигуры с оценкой размена, связки и слабые поля. Живая трансляция Lichess TV, разбор партии по id и партия с компьютером — в один клик.">
+<meta name="keywords" content="шахматы, анализ шахматной позиции, тепловая карта, карта контроля, давление фигур, висящие фигуры, связки, трансляция шахмат, lichess tv, шахматы с компьютером">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1420">
+<link rel="canonical" href="https://godspace.github.io/chess_analysis/">
+<link rel="alternate" hreflang="ru" href="https://godspace.github.io/chess_analysis/">
+<link rel="alternate" hreflang="en" href="https://godspace.github.io/chess_analysis/en/">
+<link rel="alternate" hreflang="x-default" href="https://godspace.github.io/chess_analysis/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#0f1420">
-<meta name="robots" content="noindex,follow">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:site_name" content="Карта контроля шахматной доски">
-<meta property="og:url" content="https://godspace.github.io/chess_analysis/chess_analysis.html">
+<meta property="og:url" content="https://godspace.github.io/chess_analysis/">
 <meta property="og:title" content="Карта контроля шахматной доски — давление фигур на каждую клетку">
-<meta property="og:description" content="Тепловая карта давления фигур: висящие фигуры с оценкой размена, связки, слабые поля. По умолчанию — спокойная трансляция Lichess TV.">
+<meta property="og:description" content="Живая трансляция Lichess TV, анализ партии по id и партия с компьютером. Тепловая карта давления фигур, висящие фигуры с оценкой размена, связки.">
 <meta property="og:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
-<meta http-equiv="refresh" content="0; url=chess_analysis.html">
-<script>location.replace('chess_analysis.html');</script>
-<style>
-  html,body{height:100%}
-  body{margin:0;display:grid;place-items:center;padding:24px;text-align:center;
-    background:radial-gradient(1200px 800px at 20% -10%, #1b2740 0%, #0f1420 55%);
-    color:#dfe7f3;font:14px/1.5 "Segoe UI", Roboto, system-ui, sans-serif}
-  p{color:#8d9bb1;margin:6px 0}
-  a{color:#9fc0ee}
-</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Карта контроля шахматной доски",
+  "url": "https://godspace.github.io/chess_analysis/",
+  "inLanguage": "ru",
+  "description": "Тепловая карта давления шахматных фигур: висящие фигуры с оценкой размена, связки, слабые поля, живая трансляция Lichess TV, анализ партии по id."
+}
+</script>
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<main>
-  <p>Открываем карту контроля шахматной доски…</p>
-  <p>
-    <a href="chess_analysis.html">Карта контроля (v2)</a> ·
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="index.html">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <rect width="64" height="64" rx="14" fill="#1b2740"></rect>
+        <rect x="0" y="56" width="64" height="8" fill="url(#lot)"></rect>
+        <defs><linearGradient id="lot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2e68d2"></stop><stop offset=".5" stop-color="#8fb4e8"></stop>
+          <stop offset="1" stop-color="#ca3838"></stop></linearGradient></defs>
+        <polygon fill="#fff" points="22,50 42,50 42,45 40,45 40,33 42,33 42,26 38,26 38,29 34,29 34,26 30,26 30,29 26,29 26,26 22,26 22,33 24,33 24,45 22,45"></polygon>
+      </svg>
+      Карта контроля
+    </a>
+    <nav>
+      <div class="lang" role="group" aria-label="Язык / Language">
+        <a class="on" href="index.html" hreflang="ru" title="Русская версия">RU</a>
+        <a href="en/index.html" hreflang="en" title="English version">EN</a>
+      </div>
+      <a class="btn sm" href="chess_analysis.html">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="badge"><i aria-hidden="true"></i>v2 · один HTML-файл · без зависимостей</span>
+      <h1>Давление фигур на каждую <span>клетку</span></h1>
+      <p class="lead">Тепловая карта контроля: видно, кто на самом деле держит поле. Смотрите живую
+        трансляцию Lichess TV, разбирайте свою партию по id или играйте с компьютером.</p>
+      <div class="cta">
+        <a class="btn primary" href="chess_analysis.html?src=game">Разобрать партию по id</a>
+        <a class="btn primary" href="chess_analysis.html?src=ai">Игра с компьютером</a>
+        <a class="btn ghost" href="chess_analysis.html?nolive">Своя позиция</a>
+      </div>
+      <p class="tiny">Партия по id и игра с компьютером — через токен Lichess. Трансляция работает без токена.</p>
+    </div>
+
+    <aside class="livecard">
+      <div class="cap"><i aria-hidden="true"></i><b>Lichess TV</b> · rapid · 0.9 с на ход<span class="sp"></span>
+        <a class="btn sm ghost" href="chess_analysis.html">Развернуть</a></div>
+      <iframe class="live-frame" src="chess_analysis.html?embed=1" title="Живая трансляция Lichess TV с картой контроля"
+              loading="lazy"></iframe>
+    </aside>
+  </section>
+
+  <section class="cards">
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">▦</span>Карта давления</h2>
+      <p>Синий — сильнее белые, красный — чёрные. Режим «Перевес» показывает разницу на одной доске.</p>
+    </article>
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">◎</span>Висящие фигуры и связки</h2>
+      <p>Кольцо — фигуру бьют, толстое — висит. «−4» значит, что соперник выигрывает разменом четыре единицы.</p>
+    </article>
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">⚡</span>Живая партия</h2>
+      <p>TV-канал без токена, своя партия с компьютером — по токену: ходы перетаскиванием прямо на доске.</p>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <span>Бесплатно, без рекламы и без зависимостей: Canvas 2D, один файл, работает офлайн.</span>
+    <span style="flex:1"></span>
+    <a href="chess_analysis.html">Приложение</a>
     <a href="chess_heatmap.html">Первая версия (v1)</a>
-  </p>
-</main>
+    <a href="en/index.html" hreflang="en">English</a>
+  </footer>
+</div>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j=0; j<document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114827735', 'ym');
+
+    ym(114827735, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114827735" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
 </body>
 </html>

@@ -176,7 +176,7 @@ if ($browser) {
 <style>
   html,body{height:auto!important;background:#0f1420!important;overflow:hidden!important}
   .wrap{max-width:none!important;padding:0!important;margin:0!important}
-  header.top,.onboard,aside.panel,footer.foot,details.more{display:none!important}
+  header.top,.onboard,aside.panel,footer.foot,details.more,#legendChips,.chips{display:none!important}
   .app{display:block!important;margin:0!important}
   .boards{display:block!important}
   .board-card{border:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:#0f1420!important}

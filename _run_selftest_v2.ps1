@@ -133,11 +133,212 @@ if (-not $plain) {
   Cold-Check '?nolive: на доске начальная позиция' ($pn[0] -eq 'fen=rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1') $pn[0]
 }
 
+# ---------------- стадии 4-8: стартовые страницы, встроенное окно, язык ----------------
+# Каждая страница открывается со своим зондом, который печатает <pre id="PROBE">
+# строкой «ключ=значение», разделённой «~».
+function New-ProbePage([string]$srcFile, [string]$probeJs, [string]$name) {
+  $src = [System.IO.File]::ReadAllText($srcFile, [System.Text.Encoding]::UTF8)
+  $page = $src.Replace('</body>', $probeJs + "`r`n</body>")
+  $path = Join-Path $tmp ('chess_probe_' + $name + '.html')
+  [System.IO.File]::WriteAllText($path, $page, $utf8)
+  return $path
+}
+
+function Get-Probe([string]$pagePath, [string]$query, [string]$name) {
+  $dom = Invoke-Browser (([System.Uri]$pagePath).AbsoluteUri + $query) `
+    (Join-Path $tmp ('chess_probe_' + $name + '_dom.txt')) (Join-Path $tmp ('chess_probe_' + $name + '_err.txt')) 60000
+  $text = Text-Of $dom 'PROBE'
+  if (-not $text) { return @() }
+  return $text.Split('~')
+}
+
+function Val($parts, [string]$key) {
+  foreach ($p in $parts) { if ($p.StartsWith($key + '=')) { return $p.Substring($key.Length + 1) } }
+  return ''
+}
+
+$pages = New-Object System.Collections.Generic.List[string]
+$pageFails = 0
+function Page-Check([string]$name, [bool]$ok, [string]$detail) {
+  if ($ok) { $script:pages.Add("PASS $name :: $detail") }
+  else { $script:pages.Add("FAIL $name :: $detail"); $script:pageFails++ }
+}
+
+$errTrap = '<script>window.__ERRS__=[];window.addEventListener("error",function(e){window.__ERRS__.push((e.message||"")+" @"+(e.lineno||0));});</script>'
+
+# --- 4. стартовая страница (RU) ---
+$landingProbe = @'
+<script>
+(function () {
+  var o = [], h = document.querySelector('h1'), f = document.querySelector('iframe');
+  var links = [].map.call(document.querySelectorAll('a[href]'), function (a) { return a.getAttribute('href'); });
+  o.push('lang=' + document.documentElement.lang);
+  o.push('h1=' + (h ? h.textContent.trim() : 'нет'));
+  o.push('h1count=' + document.querySelectorAll('h1').length);
+  o.push('frame=' + (f ? f.getAttribute('src') : 'нет'));
+  o.push('srcGame=' + links.filter(function (x) { return /src=game/.test(x); }).length);
+  o.push('srcAi=' + links.filter(function (x) { return /src=ai/.test(x); }).length);
+  o.push('canon=' + ((document.querySelector('link[rel=canonical]') || {}).href || ''));
+  o.push('alt=' + [].map.call(document.querySelectorAll('link[rel=alternate]'), function (l) { return l.getAttribute('hreflang'); }).join(','));
+  o.push('css=' + (document.querySelector('link[rel=stylesheet][href$="landing.css"]') ? 1 : 0));
+  o.push('errs=' + (window.__ERRS__ || []).join(' | '));
+  var pre = document.createElement('pre');
+  pre.id = 'PROBE';
+  pre.textContent = o.join('~');
+  document.body.appendChild(pre);
+})();
+</script>
+'@
+$p4 = Get-Probe (New-ProbePage (Join-Path $dir 'index.html') ($errTrap + "`r`n" + $landingProbe) 'landing') '' 'landing'
+if ($p4.Count -eq 0) {
+  Page-Check 'стартовая RU: проба отработала' $false 'блок PROBE не найден'
+} else {
+  Page-Check 'стартовая RU: один h1' ((Val $p4 'h1count') -eq '1') (Val $p4 'h1')
+  Page-Check 'стартовая RU: окно трансляции встроено' ((Val $p4 'frame') -match 'chess_analysis\.html\?embed=1') (Val $p4 'frame')
+  Page-Check 'стартовая RU: кнопки «по id» и «с компьютером»' ((Val $p4 'srcGame') -ne '0' -and (Val $p4 'srcAi') -ne '0') ('id=' + (Val $p4 'srcGame') + ' ai=' + (Val $p4 'srcAi'))
+  Page-Check 'стартовая RU: canonical на корень' ((Val $p4 'canon') -match 'chess_analysis/$') (Val $p4 'canon')
+  Page-Check 'стартовая RU: hreflang ru+en+x-default' ((Val $p4 'alt') -eq 'ru,en,x-default') (Val $p4 'alt')
+  Page-Check 'стартовая RU: общий landing.css' ((Val $p4 'css') -eq '1') (Val $p4 'css')
+  Page-Check 'стартовая RU: без ошибок JS' ((Val $p4 'errs') -eq '') (Val $p4 'errs')
+}
+
+# --- 5. стартовая страница (EN) ---
+$p5 = Get-Probe (New-ProbePage (Join-Path $dir 'en\index.html') ($errTrap + "`r`n" + $landingProbe) 'landing-en') '' 'landing-en'
+if ($p5.Count -eq 0) {
+  Page-Check 'стартовая EN: проба отработала' $false 'блок PROBE не найден'
+} else {
+  Page-Check 'стартовая EN: lang=en' ((Val $p5 'lang') -eq 'en') (Val $p5 'lang')
+  Page-Check 'стартовая EN: заголовок по-английски' ((Val $p5 'h1') -match '(?i)pressure') (Val $p5 'h1')
+  Page-Check 'стартовая EN: окно трансляции с ?lang=en' ((Val $p5 'frame') -match 'embed=1&lang=en') (Val $p5 'frame')
+  Page-Check 'стартовая EN: ссылки несут ?lang=en' ((Val $p5 'srcGame') -ne '0' -and (Val $p5 'srcAi') -ne '0') ('id=' + (Val $p5 'srcGame') + ' ai=' + (Val $p5 'srcAi'))
+  Page-Check 'стартовая EN: canonical на /en/' ((Val $p5 'canon') -match 'chess_analysis/en/$') (Val $p5 'canon')
+  Page-Check 'стартовая EN: без ошибок JS' ((Val $p5 'errs') -eq '') (Val $p5 'errs')
+}
+
+# --- 6. встроенное окно (?embed=1) ---
+$embedProbe = @'
+<script>
+window.__ERRS__ = window.__ERRS__ || [];
+(function () {
+  setTimeout(function () {
+    var A = window.__ANALYSIS__, o = [];
+    function disp(sel) { var el = document.querySelector(sel); return el ? getComputedStyle(el).display : 'нет'; }
+    o.push('embed=' + (A && A.embed() ? 1 : 0));
+    o.push('top=' + disp('header.top'));
+    o.push('panel=' + disp('aside.panel'));
+    o.push('foot=' + disp('footer.foot'));
+    o.push('more=' + disp('details.more'));
+    o.push('chips=' + disp('#legendChips'));
+    o.push('bar=' + disp('#embedBar'));
+    o.push('cv=' + (document.getElementById('cvA').width > 200 ? 1 : 0));
+    o.push('href=' + document.getElementById('embedOpen').getAttribute('href'));
+    o.push('errs=' + (window.__ERRS__ || []).join(' | '));
+    var pre = document.createElement('pre');
+    pre.id = 'PROBE';
+    pre.textContent = o.join('~');
+    document.body.appendChild(pre);
+  }, 250);
+})();
+</script>
+'@
+$p6 = Get-Probe (New-ProbePage (Join-Path $dir 'chess_analysis.html') ($errTrap + "`r`n" + $embedProbe) 'embed') '?embed=1&nolive' 'embed'
+if ($p6.Count -eq 0) {
+  Page-Check 'встроенное окно: проба отработала' $false 'блок PROBE не найден'
+} else {
+  Page-Check 'встроенное окно: режим включён' ((Val $p6 'embed') -eq '1') (Val $p6 'embed')
+  Page-Check 'встроенное окно: шапка скрыта' ((Val $p6 'top') -eq 'none') (Val $p6 'top')
+  Page-Check 'встроенное окно: панель скрыта' ((Val $p6 'panel') -eq 'none') (Val $p6 'panel')
+  Page-Check 'встроенное окно: подвал скрыт' ((Val $p6 'foot') -eq 'none') (Val $p6 'foot')
+  Page-Check 'встроенное окно: длинное описание скрыто' ((Val $p6 'more') -eq 'none') (Val $p6 'more')
+  Page-Check 'встроенное окно: строка легенды скрыта' ((Val $p6 'chips') -eq 'none') (Val $p6 'chips')
+  Page-Check 'встроенное окно: полоса «Разобрать» видна' ((Val $p6 'bar') -in @('flex', 'block')) (Val $p6 'bar')
+  Page-Check 'встроенное окно: доска нарисована' ((Val $p6 'cv') -eq '1') (Val $p6 'cv')
+  Page-Check 'встроенное окно: ссылка «Разобрать» несёт позицию' ((Val $p6 'href') -match '^chess_analysis\.html#') (Val $p6 'href')
+  Page-Check 'встроенное окно: без ошибок JS' ((Val $p6 'errs') -eq '') (Val $p6 'errs')
+}
+
+# --- 7. английский интерфейс: русского текста не остаётся ---
+$enProbe = @'
+<script>
+window.__ERRS__ = window.__ERRS__ || [];
+(function () {
+  setTimeout(function () {
+    var A = window.__ANALYSIS__, o = [], cyr = [], RX = /[\u0400-\u04FF]/;
+    function scan(w) {
+      var t = document.body.innerText || '';
+      t.split('\n').forEach(function (l) {
+        if (RX.test(l) && cyr.length < 6) cyr.push((w + ':' + l.trim().slice(0, 50)).replace(/~/g, ' '));
+      });
+    }
+    scan('main');
+    [].forEach.call(document.querySelectorAll('.tab'), function (t) { t.click(); scan(t.getAttribute('data-tab')); });
+    if (A && A.help) { A.help.open(); scan('help'); A.help.close(); }
+    o.push('doclang=' + document.documentElement.lang);
+    o.push('lang=' + (A ? A.lang() : '?'));
+    o.push('title=' + (/control map/i.test(document.title) ? 1 : 0));
+    o.push('tab=' + document.querySelector('.tab[data-tab="analysis"]').textContent);
+    o.push('turn=' + document.getElementById('turnBtn').textContent);
+    o.push('cyr=' + cyr.length);
+    o.push('first=' + cyr.join(' | '));
+    o.push('errs=' + (window.__ERRS__ || []).join(' | '));
+    var pre = document.createElement('pre');
+    pre.id = 'PROBE';
+    pre.textContent = o.join('~');
+    document.body.appendChild(pre);
+  }, 300);
+})();
+</script>
+'@
+$p7 = Get-Probe (New-ProbePage (Join-Path $dir 'chess_analysis.html') ($errTrap + "`r`n" + $enProbe) 'en') '?lang=en&nolive' 'en'
+if ($p7.Count -eq 0) {
+  Page-Check 'английский: проба отработала' $false 'блок PROBE не найден'
+} else {
+  Page-Check 'английский: ?lang=en выбран' ((Val $p7 'lang') -eq 'en' -and (Val $p7 'doclang') -eq 'en') ((Val $p7 'lang') + ' / ' + (Val $p7 'doclang'))
+  Page-Check 'английский: заголовок страницы' ((Val $p7 'title') -eq '1') (Val $p7 'title')
+  Page-Check 'английский: вкладки' ((Val $p7 'tab') -eq 'Analysis') (Val $p7 'tab')
+  Page-Check 'английский: кнопка хода' ((Val $p7 'turn') -like 'Move:*') (Val $p7 'turn')
+  Page-Check 'английский: русского текста не осталось' ((Val $p7 'cyr') -eq '0') (Val $p7 'first')
+  Page-Check 'английский: без ошибок JS' ((Val $p7 'errs') -eq '') (Val $p7 'errs')
+}
+
+# --- 8. ссылка «разобрать партию по id» (?src=game) ---
+$srcProbe = @'
+<script>
+window.__ERRS__ = window.__ERRS__ || [];
+(function () {
+  setTimeout(function () {
+    var A = window.__ANALYSIS__, o = [];
+    o.push('mode=' + document.getElementById('liveMode').value);
+    o.push('pane=' + (document.getElementById('pane-live').classList.contains('on') ? 1 : 0));
+    o.push('focus=' + (document.activeElement ? document.activeElement.id : ''));
+    o.push('want=' + (A && A.live.auto().want ? 1 : 0));
+    o.push('errs=' + (window.__ERRS__ || []).join(' | '));
+    var pre = document.createElement('pre');
+    pre.id = 'PROBE';
+    pre.textContent = o.join('~');
+    document.body.appendChild(pre);
+  }, 250);
+})();
+</script>
+'@
+$p8 = Get-Probe (New-ProbePage (Join-Path $dir 'chess_analysis.html') ($errTrap + "`r`n" + $srcProbe) 'src') '?src=game' 'src'
+if ($p8.Count -eq 0) {
+  Page-Check 'ссылка ?src=game: проба отработала' $false 'блок PROBE не найден'
+} else {
+  Page-Check 'ссылка ?src=game: источник «партия по id»' ((Val $p8 'mode') -eq 'game') (Val $p8 'mode')
+  Page-Check 'ссылка ?src=game: открыта панель Live' ((Val $p8 'pane') -eq '1') (Val $p8 'pane')
+  Page-Check 'ссылка ?src=game: курсор в поле id' ((Val $p8 'focus') -eq 'liveGameId') (Val $p8 'focus')
+  Page-Check 'ссылка ?src=game: трансляция не навязывается' ((Val $p8 'want') -eq '0') (Val $p8 'want')
+}
+
 # ---------------- отчёт ----------------
 $suiteFails = 0
 if ($suite -match 'fails=(\d+)') { $suiteFails = [int]$Matches[1] }
-$all = $suiteFails + $coldFails
-$lines = @($suite, '', "COLDSTART hash=$hashCode fails=$coldFails") + $cold + @('', "ИТОГО fails=$all")
+$all = $suiteFails + $coldFails + $pageFails
+$lines = @($suite, '',
+  "COLDSTART hash=$hashCode fails=$coldFails") + $cold + @('',
+  "PAGES total=$($pages.Count) fails=$pageFails") + $pages + @('',
+  "ИТОГО fails=$all")
 $text = ($lines -join "`r`n") + "`r`n"
 [System.IO.File]::WriteAllText($reportPath, $text, $utf8)
 Write-Host $text

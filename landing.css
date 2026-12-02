@@ -1,0 +1,80 @@
+/* Стартовые страницы: общий стиль для index.html (RU) и en/index.html (EN). */
+:root{
+  --bg:#0f1420; --panel:#161d2b; --panel2:#1c2536; --line:#2a3548;
+  --text:#dfe7f3; --muted:#8d9bb1; --accent:#6ea8fe;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100%;color:var(--text);
+  background:radial-gradient(1100px 720px at 15% -10%, #1b2740 0%, var(--bg) 58%);
+  font:15px/1.5 "Segoe UI", Roboto, system-ui, sans-serif;-webkit-font-smoothing:antialiased;
+}
+a{color:#9fc0ee}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 18px 40px}
+/* верхняя полоса */
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:#e7eefb;text-decoration:none}
+.brand svg{border-radius:9px;display:block}
+.top nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lang{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px}
+.lang a{font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--muted)}
+.lang a.on{background:#26344e;color:#fff}
+.lang a:hover{color:#dfe7f3}
+/* кнопки */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;
+  padding:9px 15px;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;
+}
+.btn:hover{background:#243149;border-color:#3b4c6b}
+.btn.primary{background:#2a4674;border-color:#3f5f92;color:#fff}
+.btn.primary:hover{background:#315386}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+/* первый экран */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:38px;align-items:center;margin-bottom:52px}
+.badge{
+  display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:4px 11px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);color:#c3d0e2;font-size:12px;
+}
+.badge i{width:7px;height:7px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 4px rgba(255,176,32,.15)}
+h1{margin:0 0 12px;font-size:clamp(27px,4.2vw,40px);line-height:1.15;letter-spacing:-.4px;font-weight:700}
+h1 span{color:#9fc0ee}
+.lead{margin:0 0 22px;color:#b7c5da;font-size:16px;max-width:33em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tiny{color:var(--muted);font-size:12.5px;margin:0}
+/* живая карточка с трансляцией */
+.livecard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 34px 70px -44px #000}
+.livecard .cap{display:flex;align-items:center;gap:8px;padding:2px 4px 9px;font-size:12px;color:#a9bad2}
+.livecard .cap i{width:8px;height:8px;border-radius:50%;background:#ffb020;flex:none}
+.livecard .cap b{color:#dfe7f3;font-weight:600}
+.livecard .cap .sp{flex:1}
+/* Высота окна следует за шириной: доска внутри квадратная плюс полоса «Разобрать». */
+.live-frame{width:100%;height:auto;aspect-ratio:1 / 1.09;border:0;border-radius:11px;background:#0b101a;display:block}
+/* три карточки */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:44px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 17px}
+.card h2{margin:0 0 6px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .g{color:#9fc0ee;font-size:15px}
+.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--muted);font-size:12.5px;
+  border-top:1px solid var(--line);padding-top:16px}
+.foot a{text-decoration:none}
+.foot a:hover{text-decoration:underline}
+@media (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:26px}
+  .livecard{max-width:100%}
+  .cards{grid-template-columns:minmax(0,1fr)}
+}
+/* Тесный телефон: те же блоки, но без горизонтальной прокрутки. */
+@media (max-width:520px){
+  .wrap{padding:14px 14px 28px}
+  h1{font-size:26px;letter-spacing:-.2px;overflow-wrap:break-word}
+  .lead{font-size:15px}
+  .btn{padding:9px 13px;font-size:13px}
+  .top{margin-bottom:22px}
+  .brand{font-size:13px}
+  .hero{margin-bottom:34px}
+  .live-frame{height:380px}
+  .foot{gap:10px}
+}

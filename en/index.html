@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess board control map — piece pressure, live broadcast, analyse a game by id</title>
+<meta name="description" content="Piece pressure on every square, hanging pieces with a trade estimate, pins and weak squares. Watch the Lichess TV broadcast, analyse a game by id or play the computer — in one click.">
+<meta name="keywords" content="chess, chess position analysis, heatmap, board control, piece pressure, hanging pieces, pins, chess broadcast, lichess tv, play chess computer">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1420">
+<link rel="canonical" href="https://godspace.github.io/chess_analysis/en/">
+<link rel="alternate" hreflang="ru" href="https://godspace.github.io/chess_analysis/">
+<link rel="alternate" hreflang="en" href="https://godspace.github.io/chess_analysis/en/">
+<link rel="alternate" hreflang="x-default" href="https://godspace.github.io/chess_analysis/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="stylesheet" href="../landing.css">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:site_name" content="Chess board control map">
+<meta property="og:url" content="https://godspace.github.io/chess_analysis/en/">
+<meta property="og:title" content="Chess board control map — piece pressure on every square">
+<meta property="og:description" content="Live Lichess TV broadcast, a game analysed by id and a game against the computer. Heatmap of piece pressure, hanging pieces with a trade estimate, pins.">
+<meta property="og:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://godspace.github.io/chess_analysis/og-preview.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Chess board control map",
+  "url": "https://godspace.github.io/chess_analysis/en/",
+  "inLanguage": "en",
+  "description": "Heatmap of chess piece pressure: hanging pieces with a trade estimate, pins, weak squares, live Lichess TV broadcast, analysis of a game by id."
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="index.html">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <rect width="64" height="64" rx="14" fill="#1b2740"></rect>
+        <rect x="0" y="56" width="64" height="8" fill="url(#lot)"></rect>
+        <defs><linearGradient id="lot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2e68d2"></stop><stop offset=".5" stop-color="#8fb4e8"></stop>
+          <stop offset="1" stop-color="#ca3838"></stop></linearGradient></defs>
+        <polygon fill="#fff" points="22,50 42,50 42,45 40,45 40,33 42,33 42,26 38,26 38,29 34,29 34,26 30,26 30,29 26,29 26,26 22,26 22,33 24,33 24,45 22,45"></polygon>
+      </svg>
+      Control map
+    </a>
+    <nav>
+      <div class="lang" role="group" aria-label="Language / Язык">
+        <a href="../index.html" hreflang="ru" title="Русская версия">RU</a>
+        <a class="on" href="index.html" hreflang="en" title="English version">EN</a>
+      </div>
+      <a class="btn sm" href="../chess_analysis.html?lang=en">Open the app</a>
+    </nav>
+  </header>
+
+
+  <section class="hero">
+    <div>
+      <span class="badge"><i aria-hidden="true"></i>v2 · one HTML file · no dependencies</span>
+      <h1>See the pressure on every <span>square</span></h1>
+      <p class="lead">A control heatmap that shows who really holds the board. Watch the Lichess TV
+        broadcast, analyse your own game by id or play the computer.</p>
+      <div class="cta">
+        <a class="btn primary" href="../chess_analysis.html?lang=en&amp;src=game">Analyse a game by id</a>
+        <a class="btn primary" href="../chess_analysis.html?lang=en&amp;src=ai">Play the computer</a>
+        <a class="btn ghost" href="../chess_analysis.html?lang=en&amp;nolive">Own position</a>
+      </div>
+      <p class="tiny">A game by id and games against the computer need a Lichess token. The broadcast does not.</p>
+    </div>
+
+    <aside class="livecard">
+      <div class="cap"><i aria-hidden="true"></i><b>Lichess TV</b> · rapid · 0.9 s per move<span class="sp"></span>
+        <a class="btn sm ghost" href="../chess_analysis.html?lang=en">Expand</a></div>
+      <iframe class="live-frame" src="../chess_analysis.html?embed=1&amp;lang=en"
+              title="Live Lichess TV game with the control map" loading="lazy"></iframe>
+    </aside>
+  </section>
+
+  <section class="cards">
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">▦</span>Pressure map</h2>
+      <p>Blue — White is stronger, red — Black. Net mode shows the difference on a single board.</p>
+    </article>
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">◎</span>Hanging pieces and pins</h2>
+      <p>A ring means the piece is attacked, a thick ring means it hangs. “−4” is what the opponent wins by force.</p>
+    </article>
+    <article class="card">
+      <h2><span class="g" aria-hidden="true">⚡</span>Live game</h2>
+      <p>The TV channel needs no token, your own game against the computer does: move pieces by dragging them.</p>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <span>Free, no ads, no dependencies: Canvas 2D, one file, works offline.</span>
+    <span style="flex:1"></span>
+    <a href="../chess_analysis.html?lang=en">The app</a>
+    <a href="../chess_heatmap.html">First version (v1)</a>
+    <a href="../index.html" hreflang="ru">Русский</a>
+  </footer>
+</div>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j=0; j<document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114827735', 'ym');
+
+    ym(114827735, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114827735" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</body>
+</html>

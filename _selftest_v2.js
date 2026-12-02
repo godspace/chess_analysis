@@ -2000,6 +2000,49 @@
     A.setFen(START);
   }
 
+  /* ================= 17. интерфейс: язык, справка, легенда ================= */
+  const CYR = /[А-Яа-яЁё]/;
+  const txt = (id) => { const el = $(id); return el ? el.textContent : ''; };
+  const tabText = (t) => {
+    const el = document.querySelector('.tab[data-tab="' + t + '"]');
+    return el ? el.textContent : 'нет';
+  };
+
+  function runUi() {
+    check('Язык: по умолчанию русский', A.lang() === 'ru' && document.documentElement.lang === 'ru',
+      A.lang() + ' / ' + document.documentElement.lang);
+    const keys = document.querySelectorAll('[data-i18n],[data-i18n-html]').length;
+    check('Язык: разметка размечена для перевода (ключей ≥ 60)', keys >= 60, String(keys));
+    const ruTab = tabText('analysis');
+
+    A.setLang('en');
+    check('Язык: вкладки переключаются на английский', tabText('analysis') === 'Analysis' && tabText('position') === 'Position',
+      tabText('analysis') + ' / ' + tabText('position'));
+    check('Язык: <html lang> становится en', document.documentElement.lang === 'en', document.documentElement.lang);
+    check('Язык: заголовок страницы переведён', /control map/i.test(document.title), document.title);
+    check('Язык: вердикт без кириллицы', !CYR.test(txt('verdict')), txt('verdict').slice(0, 60));
+    check('Язык: шапка доски переведена', !CYR.test(txt('whoA')) && /(White|Net)/i.test(txt('whoA')), txt('whoA'));
+    check('Язык: пустая клетка подписана по-английски', /Click a square/.test(txt('selBox')), txt('selBox').slice(0, 40));
+    A.setLang('ru');
+    check('Язык: возврат на русский', tabText('analysis') === ruTab && document.documentElement.lang === 'ru',
+      tabText('analysis'));
+    check('Язык: русский текст вернулся', CYR.test(txt('verdict')) && /(Белые|Перевес)/.test(txt('whoA')), txt('whoA'));
+
+    check('Справка: диалог есть и закрыт', !!$('helpDlg') && $('helpDlg').open === false);
+    A.help.open();
+    check('Справка: открывается', $('helpDlg').open === true);
+    A.help.close();
+    check('Справка: закрывается', $('helpDlg').open === false);
+    $('helpBtn2').click();
+    check('Справка: ссылка в строке легенды открывает диалог', $('helpDlg').open === true);
+    A.help.close();
+
+    check('Легенда: четыре чипа и «как читать»', $('legendChips').querySelectorAll('.chip').length === 5,
+      String($('legendChips').querySelectorAll('.chip').length));
+    check('Разметка: ссылка на стартовую страницу', !!document.querySelector('footer.foot a[href="index.html"]'));
+    check('Разметка: встроенное окно выключено', A.embed() === false);
+  }
+
   /* ================= запуск и отчёт ================= */
   let fatal = null;
 
@@ -2022,6 +2065,7 @@
       run();
       return runLive();
     })
+    .then(runUi)
     .catch((err) => {
       fatal = err;
       fails++;
