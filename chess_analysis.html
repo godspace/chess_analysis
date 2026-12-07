@@ -461,13 +461,13 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
         <label class="chk"><input type="checkbox" id="autoMax" checked> <span data-i18n="chk.automax">Нормировать по максимуму</span></label>
         <label class="chk"><input type="checkbox" id="numbers" checked> <span data-i18n="chk.numbers">Числа в клетках</span></label>
         <label class="chk"><input type="checkbox" id="showXray"> <span data-i18n="chk.xray">Слой «двойное покрытие»</span></label>
-        <label class="chk"><input type="checkbox" id="keySq"> <span data-i18n="chk.key">Ключевое поле</span></label>
+        <label class="chk"><input type="checkbox" id="keySq" checked> <span data-i18n="chk.key">Ключевое поле</span></label>
         <label class="chk"><input type="checkbox" id="rings" checked> <span data-i18n="chk.rings">Обводить фигуры под боем</span></label>
         <label class="chk"><input type="checkbox" id="tipFollow"> <span data-i18n="chk.tip">Подсказка клетки за курсором</span></label>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
         <details class="hint">
           <summary data-i18n="hint.view.sum">Что означают кольца и линии</summary>
-          <p data-i18n="hint.view.body">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные; толстое — фигура висит, тонкое — бьют, но размен не в минус. От висящей фигуры идёт пунктирная стрелка от того, кто её бьёт. Та же галочка включает связки: пунктирная рамка вокруг связанной фигуры и линия к связывающей. Подсказка у курсора закрывает поле, поэтому по умолчанию она выключена. Галочка «Ключевое поле» обводит уголками одну клетку на сторону — там, где давление соперника не скомпенсировано, своя опора далеко, а резерва нет.</p>
+          <p data-i18n="hint.view.body">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные; толстое — фигура висит, тонкое — бьют, но размен не в минус. От висящей фигуры идёт пунктирная стрелка от того, кто её бьёт. Та же галочка включает связки: пунктирная рамка вокруг связанной фигуры и линия к связывающей. Подсказка у курсора закрывает поле, поэтому по умолчанию она выключена. Галочка «Ключевое поле» обводит уголками одну клетку на сторону — там, где давление соперника не скомпенсировано, своя опора далеко, а резерва нет. Слой включён по умолчанию; если уголки мешают, снимите галочку.</p>
         </details>
 
         <h2 class="sec" data-i18n="sec.model">Модель атак</h2>
@@ -632,6 +632,8 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
         <dd data-i18n="help.ring.d">Фигуру бьют: синее кольцо — белые, красное — чёрные. Толстое — висит (защиты нет или бьёт более дешёвая фигура), тонкое — бьют, но размен не в минус.</dd>
         <dt data-i18n="help.pin.t">Пунктирная рамка</dt>
         <dd data-i18n="help.pin.d">Связка: фигура не может уйти с линии «король — чужая фигура», поэтому её атаки вне линии не считаются.</dd>
+        <dt data-i18n="help.key.t">Уголки вокруг клетки</dt>
+        <dd data-i18n="help.key.d">Ключевое поле: одна клетка на сторону, где давление соперника не скомпенсировано, своя опора далеко, а резерва нет. Цвет обводки — кто давит: красный — чёрные, синий — белые. Слой включён по умолчанию, выключается галочкой «Вид» → «Ключевое поле».</dd>
         <dt data-i18n="help.see.t">Знак −N в списке «Висят под боем»</dt>
         <dd data-i18n="help.see.d">Столько соперник выигрывает разменом: стороны бьют по очереди самой дешёвой фигурой и вправе отказаться.</dd>
         <dt data-i18n="help.last.t">Янтарная клетка</dt>
@@ -823,7 +825,7 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     'chk.key': 'Key square (breaking point)',
     'chk.tip': 'Square tooltip follows the cursor',
     'hint.view.sum': 'What the rings and lines mean',
-    'hint.view.body': 'A ring tells who attacks: blue — White does, red — Black; thick — the piece hangs, thin — attacked but the trade is not a loss. A dashed arrow runs from each hanging piece to its attacker. The same checkbox draws pins: a dashed frame around the pinned piece and a line to the pinner. The cursor tooltip covers the board, so it is off by default. The "Key square" checkbox frames one square per side — where the opponent’s pressure is not answered, your support is far away and there is no reserve.',
+    'hint.view.body': 'A ring tells who attacks: blue — White does, red — Black; thick — the piece hangs, thin — attacked but the trade is not a loss. A dashed arrow runs from each hanging piece to its attacker. The same checkbox draws pins: a dashed frame around the pinned piece and a line to the pinner. The cursor tooltip covers the board, so it is off by default. The "Key square" checkbox frames one square per side — where the opponent’s pressure is not answered, your support is far away and there is no reserve. The layer is on by default; untick the box if the corners get in the way.',
     'sec.model': 'Attack model',
     'lbl.ray': 'Rays and pieces',
     'opt.rayAll': 'Blocked by any piece',
@@ -902,6 +904,8 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     'help.ring.d': 'The piece is attacked: a blue ring — by White, red — by Black. Thick — it hangs (no defence, or a cheaper attacker), thin — attacked but the trade is not a loss.',
     'help.pin.t': 'Dashed frame',
     'help.pin.d': 'A pin: the piece cannot leave the king–attacker line, so its attacks outside that line do not count.',
+    'help.key.t': 'Corners around a square',
+    'help.key.d': 'The key square: one square per side where the opponent’s pressure is not answered, your own support is far away and there is no reserve. The outline colour shows who presses: red — Black, blue — White. The layer is on by default; turn it off with View → Key square.',
     'help.see.t': 'The −N figure in Hanging pieces',
     'help.see.d': 'How much the opponent wins by force: both sides capture with the cheapest piece and may stop.',
     'help.last.t': 'Amber square',
@@ -982,11 +986,11 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     /* «Перевес» — режим по умолчанию: сразу видно, кто сильнее по клеткам. */
     side: 1, view: 'net', metric: 'weight', gamma: 1,
     autoMax: true, numbers: true, rings: true, showXray: false,
-    /* «Ключевое поле» — дополнительный слой: одна клетка на сторону, где у неё
-       кончается опора. По умолчанию выключен: вид доски не меняется. Порог 7
-       отсекает спокойные позиции (2–6.3), но оставляет висящие фигуры и
-       открытые слабые поля (от 7.2). */
-    keySq: false, keyMin: 7, keyHold: { white: null, black: null },
+    /* «Ключевое поле» — слой: одна клетка на сторону, где у неё кончается опора.
+       Включён по умолчанию — это главный вывод модели; снимается галочкой в
+       «Вид». Порог 7 отсекает спокойные позиции (2–6.3), но оставляет висящие
+       фигуры и открытые слабые поля (от 7.2). */
+    keySq: true, keyMin: 7, keyHold: { white: null, black: null },
     /* Табличка у курсора по умолчанию выключена: она закрывает поле, и мышь
        приходится отводить в сторону. Включается галочкой в «Вид». */
     tip: false,

@@ -901,6 +901,10 @@
       const ringAt = (list, name) => list.filter((d) => cellOfPoint(d.x, d.y, A.geom('A')) === SQ(name));
 
       A.setSide(1);
+      /* «Ключевое поле» рисует уголки тем же пером (moveTo/lineTo) и цветом
+         давящей стороны, поэтому на время перехвата линий его выключаем —
+         иначе уголки попадут в счёт стрелок. */
+      setChk('keySq', false);
       A.setFen(HANGING);
       $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));   // снять наведение
       const press = A.press();
@@ -1005,6 +1009,7 @@
       $('cvA').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
       setChk('rings', true);
       setChk('numbers', true);
+      setChk('keySq', true);
       A.setFen(START);
     }
 
@@ -2050,40 +2055,40 @@
     check('Справка: ссылка в строке легенды открывает диалог', $('helpDlg').open === true);
     A.help.close();
 
-    check('Легенда: четыре чипа и «как читать»', $('legendChips').querySelectorAll('.chip').length === 5,
+    /* «Ключевое поле» включено по умолчанию: четыре чипа слоёв, чип ключевого
+       поля и кнопка «как читать». */
+    check('Легенда: пять чипов и «как читать»', $('legendChips').querySelectorAll('.chip').length === 6,
       String($('legendChips').querySelectorAll('.chip').length));
     check('Разметка: ссылка на стартовую страницу', !!document.querySelector('footer.foot a[href="index.html"]'));
     check('Разметка: встроенное окно выключено', A.embed() === false);
   }
 
   /* ================= 18. ключевое поле ================= */
-  /* Слой «ключевое поле»: одна клетка на сторону. Проверяем, что по умолчанию
-     он молчит, галочка даёт чип и строку в панели, а порог keyMin отсекает
-     спокойные позиции и пропускает тактические. */
+  /* Слой «ключевое поле»: одна клетка на сторону. Он включён по умолчанию,
+     поэтому проверяем, что чип и строка панели есть сразу, спокойная позиция
+     даёт «точки срыва нет», тактическая — h5/f7, порог keyMin отсекает тихие
+     кандидаты, а снятая галочка возвращает доску к прежнему виду. */
   function keyName(white) {
     const k = A.key(white);
     return k ? k.sq + ':' + k.score : '—';
   }
 
   function runKey() {
-    check('Ключевое поле: по умолчанию слой выключен',
-      $('keySq').checked === false && A.options().keySq === false, String(A.options().keySq));
-    check('Ключевое поле: по умолчанию в легенде нет чипа', !$('chipKey'),
-      $('chipKey') ? 'есть' : 'нет');
-    check('Ключевое поле: по умолчанию строки в панели нет', $('keyNote').hidden === true,
+    check('Ключевое поле: по умолчанию слой включён',
+      $('keySq').checked === true && A.options().keySq === true, String(A.options().keySq));
+    const chip = $('chipKey');
+    check('Ключевое поле: по умолчанию чип уже в легенде', !!chip, chip ? chip.className : 'нет');
+    check('Ключевое поле: по умолчанию строка панели видна', $('keyNote').hidden === false,
       'hidden=' + $('keyNote').hidden);
 
     A.setFen(START);
     check('Ключевое поле: начальная позиция — кандидатов нет',
       A.key(true) === null && A.key(false) === null, keyName(true) + ' / ' + keyName(false));
+    check('Ключевое поле: в спокойной позиции строка честно говорит «нет»',
+      /нет/.test($('keyNote').textContent), $('keyNote').textContent);
 
-    /* Галочка: слой включается, в легенде появляется чип, в панели — строка. */
+    /* Тактическая позиция: висит ферзь h5, слабое поле f7 — слой называет их. */
     A.setFen(HANGING);
-    setChk('keySq', true);
-    check('Ключевое поле: галочка включает слой', A.options().keySq === true,
-      String(A.options().keySq));
-    const chip = $('chipKey');
-    check('Ключевое поле: чип появляется в легенде', !!chip, chip ? chip.className : 'нет');
     check('Ключевое поле: чип подписан «уголки — ключевое поле»',
       !!chip && /ключевое поле/.test(chip.textContent), chip ? chip.textContent.trim() : 'нет');
     const noteText = $('keyNote').textContent;
@@ -2131,13 +2136,17 @@
     check('Ключевое поле: слабое поле под батареей проходит порог 7',
       !!bat7 && !!bat0 && bat7.score >= 7, bat7 ? bat7.sq + ':' + bat7.score : 'нет');
 
-    /* Выключение возвращает прежний вид. */
+    /* Снятая галочка возвращает прежний вид, включённая — снова показывает слой. */
     A.setFen(START);
     setChk('keySq', false);
     check('Ключевое поле: снятая галочка убирает чип', !$('chipKey'),
       $('chipKey') ? 'остался' : 'нет');
     check('Ключевое поле: снятая галочка скрывает строку панели', $('keyNote').hidden === true,
       'hidden=' + $('keyNote').hidden);
+    setChk('keySq', true);
+    check('Ключевое поле: галочка включает слой обратно',
+      A.options().keySq === true && !!$('chipKey') && $('keyNote').hidden === false,
+      String(A.options().keySq) + ' / ' + ($('chipKey') ? 'чип' : 'нет'));
     A.setOptions({ keyMin: 7 });
   }
 
