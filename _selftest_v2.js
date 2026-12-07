@@ -2056,6 +2056,91 @@
     check('Разметка: встроенное окно выключено', A.embed() === false);
   }
 
+  /* ================= 18. ключевое поле ================= */
+  /* Слой «ключевое поле»: одна клетка на сторону. Проверяем, что по умолчанию
+     он молчит, галочка даёт чип и строку в панели, а порог keyMin отсекает
+     спокойные позиции и пропускает тактические. */
+  function keyName(white) {
+    const k = A.key(white);
+    return k ? k.sq + ':' + k.score : '—';
+  }
+
+  function runKey() {
+    check('Ключевое поле: по умолчанию слой выключен',
+      $('keySq').checked === false && A.options().keySq === false, String(A.options().keySq));
+    check('Ключевое поле: по умолчанию в легенде нет чипа', !$('chipKey'),
+      $('chipKey') ? 'есть' : 'нет');
+    check('Ключевое поле: по умолчанию строки в панели нет', $('keyNote').hidden === true,
+      'hidden=' + $('keyNote').hidden);
+
+    A.setFen(START);
+    check('Ключевое поле: начальная позиция — кандидатов нет',
+      A.key(true) === null && A.key(false) === null, keyName(true) + ' / ' + keyName(false));
+
+    /* Галочка: слой включается, в легенде появляется чип, в панели — строка. */
+    A.setFen(HANGING);
+    setChk('keySq', true);
+    check('Ключевое поле: галочка включает слой', A.options().keySq === true,
+      String(A.options().keySq));
+    const chip = $('chipKey');
+    check('Ключевое поле: чип появляется в легенде', !!chip, chip ? chip.className : 'нет');
+    check('Ключевое поле: чип подписан «уголки — ключевое поле»',
+      !!chip && /ключевое поле/.test(chip.textContent), chip ? chip.textContent.trim() : 'нет');
+    const noteText = $('keyNote').textContent;
+    check('Ключевое поле: строка панели называет клетки и давление',
+      $('keyNote').hidden === false && /h5/.test(noteText) && /f7/.test(noteText) && /давление/.test(noteText),
+      noteText);
+
+    /* Тактическая позиция: висит ферзь h5, слабое поле f7. */
+    const kw = A.key(true), kb = A.key(false);
+    check('Ключевое поле: висящий ферзь — ключ белых h5', !!kw && kw.sq === 'h5', keyName(true));
+    check('Ключевое поле: слабое поле — ключ чёрных f7', !!kb && kb.sq === 'f7', keyName(false));
+    if (kw) {
+      const calc = (kw.stake + 0.5 * kw.load + 1.5 * kw.hole + kw.kzone) * kw.arm / kw.reserve;
+      check('Ключевое поле: счёт сходится с формулой (ставка, нагрузка, дыра, плечо, резерв)',
+        Math.abs(calc / kw.score - 1) < 0.01, calc.toFixed(2) + ' против ' + kw.score);
+      check('Ключевое поле: все части счёта отдаются через API',
+        ['sq', 'score', 'load', 'atk', 'def', 'arm', 'stake', 'hole', 'kzone', 'reserve']
+          .every((k) => kw[k] !== undefined), Object.keys(kw).length + ' полей');
+    }
+
+    /* Спокойные позиции: слой молчит. */
+    A.setFen(MIDDLE);
+    check('Ключевое поле: спокойный миддлгейм — молчит',
+      A.key(true) === null && A.key(false) === null, keyName(true) + ' / ' + keyName(false));
+    A.setFen(ENDGAME);
+    check('Ключевое поле: простой эндшпиль — молчит',
+      A.key(true) === null && A.key(false) === null, keyName(true) + ' / ' + keyName(false));
+    A.setFen(ATTACK);
+    check('Ключевое поле: позиция «атака на короля» — молчит',
+      A.key(true) === null && A.key(false) === null, keyName(true) + ' / ' + keyName(false));
+
+    /* Калибровка порога: при нуле кандидат есть, но он дешевле порога 7. */
+    A.setFen(MIDDLE);
+    A.setOptions({ keyMin: 0 });
+    const soft = A.key(true) || A.key(false);
+    A.setOptions({ keyMin: 7 });
+    check('Ключевое поле: спокойный кандидат дешевле порога 7',
+      !!soft && soft.score < 7 && A.key(true) === null && A.key(false) === null,
+      soft ? soft.sq + ':' + soft.score : 'нет кандидата');
+    A.setFen(BATTERY);
+    A.setOptions({ keyMin: 0 });
+    const bat0 = A.key(true) || A.key(false);
+    A.setOptions({ keyMin: 7 });
+    const bat7 = A.key(true) || A.key(false);
+    check('Ключевое поле: слабое поле под батареей проходит порог 7',
+      !!bat7 && !!bat0 && bat7.score >= 7, bat7 ? bat7.sq + ':' + bat7.score : 'нет');
+
+    /* Выключение возвращает прежний вид. */
+    A.setFen(START);
+    setChk('keySq', false);
+    check('Ключевое поле: снятая галочка убирает чип', !$('chipKey'),
+      $('chipKey') ? 'остался' : 'нет');
+    check('Ключевое поле: снятая галочка скрывает строку панели', $('keyNote').hidden === true,
+      'hidden=' + $('keyNote').hidden);
+    A.setOptions({ keyMin: 7 });
+  }
+
   /* ================= запуск и отчёт ================= */
   let fatal = null;
 
@@ -2079,6 +2164,7 @@
       return runLive();
     })
     .then(runUi)
+    .then(runKey)
     .catch((err) => {
       fatal = err;
       fails++;

@@ -387,6 +387,7 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
         </div>
         <p class="note" id="xrayNote">—</p>
         <p class="note" id="verdict">—</p>
+        <p class="note" id="keyNote" hidden>—</p>
 
         <h2 class="sec"><span data-i18n="sec.cell">Клетка</span> <span id="selName" style="color:var(--accent)">—</span></h2>
         <div class="card" id="selBox"><span class="empty">Кликните по клетке на доске (или на список ниже).</span></div>
@@ -460,12 +461,13 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
         <label class="chk"><input type="checkbox" id="autoMax" checked> <span data-i18n="chk.automax">Нормировать по максимуму</span></label>
         <label class="chk"><input type="checkbox" id="numbers" checked> <span data-i18n="chk.numbers">Числа в клетках</span></label>
         <label class="chk"><input type="checkbox" id="showXray"> <span data-i18n="chk.xray">Слой «двойное покрытие»</span></label>
+        <label class="chk"><input type="checkbox" id="keySq"> <span data-i18n="chk.key">Ключевое поле</span></label>
         <label class="chk"><input type="checkbox" id="rings" checked> <span data-i18n="chk.rings">Обводить фигуры под боем</span></label>
         <label class="chk"><input type="checkbox" id="tipFollow"> <span data-i18n="chk.tip">Подсказка клетки за курсором</span></label>
         <div class="legend"><small id="legendMin">0</small><div class="ramp w" id="rampBox"></div><small id="legendMax">max</small></div>
         <details class="hint">
           <summary data-i18n="hint.view.sum">Что означают кольца и линии</summary>
-          <p data-i18n="hint.view.body">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные; толстое — фигура висит, тонкое — бьют, но размен не в минус. От висящей фигуры идёт пунктирная стрелка от того, кто её бьёт. Та же галочка включает связки: пунктирная рамка вокруг связанной фигуры и линия к связывающей. Подсказка у курсора закрывает поле, поэтому по умолчанию она выключена.</p>
+          <p data-i18n="hint.view.body">Кольцо говорит, кто атакует: синее — бьют белые, красное — бьют чёрные; толстое — фигура висит, тонкое — бьют, но размен не в минус. От висящей фигуры идёт пунктирная стрелка от того, кто её бьёт. Та же галочка включает связки: пунктирная рамка вокруг связанной фигуры и линия к связывающей. Подсказка у курсора закрывает поле, поэтому по умолчанию она выключена. Галочка «Ключевое поле» обводит уголками одну клетку на сторону — там, где давление соперника не скомпенсировано, своя опора далеко, а резерва нет.</p>
         </details>
 
         <h2 class="sec" data-i18n="sec.model">Модель атак</h2>
@@ -818,9 +820,10 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     'chk.numbers': 'Numbers in squares',
     'chk.xray': '"Double coverage" layer',
     'chk.rings': 'Outline attacked pieces',
+    'chk.key': 'Key square (breaking point)',
     'chk.tip': 'Square tooltip follows the cursor',
     'hint.view.sum': 'What the rings and lines mean',
-    'hint.view.body': 'A ring tells who attacks: blue — White does, red — Black; thick — the piece hangs, thin — attacked but the trade is not a loss. A dashed arrow runs from each hanging piece to its attacker. The same checkbox draws pins: a dashed frame around the pinned piece and a line to the pinner. The cursor tooltip covers the board, so it is off by default.',
+    'hint.view.body': 'A ring tells who attacks: blue — White does, red — Black; thick — the piece hangs, thin — attacked but the trade is not a loss. A dashed arrow runs from each hanging piece to its attacker. The same checkbox draws pins: a dashed frame around the pinned piece and a line to the pinner. The cursor tooltip covers the board, so it is off by default. The "Key square" checkbox frames one square per side — where the opponent’s pressure is not answered, your support is far away and there is no reserve.',
     'sec.model': 'Attack model',
     'lbl.ray': 'Rays and pieces',
     'opt.rayAll': 'Blocked by any piece',
@@ -979,6 +982,11 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     /* «Перевес» — режим по умолчанию: сразу видно, кто сильнее по клеткам. */
     side: 1, view: 'net', metric: 'weight', gamma: 1,
     autoMax: true, numbers: true, rings: true, showXray: false,
+    /* «Ключевое поле» — дополнительный слой: одна клетка на сторону, где у неё
+       кончается опора. По умолчанию выключен: вид доски не меняется. Порог 7
+       отсекает спокойные позиции (2–6.3), но оставляет висящие фигуры и
+       открытые слабые поля (от 7.2). */
+    keySq: false, keyMin: 7, keyHold: { white: null, black: null },
     /* Табличка у курсора по умолчанию выключена: она закрывает поле, и мышь
        приходится отводить в сторону. Включается галочкой в «Вид». */
     tip: false,
@@ -1437,6 +1445,68 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     const h = hangingInfo(sq);
     return h ? h.val : -1;
   }
+  /* ---------------- ключевое поле («точка срыва») ----------------
+     Одна клетка на сторону: где давление соперника не скомпенсировано, своя
+     опора далеко, а резерва нет. К привычным величинам модели добавлены два
+     множителя из «физики» — плечо и резерв:
+       нагрузка L = давление соперника − своё (на клетке своей фигуры своё
+                    давление — это её защита);
+       ставка   K = 1 + потеря разменом (для пустой клетки 1);
+       дыра     H = 1, если клетку бьёт только соперник;
+       король   G = 1, если клетка рядом со своим королём;
+       база = K + 0.5·L + 1.5·H + G;
+       плечо = 1 + r/4,  r — расстояние до центра тяжести своей стороны;
+       резерв = 2, если клетку держат двое, иначе 1;
+       счёт = база · плечо / резерв.
+     Ниже keyMin клетка ключевой не считается: у спокойной позиции её нет.
+     Кандидат — только то, что сторона держит: своя фигура или клетка под её
+     давлением. Чужая «крепость» на дальней половине держит себя сама, и без
+     этого условия счёт уходил бы туда. */
+  const cheb = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+
+  /* Центр тяжести давления стороны: где у неё собрана сила. */
+  function gravityOf(white) {
+    const press = white ? pressW : pressB;
+    let sum = 0, sr = 0, sf = 0;
+    for (let sq = 0; sq < 64; sq++) {
+      const w = press[sq];
+      if (!w) continue;
+      sum += w;
+      sr += w * (sq >> 3);
+      sf += w * (sq & 7);
+    }
+    if (sum) return { r: sr / sum, f: sf / sum };
+    const k = kingSq(white);
+    return k >= 0 ? { r: k >> 3, f: k & 7 } : null;
+  }
+
+  /* Ключевая клетка стороны: максимум счёта либо null. */
+  function keySquare(white) {
+    const pressO = white ? pressB : pressW, pressS = white ? pressW : pressB;
+    const cntS = white ? cntW : cntB;
+    const g = gravityOf(white);
+    if (!g) return null;
+    const king = kingSq(white);
+    let best = null;
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (p && (p > 0) !== white) continue;          // только своя или пустая клетка
+      const atk = pressO[sq], def = pressS[sq], load = atk - def;
+      if (load <= 0) continue;                       // давление скомпенсировано
+      if (!p && !def) continue;                      // чужую «крепость» сторона не держит
+      const h = p ? hangingInfo(sq) : null;
+      const stake = p ? 1 + (h ? h.loss : 0) : 1;
+      const hole = isAttacked(sq, !white) && !isAttacked(sq, white) ? 1 : 0;
+      const kzone = king >= 0 && cheb(sq, king) <= 1 ? 1 : 0;
+      const dist = Math.max(Math.abs((sq >> 3) - g.r), Math.abs((sq & 7) - g.f));
+      const arm = 1 + dist / 4;
+      const reserve = cntS[sq] >= 2 ? 2 : 1;
+      const score = (stake + 0.5 * load + 1.5 * hole + kzone) * arm / reserve;
+      if (score < ui.keyMin) continue;
+      if (!best || score > best.score + 1e-9) best = { sq, score, load, atk, def, arm, stake, hole, kzone, reserve };
+    }
+    return best;
+  }
   /* Сводка по позиции — один раз на пересчёт. */
   function snapshot() {
     const s = {
@@ -1448,6 +1518,8 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
       hungW: [], hungB: [], weakW: [], weakB: [], bestW: [], bestB: [],
       pinnedW: [], pinnedB: [],
       net: new Array(64),
+      /* Одна ключевая клетка на сторону (см. keySquare). */
+      key: { white: null, black: null },
     };
 
     for (let sq = 0; sq < 64; sq++) {
@@ -1514,6 +1586,8 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     };
     s.bestW = bestFor(true);
     s.bestB = bestFor(false);
+    s.key.white = keySquare(true);
+    s.key.black = keySquare(false);
     return s;
   }
 
@@ -1786,6 +1860,39 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     }
   }
 
+  /* Ключевое поле: «видоискатель» из четырёх уголков. Цвет — кто давит, как у
+     колец: ключ белых обведён красным, ключ чёрных — синим. */
+  function drawKey(b) {
+    const ctx = b.ctx, cell = b.cell;
+    const pad = cell * 0.06, len = cell * 0.24;
+    const sides = [[true, RING_COLOR.black], [false, RING_COLOR.white]];
+    ctx.save();
+    ctx.lineWidth = Math.max(2, cell * 0.07);
+    for (let i = 0; i < sides.length; i++) {
+      const k = heldKey(sides[i][0]);
+      if (!k) continue;
+      const [x, y] = cellXY(b, k.sq);
+      const x0 = x + pad, y0 = y + pad, x1 = x + cell - pad, y1 = y + cell - pad;
+      ctx.strokeStyle = sides[i][1];
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + len); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0);
+      ctx.moveTo(x1 - len, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + len);
+      ctx.moveTo(x1, y1 - len); ctx.lineTo(x1, y1); ctx.lineTo(x1 - len, y1);
+      ctx.moveTo(x0 + len, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Сглаживание: в трансляции клетка не прыгает от одного хода — прошлый выбор
+     держится, пока новый не станет заметно сильнее. */
+  function heldKey(white) {
+    const raw = snap && snap.key ? (white ? snap.key.white : snap.key.black) : null;
+    const prev = white ? ui.keyHold.white : ui.keyHold.black;
+    if (prev && raw && prev.sq !== raw.sq && prev.score >= raw.score * 0.85 && raw.load <= prev.load + 2) return prev;
+    if (white) ui.keyHold.white = raw; else ui.keyHold.black = raw;
+    return raw;
+  }
   /* Связки: пунктирная рамка вокруг связанной фигуры и тонкая линия
      «король — связывающая фигура». Прямоугольник, а не кольцо: кольца уже
      заняты «под боем», и путать эти два слоя нельзя. */
@@ -2051,6 +2158,9 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     /* Постоянный слой для пассивного просмотра: кто бьёт висящие фигуры. */
     if (ui.rings) drawThreats(b);
 
+    /* Ключевое поле — поверх остальных слоёв: это одиночный маркер. */
+    if (ui.keySq) drawKey(b);
+
     /* Кто бьёт фигуру под курсором или выбранную кликом. */
     if (ui.focus >= 0) drawAttackers(b, ui.focus);
     else if (ui.hover >= 0) drawAttackers(b, ui.hover);
@@ -2155,6 +2265,23 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     const max = scaleMax(kind);
     $('legendMin').textContent = kind === 'net' ? '−' + max : '0';
     $('legendMax').textContent = kind === 'net' ? '+' + max : String(max);
+    /* Чип «ключевое поле» живёт в легенде только пока слой включён: по умолчанию
+       строка легенды остаётся прежней. */
+    let chip = $('chipKey');
+    if (ui.keySq) {
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.id = 'chipKey';
+        chip.innerHTML = '<i class="g" aria-hidden="true">\u231C\u231D</i><span></span>';
+        $('legendChips').appendChild(chip);
+      }
+      const label = L('уголки — ключевое поле', 'corners — key square');
+      const span = chip.lastElementChild;
+      if (span && span.textContent !== label) span.textContent = label;
+    } else if (chip) {
+      chip.remove();
+    }
   }
 
   function updatePerf() {
@@ -2298,6 +2425,15 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
     return parts.join(' · ') + '.';
   }
 
+  /* Текст о ключевом поле для панели: по одной клетке на сторону. */
+  function keyNoteText() {
+    const w = heldKey(true), b = heldKey(false);
+    if (!w && !b) return L('ключевое поле: явной точки срыва нет', 'key square: no clear breaking point');
+    const one = (k) => sqName(k.sq) + L(` (давление ${k.atk} против ${k.def}, плечо ×${k.arm.toFixed(1)})`,
+      ` (${k.atk} vs ${k.def}, lever ×${k.arm.toFixed(1)})`);
+    return L('ключевое поле — белых: ', 'key square — White: ') + (w ? one(w) : L('нет', 'none')) +
+      L(' · чёрных: ', ' · Black: ') + (b ? one(b) : L('нет', 'none'));
+  }
   /* «1 клетка / 2 клетки / 5 клеток» */
   function cellWord(n) {
     if (lang === 'en') return n === 1 ? 'square' : 'squares';
@@ -2337,6 +2473,8 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
         : ui.showXray ? L(' (слой включён)', ' (layer on)')
           : L(' (включите слой в «Вид», чтобы увидеть +N на доске)', ' (turn the layer on in View to see +N)'));
     $('verdict').textContent = verdictText(s);
+    $('keyNote').hidden = !ui.keySq;
+    if (ui.keySq) $('keyNote').textContent = keyNoteText();
     $('selName').textContent = ui.focus >= 0 ? sqName(ui.focus) : '—';
     $('selBox').innerHTML = selHtml(ui.focus);
     fillHung($('hung'), white ? s.hungW : s.hungB);
@@ -2625,6 +2763,14 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
       applySide();
     });
     $('rings').addEventListener('change', (e) => { ui.rings = e.target.checked; renderAll(); });
+    /* Ключевое поле: меняет и доску (уголки), и строку в панели. */
+    $('keySq').addEventListener('change', (e) => {
+      ui.keySq = e.target.checked;
+      ui.keyHold = { white: null, black: null };
+      renderAll();
+      updateLegend();
+      updatePanel();
+    });
     /* Табличка у курсора: по умолчанию снята, при выключении сразу убираем с экрана. */
     $('tipFollow').addEventListener('change', (e) => {
       ui.tip = e.target.checked;
@@ -3961,7 +4107,7 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
       },
       options: () => ({
         side: ui.side, view: ui.view, metric: ui.metric, gamma: ui.gamma, autoMax: ui.autoMax,
-        numbers: ui.numbers, rings: ui.rings, showXray: ui.showXray,
+        numbers: ui.numbers, rings: ui.rings, showXray: ui.showXray, keySq: ui.keySq,
         blockMode: ui.blockMode, skipOrigin: ui.skipOrigin, turn: ui.turn,
       }),
       setOptions(o) { Object.assign(ui, o); refresh(false); return this.options(); },
@@ -3978,6 +4124,13 @@ body.embed .embed-bar .btn{padding:4px 9px;font-size:12px;text-decoration:none}
           weakW: s.weakW.map(sqName),
           weakB: s.weakB.map(sqName),
         };
+      },
+      /* Ключевое поле стороны: клетка, счёт и из чего он сложился. */
+      key(white) {
+        const k = keySquare(white === undefined ? ui.side > 0 : !!white);
+        if (!k) return null;
+        return { sq: sqName(k.sq), score: Number(k.score.toFixed(2)), load: k.load, atk: k.atk,
+          def: k.def, arm: Number(k.arm.toFixed(2)), stake: k.stake, hole: k.hole, kzone: k.kzone, reserve: k.reserve };
       },
       select(name) { selectSquare(sq(name)); return $('selBox').textContent; },
       move(from, to) { board[sq(to)] = board[sq(from)]; board[sq(from)] = 0; commit(); },
